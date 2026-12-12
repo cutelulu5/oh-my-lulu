@@ -1,0 +1,414 @@
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.Threading;
+using System.Windows.Forms;
+
+namespace Lulu
+{
+    internal sealed class DesktopPet : ApplicationContext
+    {
+        private readonly Stopwatch clock=Stopwatch.StartNew();
+        private readonly PetVisibility visibility;
+        private readonly EventWaitHandle bringBack;
+        private readonly Func<Point> pointer;
+        private readonly Options settings;
+        private readonly Behavior brain=new Behavior(Environment.TickCount);
+        private readonly Model boy=new Model(false),girl=new Model(true);
+        private readonly Portraits faces;
+        private readonly System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer();
+        private readonly Layer decor,pet;
+        private readonly NotifyIcon tray;
+        private readonly Icon boyIcon,girlIcon;
+        private readonly bool test;
+        private PetPanel panel;
+        private readonly ReminderEngine reminders;
+        private PlannerForm planner;
+        private ReminderPopup popup;
+        private Raster raster;
+        private Point anchor,down,initial,lastClickPoint,previousCursor;
+        private float density,scale,swing;
+        private Rectangle workingArea;
+        private int foot,decorFoot;
+        private Hit pressed;
+        private bool dragging,hidden,needsLayout,disposed,reported,visibleGirl;
+        private double clicked=-10,lastPoll=-1,lastFrame=-1,lastMove;
+        private double Now {get {return clock.Elapsed.TotalSeconds;}}
+        internal IntPtr Handle {get {return pet.Handle;}}
+        internal IntPtr EffectsHandle {get {return decor.Handle;}}
+        internal Point Position {get {return anchor;}}
+        internal bool PanelVisible {get {return panel!=null&&!panel.IsDisposed&&panel.Visible;}}
+        internal Act State {get {return brain.Action;}}
+        internal byte Opacity {get{return pet.Opacity;}}
+        internal Raster Image {get {return raster;}}
+        internal IntPtr ReminderHandle {get{return popup==null?IntPtr.Zero:popup.Handle;}}
+        internal ReminderEngine Reminders {get{return reminders;}}
+
+        public DesktopPet(EventWaitHandle signal,Options options,bool testing,Func<Point> cursorProvider=null)
+        {
+            bringBack=signal;settings=options;test=testing;visibleGirl=options.Girl;
+            visibility=new PetVisibility(settings);
+            pointer=cursorProvider??Win.CursorPoint;
+            reminders=new ReminderEngine(test?null:ReminderBook.FilePath,Environment.TickCount^831);
+            if(test)reminders.Book.LunchOn=reminders.Book.FinishOn=false;
+            faces=new Portraits(boy,girl);
+            boyIcon=MakeIcon(faces.Boy);
+            girlIcon=MakeIcon(faces.Girl);
+            decor=new Layer("LuluDesk • 光影",IntPtr.Zero,true);
+            pet=new Layer("噜噜桌宠",decor.Handle,false);
+            pet.Input=Mouse;
+            pet.Quit=ExitThread;
+            pet.LayoutChanged=delegate{needsLayout=true;};
+            if(settings.Position.HasValue)anchor=settings.Position.Value;
+            else Home();
+            Layout();
+            tray=new NotifyIcon();
+            tray.MouseClick+=delegate(object s,MouseEventArgs e)
+            {
+                if(e.Button==MouseButtons.Left&&hidden){ShowPet();return;}
+                ShowPanel(Win.CursorPoint());
+            };
+            UpdateSettings();
+            tray.Visible=!testing;
+            brain.Play(Act.Hello,Now,settings.Pass?"点托盘图标找我玩。":"右键点我，换个搭档！");
+            FrameStep();
+            if(popup==null){decor.Visible(true);pet.Visible(true);}
+            timer.Interval=25;
+            timer.Tick+=delegate{FrameStep();};
+            timer.Start();
+        }
+
+        private static Icon MakeIcon(Bitmap portrait)
+        {
+            using(var small=new Bitmap(48,48))
+            {
+                using(Graphics g=Graphics.FromImage(small))
+                {
+                    Paint.Smooth(g);
+                    g.DrawImage(portrait,new Rectangle(0,1,48,46));
+                }
+                IntPtr h=small.GetHicon();
+                try {using(Icon i=Icon.FromHandle(h))return (Icon)i.Clone();}
+                finally {Win.DestroyIcon(h);}
+            }
+        }
+        private void UpdateSettings()
+        {
+            pet.PassThrough(settings.Pass);
+            decor.Top(settings.OnTop);pet.Top(settings.OnTop);
+            tray.Icon=settings.Girl?girlIcon:boyIcon;
+            tray.Text=(settings.Girl?"噜妹":"噜噜")+" · "+(hidden?"单击显示桌宠":settings.Pass?"鼠标穿透中，点击管理":"点击打开桌宠面板");
+        }
+        private void Home()
+        {
+            Rectangle area=Screen.PrimaryScreen.WorkingArea;
+            float d=Win.Density(new Point(area.Left+10,area.Top+10));
+            anchor=new Point(area.Right-(int)((settings.Height*.47f+24)*d),area.Bottom-(int)(18*d));
+        }
+        internal static Point LimitToArea(Point p,Rectangle area,float scale)
+        {
+            int margin=Math.Min(area.Width/2,(int)(scale*96));
+            int high=Math.Min(area.Height-3,(int)(scale*211));
+            int low=Math.Min(area.Height-high,(int)(scale*7));
+            return new Point(Math.Max(area.Left+margin,Math.Min(p.X,area.Right-margin)),
+                Math.Max(area.Top+high,Math.Min(p.Y,area.Bottom-low)));
+        }
+        private void Layout()
+        {
+            density=Win.Density(anchor);
+            Rectangle area=workingArea=Screen.FromPoint(anchor).WorkingArea;
+            scale=Math.Min(settings.Height*density/200,Math.Min(area.Width/239f,area.Height/296f));
+            anchor=LimitToArea(anchor,area,scale);
+            settings.Position=anchor;
+            int w=2*(int)Math.Ceiling(118*scale),h=(int)Math.Ceiling(288*scale);
+            foot=(int)Math.Round(273*scale);
+            decorFoot=foot+(int)Math.Ceiling(49*density);
+            if(raster!=null)raster.Dispose();
+            pet.Resize(w,h);
+            decor.Resize(Math.Max(w,(int)Math.Ceiling(304*density)),decorFoot+h-foot);
+            raster=new Raster(w,h,scale,foot,2,pet.Canvas);
+            needsLayout=false;
+            if(PanelVisible)panel.Avoid(PetBounds);
+        }
+        private void Store()
+        {
+            if(test)return;
+            settings.Position=anchor;
+            if(!settings.Save(Options.FilePath)&&!reported)
+            {
+                reported=true;
+                tray.ShowBalloonTip(3000,"噜噜桌宠","暂时无法保存设置，本次使用不受影响。",ToolTipIcon.Info);
+            }
+        }
+        private void ShowPlanner()
+        {
+            if(planner==null||planner.IsDisposed)
+            {
+                planner=new PlannerForm(reminders,faces,settings.Girl,Win.CursorPoint(),PreviewNotice);
+                planner.Icon=settings.Girl?girlIcon:boyIcon;
+                planner.Show();
+            }
+            if(planner.WindowState==FormWindowState.Minimized)planner.WindowState=FormWindowState.Normal;
+            planner.BringToFront();
+            planner.Activate();
+        }
+        private void PreviewNotice(ReminderKind kind)
+        {
+            if(disposed||pressed!=Hit.None||dragging||popup!=null&&!popup.Sample)return;
+            StartNotice(reminders.Example(kind,DateTime.Now),Now);
+        }
+        private void StartNotice(Notice item,double now)
+        {
+            if(needsLayout)Layout();
+            if(popup!=null)popup.Dispose();
+            popup=new ReminderPopup(item,settings.Girl?girl:boy,settings.Girl,anchor,workingArea,
+                density,scale,settings.Pass,now);
+            pet.Visible(false);decor.Visible(false);
+            clicked=-10;
+            timer.Interval=25;
+        }
+        private void EndNotice()
+        {
+            if(popup==null)return;
+            popup.Dispose();popup=null;
+            visibility.Reset();
+            if(!hidden){decor.Visible(true);pet.Visible(true);}
+            lastFrame=Now;
+        }
+        private void FrameStep()
+        {
+            if(disposed)return;
+            double now=Now;
+            if(now-lastPoll>.24)
+            {
+                lastPoll=now;
+                if(bringBack!=null&&bringBack.WaitOne(0))
+                {
+                    settings.Pass=false;ShowPet();Store();
+                }
+                // Observe work even when an animation or a drag temporarily
+                // occupies the pet. Real alarms take priority over previews.
+                bool free=(popup==null||popup.Sample)&&pressed==Hit.None&&!dragging&&(hidden||brain.Action!=Act.Change);
+                Notice item=reminders.Poll(DateTime.Now,now,Win.IdleSeconds(),free);
+                if(item!=null){StartNotice(item,now);return;}
+            }
+            if(popup!=null)
+            {
+                if(popup.Frame(now))return;
+                EndNotice();
+            }
+            if(hidden){timer.Interval=250;return;}
+            if(needsLayout&&!dragging)Layout();
+            Point cursor=pointer();
+            if(!dragging||now-lastMove>.060)swing=0;
+            float dx=(cursor.X-anchor.X)/scale,dy=(anchor.Y-cursor.Y)/scale-(visibleGirl?128:138);
+            double idle=Math.Min(now,Win.IdleSeconds());
+            Hit hover=raster.At(cursor.X-anchor.X+raster.Width/2,cursor.Y-anchor.Y+foot);
+            bool overHead=!settings.Pass&&!PanelVisible&&pressed==Hit.None&&hover==Hit.Cheek;
+            brain.Stroke(now,Math.Abs(cursor.X-previousCursor.X)/scale,(float)(now-lastFrame),overHead);
+            previousCursor=cursor;lastFrame=now;
+            Pose pose=brain.Tick(now,idle,PanelVisible||dragging?0:settings.Threshold,dx,dy,swing);
+            visibility.Update(now,hover!=Hit.None,brain.Action,brain.Elapsed,pressed!=Hit.None);
+            visibility.Greet(ref pose,now);
+            // Keep jumps and catchable fruit on the monitor even when the user
+            // drags the pet to the top edge. Do not move the saved anchor.
+            float extra=Math.Max(0,pose.Stretch)*200+pose.Y+pose.HatY;
+            float room=(anchor.Y-workingArea.Top)/scale-204;
+            if(!dragging&&extra>0&&room<extra)
+            {
+                float ratio=Mathx.Sat(room/extra);
+                pose.Y*=ratio;pose.HatY*=ratio;
+                if(pose.Stretch>0)pose.Stretch*=ratio;
+            }
+            // Swap outfits at the back of the turn. An interrupted spin
+            // always resolves to the selected role on the very next frame.
+            if(brain.Action!=Act.Change||brain.Elapsed>=Motion.ChangeAt)visibleGirl=settings.Girl;
+            Model model=visibleGirl?girl:boy;
+            model.Render(raster,pose);
+            pet.Present(anchor.X-raster.Width/2,anchor.Y-foot,visibility.Alpha);
+            using(Graphics g=Graphics.FromImage(decor.Canvas))
+            {
+                g.Clear(Color.Transparent);
+                Paint.Smooth(g);
+                float mid=decor.Canvas.Width*.5f;
+                Paint.Effects(g,mid,decorFoot,scale,brain.Action,brain.Elapsed,pose);
+                if(settings.Talk&&brain.Fade>0)
+                {
+                    float bottom=decorFoot-Paint.BubbleHeight(brain.Action)*scale;
+                    float minY=workingArea.Top-anchor.Y+decorFoot+46*density;
+                    float center=Math.Max(workingArea.Left+94*density,Math.Min(anchor.X,workingArea.Right-94*density));
+                    if(bottom>minY-6*density)
+                        Paint.Bubble(g,brain.Words,brain.Fade,mid+center-anchor.X,Math.Max(bottom,minY),density,settings.Girl,(anchor.X-center)/density);
+                }
+            }
+            decor.Present(anchor.X-decor.Canvas.Width/2,anchor.Y-decorFoot,visibility.Alpha);
+            // A relaxed update rate for breathing. Interactions and saccades
+            // automatically return to full rate, even during a long idle period.
+            int rate=brain.IsNapping&&brain.Elapsed>2?106:
+                 (brain.Action!=Act.Watch||brain.Following||overHead||dragging)?24:idle>8?80:48;
+            if(timer.Interval!=rate)timer.Interval=rate;
+        }
+
+        private void Mouse(int msg)
+        {
+            HandleMouse(msg,Win.CursorPoint());
+        }
+        internal void HandleMouse(int msg,Point cursor)
+        {
+            if(disposed||hidden||settings.Pass||popup!=null)return;
+            double now=Now;
+            if(msg==0x0205)
+            {
+                if(pressed==Hit.None)ShowPanel(cursor);
+                return;
+            }
+            if(msg==0x0201)
+            {
+                if(PanelVisible)panel.Close();
+                pressed=raster.At(cursor.X-anchor.X+raster.Width/2,cursor.Y-anchor.Y+foot);
+                if(pressed==Hit.None)return;
+                initial=anchor;down=cursor;dragging=false;
+                Win.SetCapture(pet.Handle);
+                return;
+            }
+            if(pressed==Hit.None)return;
+            if(msg==0x0200)
+            {
+                int x=cursor.X-down.X,y=cursor.Y-down.Y;
+                if(!dragging && (Math.Abs(x)>4*density||Math.Abs(y)>4*density))
+                {
+                    dragging=true;brain.StartCarry(now);clicked=-10;
+                }
+                if(dragging)
+                {
+                    Point target=new Point(initial.X+x,initial.Y+y);
+                    swing=Math.Min(1,Math.Max(-1,(anchor.X-target.X)/(24*scale)));
+                    lastMove=now;
+                    anchor=LimitToArea(target,Screen.FromPoint(cursor).WorkingArea,scale);
+                    Win.SetWindowPos(pet.Handle,IntPtr.Zero,anchor.X-raster.Width/2,anchor.Y-foot,0,0,0x15);
+                    Win.SetWindowPos(decor.Handle,IntPtr.Zero,anchor.X-decor.Canvas.Width/2,anchor.Y-decorFoot,0,0,0x15);
+                }
+                return;
+            }
+            if(msg!=0x0202&&msg!=0x0215)return;
+            Hit hit=pressed;
+            pressed=Hit.None;
+            if(Win.GetCapture()==pet.Handle) Win.ReleaseCapture();
+            if(dragging)
+            {
+                dragging=false;
+                needsLayout=true;
+                brain.Drop(now);
+                Store();
+            }
+            else if(msg==0x0202)
+            {
+                bool twice=now-clicked<SystemInformation.DoubleClickTime/1000.0 &&
+                    Math.Abs(cursor.X-lastClickPoint.X)<16*density&&Math.Abs(cursor.Y-lastClickPoint.Y)<16*density;
+                clicked=twice?-10:now;lastClickPoint=cursor;
+                brain.Touch(hit,twice,now);
+            }
+            if(!disposed)FrameStep();
+        }
+
+        internal Rectangle PetBounds
+        {
+            get
+            {
+                if(hidden)return Rectangle.Empty;
+                return new Rectangle(anchor.X-raster.Width/2,anchor.Y-foot,raster.Width,raster.Height);
+            }
+        }
+        internal void ShowPanel(Point origin)
+        {
+            EndNotice();
+            if(PanelVisible){panel.Close();return;}
+            panel=new PetPanel(origin,settings,faces,hidden,Choose,PetBounds,pet.Handle);
+            panel.Show();
+            Win.SetForegroundWindow(panel.Handle);
+            panel.Activate();
+        }
+        private void ShowPet()
+        {
+            EndNotice();
+            visibility.Reset();
+            hidden=false;
+            needsLayout=true;
+            UpdateSettings();
+            brain.Play(Act.Hello,Now,"我回来啦！");
+            decor.Visible(true);pet.Visible(true);
+            timer.Interval=24;
+        }
+        internal void Choose(Choice c)
+        {
+            if(c==Choice.Exit){ExitThread();return;}
+            if(PanelArt.IsSlider(c)){Store();return;}
+            EndNotice();
+            if(c==Choice.Reminders){ShowPlanner();return;}
+            if(c==Choice.Hide)
+            {
+                if(hidden)ShowPet();
+                else
+                {
+                    hidden=true;pet.Visible(false);decor.Visible(false);UpdateSettings();
+                }
+                return;
+            }
+            if(c==Choice.Home)
+            {
+                Home(); ShowPet();
+            }
+            else if(c==Choice.Girl||c==Choice.Boy)
+            {
+                if(hidden)ShowPet();
+                bool different=settings.Girl!=(c==Choice.Girl);
+                settings.Girl=c==Choice.Girl;
+                brain.Play(different?Act.Change:Act.Hello,Now,settings.Girl?"噜妹来啦！":"噜噜来啦！");
+            }
+            else if(c>=Choice.Laugh&&c<=Choice.Spin)
+            {
+                if(hidden)ShowPet();
+                Act[] plays={Act.Laugh,Act.Cry,Act.Heart,Act.Magic,Act.Dance,Act.Spin};
+                brain.Perform(plays[c-Choice.Laugh],Now);
+            }
+            else if(c>=Choice.Size0&&c<=Choice.Size3)
+            {
+                settings.SizeIndex=c-Choice.Size0; needsLayout=true;
+            }
+            else if(c>=Choice.Idle0&&c<=Choice.Idle3)settings.IdleIndex=c-Choice.Idle0;
+            else if(c==Choice.AutoFade)settings.AutoFade=!settings.AutoFade;
+            else if(c==Choice.Top)settings.OnTop=!settings.OnTop;
+            else if(c==Choice.Talk)settings.Talk=!settings.Talk;
+            else if(c==Choice.Pass)settings.Pass=!settings.Pass;
+            else if(c==Choice.Login && !test)
+            {
+                try {Login.Set(!Login.Enabled());}
+                catch(Exception e)
+                {
+                    MessageBox.Show("启动项未更改。"+e.Message,"噜噜桌宠",MessageBoxButtons.OK,MessageBoxIcon.Information);
+                }
+            }
+            UpdateSettings();
+            if(!hidden)FrameStep();
+            if(PanelVisible)panel.BringToFront();
+            Store();
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if(!disposed&&disposing)
+            {
+                disposed=true;
+                timer.Stop();timer.Dispose();
+                if(panel!=null&&!panel.IsDisposed)panel.Dispose();
+                if(planner!=null&&!planner.IsDisposed)planner.Dispose();
+                if(popup!=null)popup.Dispose();
+                tray.Visible=false;tray.Dispose();
+                if(raster!=null)raster.Dispose();
+                pet.Dispose();decor.Dispose();
+                faces.Dispose();boyIcon.Dispose();girlIcon.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+    }
+}

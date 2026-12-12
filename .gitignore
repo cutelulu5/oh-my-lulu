@@ -1,4 +1,24 @@
+# OS and editor files
 .DS_Store
 Thumbs.db
+Desktop.ini
 *.tmp
 *.bak
+*.user
+*.suo
+.vs/
+
+# Generated Windows builds, local backups, and optional preview tools
+/build/
+/dist/
+/Lulu.exe
+node_modules/
+
+# Full-size WebP exports are local. Publish lightweight versions in Preview/web/.
+/Preview/*.webp
+
+# Local reference footage and runtime data
+/*.mp4
+/preferences.ini
+/reminders.xml
+/error.log

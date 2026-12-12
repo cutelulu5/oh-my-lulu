@@ -1,0 +1,265 @@
+using System;
+using System.Drawing;
+
+namespace Lulu
+{
+    internal struct Pose
+    {
+        public float X,Y,Turn,Lean,Stretch,Settle;
+        public float Nod,Yaw,Tilt,LookX,LookY,Blink,Wink,Smile;
+        public float ArmL,ArmR,ReachL,ReachR,LegL,LegR,StepL,StepR;
+        public float HatY,HatX,HatTurn,Flop,Blush,Surprise,Glasses;
+        public float Heart,ExtraFruit,Orbit,Cup,Nest;
+        public float Sad,CryTime,CryClock;
+        public bool Dizzy;
+    }
+
+    internal sealed class Model
+    {
+        private readonly Sculpt s;
+        private readonly Eyes eyes;
+        private readonly Wardrobe clothes;
+        private readonly PawRig[] paws;
+        private Raster r;
+        public PointF Fruit,FaceCenter;
+        public Model(bool girl)
+        {
+            s=new Sculpt(girl);clothes=new Wardrobe(girl);eyes=new Eyes(girl);
+            paws=new[]{new PawRig(s.Arms[0]),new PawRig(s.Arms[1])};
+        }
+        private void Part(Mesh m,Frame f,int tint)
+        {
+            r.Draw(m,f,tint);
+        }
+        private void Ball(Frame f,float x,float y,float z,int tint)
+        {
+            Part(Sculpt.Ball,f.Size(x,y,z),tint);
+        }
+        private void Dot(Frame f,float x,float y,float z,int tint)
+        {
+            Part(Sculpt.Detail,f.Size(x,y,z),tint);
+        }
+
+        // The squash and stretch of the torso only lifts the neck. All
+        // head parts, including the eyes, move together as a rigid unit.
+        internal static Frame HeadFrame(Frame root,bool girl,Pose p)
+        {
+            Frame head=root.Move(0,(girl?101.4f:104.2f)*(1+p.Stretch),0)
+                .RY(p.Yaw).RZ(p.Tilt).RX(-3-p.Nod).Move(0,14,3.4f);
+            return girl?head.Size(.875f,.872f,.89f):head;
+        }
+
+        internal static Frame Root(Pose p)
+        {
+            return Frame.I.RX(3).Move(p.X,p.Y+1.25f,0).RZ(p.Lean).RY(p.Turn);
+        }
+        public void Render(Raster target,Pose p)
+        {
+            r=target;
+            r.Clear();
+            p.Nod-=.65f*p.Settle;
+            Frame root=Root(p);
+            Frame body=root.Size(1-.32f*p.Stretch,1+p.Stretch,1-.32f*p.Stretch);
+            r.Target=Hit.Belly;
+            Part(clothes.Pants,body,s.Girl?0xffffff:Wardrobe.Cotton);
+            if(s.Girl) Blouse(body);
+            else Part(s.Torso,body,s.Skin);
+            Part(clothes.Waist,body,s.Girl?0xeab19d:0xfff0db);
+            Ball(body.Move(0,19,s.Girl?-41:-46),8,7.7f,8,s.Skin);
+            for(int i=-1;i<=1;i+=2)
+            {
+                r.Target=Hit.Foot;
+                Leg(root,i,i<0?p.StepL:p.StepR,i<0?p.LegL:p.LegR);
+            }
+
+            Frame head=HeadFrame(root,s.Girl,p);
+            r.Target=Hit.Hand;
+            Arm(body,head,-1,p.ArmL,p.ReachL,p);
+            Arm(body,head,1,p.ArmR,p.ReachR,p);
+            r.Target=Hit.Cheek;
+            Part(s.Head,head,0xffffff);
+            // Seat the eyes on the visible face before drawing the bonnet.
+            Eye(head,-1,p);
+            Eye(head,1,p);
+            FaceCenter=r.Project(head.Point(new V(0,Eyes.Level(s.Girl),50)));
+            if(s.Girl)
+            {
+                Part(clothes.Cap,head,Wardrobe.Pink);
+                Part(clothes.Lining,head,Wardrobe.Pink);
+                Part(clothes.Frill,head,0xffffff);
+                Part(clothes.Piping,head,0xffeedc);
+            }
+            for(int i=-1;i<=1;i+=2)
+            {
+                Frame ear=head.Move(i*(s.Girl?49.3f:42.2f),s.Girl?35:34.6f,s.Girl?4:-8).RZ(-i*(33+p.Flop)).RY(i*21);
+                Part(s.Ear,ear.Size(s.Girl?10.7f:7.8f,s.Girl?12.4f:10.7f,6.75f),0xffffff);
+            }
+            Expression(head,p);
+            if(p.Glasses>0) Shades(head,p.Glasses);
+
+            r.Target=Hit.Orange;
+            Frame hat=head.Move(0,s.Girl?59.4f:55.5f,1);
+            if(p.HatY!=0 || p.HatX!=0)
+            {
+                hat.O+=new V(p.HatX,p.HatY,0);
+                hat=hat.RZ(p.HatTurn);
+            }
+            if(s.Girl)
+            {
+                Part(clothes.Brim,hat.Move(0,-.8f,0).RX(4).Size(1.09f,1.08f,1.03f),0xffffff);
+                hat=hat.Size(1.05f,.795f,1);
+            }
+            Orange(hat,p.Flop);
+            Fruit=r.Project(hat.O);
+            if(p.ExtraFruit>.02f)
+            {
+                for(int i=-1;i<=1;i+=2)
+                {
+                    float phase=p.Orbit+(i<0?Mathx.Pi:0);
+                    Frame f=Frame.I.Move(p.X+Mathx.Cos(phase)*82,122+Mathx.Sin(phase)*60,90).RZ(phase*65);
+                    Orange(f.Size(.74f*p.ExtraFruit),0);
+                }
+            }
+            if(p.Heart>.02f)
+            {
+                r.Target=Hit.Hand;
+                Frame gift=Frame.I.Move(p.X,55+p.Y,84).Size(p.Heart);
+                Part(Gift,gift.Size(19,18,17),0xff526d);
+            }
+            if(p.Sad>0)Tears.Draw(r,head,s.Girl,p);
+            r.Resolve();
+        }
+
+        private void Leg(Frame root,int side,float step,float kick)
+        {
+            bool girl=s.Girl;
+            Frame joint=root.Move(side*(girl?24:30),(girl?18.8f:20.1f)+step*.72f,girl?21:23)
+                .RY(5.4f*side).RX(3f-.69f*kick);
+            int fabric=girl?Wardrobe.Rose:Wardrobe.Cotton;
+            Part(clothes.Leg,joint.Size(girl?20.5f:24.3f,girl?16.5f:19.1f,28),fabric);
+            Frame cuff=joint.Move(0,girl?-.15f:-.7f,27.3f).Size(girl?16.55f:19.8f,girl?14.24f:15.85f,1);
+            Part(clothes.Hem,cuff,fabric);
+            Part(clothes.Seam,cuff,girl?0xffdac0:0xfff3d9);
+            Frame foot=joint.Move(0,girl?-2.64f:-2.18f,33.8f).RX(-6).RZ(side*5);
+            Part(s.Foot,foot.Size(girl?15.04f:19.38f,girl?15.16f:17.25f,11.3f),0xffffff);
+        }
+        private void Arm(Frame body,Frame head,int side,float raise,float reach,Pose p)
+        {
+            Frame arm=body.Move(side*(s.Girl?35.6f:38.3f),s.Girl?72.5f:74.8f,9)
+                .RZ(side*((s.Girl?20:25)+raise)).RX(-reach-3);
+            int index=side<0?0:1;
+            Frame paw=arm.Move(.49f*side,-38,11.3f);
+            if(p.Cup>.001f)
+            {
+                PawRig rig=paws[index];
+                rig.Lift(arm,body,head,side,p);
+                Part(rig.Surface,Frame.I,s.Skin);
+                arm=rig.Sleeve;
+                paw=rig.Hand;
+                float curl=Mathx.Smooth(.18f,.76f,p.Cup);
+                for(int j=-1;j<=1;j++)
+                    Dot(paw.Move(4.42f*j,-2.45f-3.93f*curl+1.12f*Math.Abs(j),1.45f).Size(.1f+.9f*curl),
+                        3.18f,4.24f,4.16f,s.Skin);
+            }
+            else Part(s.Arms[index],arm,s.Skin);
+            Dot(paw.Move(-4.7f*side,-1.4f,5.2f).RZ(17*side),3.41f,4.75f,3.2f,s.Skin);
+            if(s.Girl)
+            {
+                Part(clothes.Sleeve,arm,0xffffff);
+                Part(clothes.Cuff,arm,0xffffff);
+            }
+            if(raise>40)
+                for(int j=-1;j<=1;j++)
+                    Dot(paw.Move(4.2f*j,-3-3*Mathx.Smooth(40,80,raise)+.9f*Math.Abs(j),.4f),3.1f,4,4.2f,s.Skin);
+        }
+        private void Blouse(Frame body)
+        {
+            Part(clothes.Shirt,body,0xffffff);
+            for(int i=-1;i<=1;i+=2)
+            {
+                Frame collar=body.Move(i*16.1f,72,29.4f).RY(i*19).RX(-12).RZ(17*i);
+                Part(clothes.Collar,collar,Wardrobe.Cream);
+                Frame bow=body.Move(0,69,35.7f).RZ(10*i).Move(i*7,0,0).RY(i==1?0:180);
+                Part(clothes.Bow,bow.Size(6.6f,4.78f,3.2f),0xf1b299);
+                Part(clothes.Tie,body.Move(7.4f*i,54.2f,36.6f).RZ(20*i),0xe7a48f);
+            }
+            Ball(body.Move(0,69,38),3.8f,4,2.66f,0xe7a18a);
+            Dot(body.Move(0,55,34.8f),1.53f,1.53f,.81f,0xffead0);
+            // Two tiny feet, folded wings, beak and the little embroidered crest.
+            Frame bird=body.Move(-19.5f,55.3f,30.1f).RY(-29);
+            Ball(bird.Move(0,-1,1),6.15f,5.8f,1.65f,0xffad30);
+            Ball(bird.Move(0,2.5f,1.41f),5.2f,4.8f,1.5f,0xffc43b);
+            for(int i=-1;i<=1;i+=2)
+            {
+                Dot(bird.Move(i*5.1f,-1,1.8f).RZ(32*i),1.8f,3,.84f,0xf79121);
+                Dot(bird.Move(2.12f*i,3.6f,2.88f),.7f,.85f,.47f,0x6c361b);
+                Dot(bird.Move(2.85f*i,-6.6f,1.16f),1.73f,.77f,.6f,0xf17c2c);
+            }
+            Dot(bird.Move(0,2,3),1.39f,.73f,.62f,0xf16c22);
+            Dot(bird.Move(-.8f,7.5f,1.35f).RZ(22),.89f,1.63f,.61f,0xff9221);
+        }
+
+        private void Orange(Frame f,float flap)
+        {
+            Part(s.Tangerine,f,0xffffff);
+            Dot(f.Move(0,13,0).RZ(-5),1.76f,3.84f,1.52f,0x956915);
+            for(int side=-1;side<=1;side+=2)
+            {
+                Frame leaf=f.Move(0,14.36f,.22f).RZ(side*((side<0?35:47)-flap*.37f))
+                    .RY(side<0?180:0).Move(9,0,0).RX(side*11);
+                Part(s.Leaf,leaf.Size(side<0?8.35f:9.42f,4.48f,2.65f),side<0?0xcbbb34:0xb2bf39);
+            }
+        }
+
+        private void Expression(Frame head,Pose p)
+        {
+            r.Mouth(head,s.Girl,p);
+            if(p.Blush>.10f)
+            {
+                for(int side=-1;side<=1;side+=2)
+                for(int j=0;j<3;j++)
+                {
+                    float x=side*(32+3*j),y=3.7f-.5f*j;
+                    Frame d=head.Move(x,y,Sculpt.Face(x,y)+.4f).RY(32*side).RX(-25).RZ(-21);
+                    Dot(d.Size(p.Blush),.74f,1.98f,.6f,0xff9563);
+                }
+            }
+        }
+
+        private void Eye(Frame head,int side,Pose p)
+        {
+            float blink=Math.Max(p.Blink,side>0?p.Wink:0);
+            if(p.Dizzy)
+            {
+                float y=Eyes.Level(s.Girl),x=side*Eyes.Spacing;
+                Frame eye=head.Move(x,y,Sculpt.Face(x,y)-1.25f)
+                    .RY(6.7f*side).RX(-11).Size(Eyes.Radius(s.Girl)/9.2f);
+                Ball(eye,9.2f,9.2f,4.6f,0xfff8ef);
+                for(int j=0;j<19;j++)
+                {
+                    float a=j*.53f,rad=5.8f-j*.28f;
+                    Dot(eye.Move(rad*Mathx.Cos(a),rad*Mathx.Sin(a),4.68f),1.37f,1.37f,1.5f,0x502731);
+                }
+                return;
+            }
+            eyes.Draw(r,head,side,p,blink);
+        }
+        private void Shades(Frame head,float t)
+        {
+            Frame frame=head.Move(0,Eyes.Level(s.Girl)+.4f+(1-t)*18,62).RX(-10).RZ((1-t)*9);
+            for(int i=-1;i<=1;i+=2)
+            {
+                Frame lens=frame.Move(i*22.1f,0,0).RY(i*12);
+                Ball(lens,20,14.8f,4,0x39283b);
+                Ball(lens.Move(0,.4f,1),18.8f,13.6f,4,0x282742);
+                Dot(lens.Move(-6,4,4.6f).RZ(-42),1.6f,7,1,0x918fac);
+                Dot(lens.Move(-1,5,4.7f).RZ(-42),.8f,4,1,0x918fac);
+            }
+            Dot(frame.Move(0,4,3),7,2.45f,2,0x39283b);
+        }
+        private static readonly Mesh Gift=Mesh.Globe(36,28,delegate(V v){
+            float t=Math.Abs(v.X);
+            return new V(v.X*(1+.36f*v.Y),v.Y+.47f*(float)Math.Sqrt(t)-.08f,v.Z*.58f);
+        },null);
+    }
+}

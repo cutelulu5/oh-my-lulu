@@ -1,0 +1,110 @@
+using System;
+using System.Drawing;
+using System.IO;
+using System.Text;
+using System.Windows.Forms;
+using Microsoft.Win32;
+
+namespace Lulu
+{
+    internal sealed class Options
+    {
+        public bool Girl,Pass;
+        public bool OnTop=true,Talk=true,AutoFade=true;
+        public const int MinTransparency=10,MaxTransparency=90,MaxFadeDelay=300;
+        public int Transparency=50,FadeDelay;
+        public static readonly int[] Heights={132,180,230,282};
+        public static readonly int[] Intervals={30,60,180,0};
+        public int SizeIndex=1,IdleIndex=0;
+        public Point? Position;
+        public int Height { get {return Heights[SizeIndex];} }
+        public int Threshold { get {return Intervals[IdleIndex];} }
+        public static string DirectoryPath
+        {
+            get {return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"LuluDesk");}
+        }
+        public static string FilePath { get {return Path.Combine(DirectoryPath,"preferences.ini");} }
+        public static Options Read(string path)
+        {
+            Options o=new Options();
+            int? x=null,y=null;
+            try
+            {
+                if(!File.Exists(path))return o;
+                foreach(string s in File.ReadAllLines(path,Encoding.UTF8))
+                {
+                    string[] pair=s.Split('=');
+                    int n;
+                    if(pair.Length!=2 || !int.TryParse(pair[1],out n)) continue;
+                    switch(pair[0])
+                    {
+                        case "girl": o.Girl=n==1;break;
+                        case "top": o.OnTop=n!=0;break;
+                        case "talk": o.Talk=n!=0;break;
+                        case "pass":o.Pass=n==1;break;
+                        case "fade":o.AutoFade=n!=0;break;
+                        case "transparency":if(n>=MinTransparency&&n<=MaxTransparency)o.Transparency=n;break;
+                        case "fadeDelay":if(n>=0&&n<=MaxFadeDelay)o.FadeDelay=n;break;
+                        case "size": if(n>=0&&n<Heights.Length)o.SizeIndex=n;break;
+                        case "idle": if(n>=0&&n<Intervals.Length)o.IdleIndex=n;break;
+                        case "x":if(n>=-100000&&n<=100000)x=n;break;
+                        case "y":if(n>=-100000&&n<=100000)y=n;break;
+                    }
+                }
+                if(x.HasValue&&y.HasValue)o.Position=new Point(x.Value,y.Value);
+            }
+            catch(IOException){}
+            catch(UnauthorizedAccessException){}
+            return o;
+        }
+        public bool Save(string path)
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                string data="girl="+(Girl?1:0)+"\r\ntop="+(OnTop?1:0)+"\r\ntalk="+(Talk?1:0)
+                    +"\r\npass="+(Pass?1:0)+"\r\nfade="+(AutoFade?1:0)
+                    +"\r\ntransparency="+Transparency+"\r\nfadeDelay="+FadeDelay+"\r\nsize="+SizeIndex+"\r\nidle="+IdleIndex+"\r\n";
+                if(Position.HasValue) data+="x="+Position.Value.X+"\r\ny="+Position.Value.Y+"\r\n";
+                File.WriteAllText(path+".tmp",data,new UTF8Encoding(false));
+                if(File.Exists(path))File.Replace(path+".tmp",path,null);
+                else File.Move(path+".tmp",path);
+                return true;
+            }
+            catch(IOException) {return false;}
+            catch(UnauthorizedAccessException) {return false;}
+        }
+    }
+
+    internal static class Login
+    {
+        private const string Key=@"Software\Microsoft\Windows\CurrentVersion\Run";
+        private const string Name="LuluDeskPet";
+        private static string Command { get { return "\""+Application.ExecutablePath+"\""; } }
+        public static bool Enabled()
+        {
+            try
+            {
+                using(RegistryKey k=Registry.CurrentUser.OpenSubKey(Key,false))
+                    return Enabled(k);
+            }
+            catch(System.Security.SecurityException) {return false;}
+            catch(UnauthorizedAccessException) {return false;}
+            catch(IOException) {return false;}
+        }
+        internal static bool Enabled(RegistryKey key)
+        {
+            return key!=null&&String.Equals(key.GetValue(Name) as string,Command,StringComparison.OrdinalIgnoreCase);
+        }
+        // Called only in response to an explicit toggle in the settings panel.
+        public static void Set(bool enable)
+        {
+            using(RegistryKey k=Registry.CurrentUser.CreateSubKey(Key))Set(k,enable);
+        }
+        internal static void Set(RegistryKey key,bool enable)
+        {
+            if(enable)key.SetValue(Name,Command,RegistryValueKind.String);
+            else if(Enabled(key))key.DeleteValue(Name,false);
+        }
+    }
+}

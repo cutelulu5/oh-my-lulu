@@ -1,0 +1,315 @@
+using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.IO;
+
+namespace Lulu
+{
+    internal static class Animation
+    {
+        private const int Width=528,Height=374,Frames=408;
+        private const int X=264,Floor=337;
+        private const float Scale=1.055f;
+
+        private static PointF CursorAt(float time,PointF fruit)
+        {
+            float u=Mathx.Smooth(0,1.93f,time);
+            float x=64+404*u;
+            float y=210-132*Mathx.Sin(Mathx.Pi*u)+46*u;
+            float approach=Mathx.Smooth(1.94f,2.47f,time);
+            x=Mathx.Lerp(x,fruit.X,approach); y=Mathx.Lerp(y,fruit.Y,approach);
+            float release=Mathx.Smooth(2.53f,2.92f,time)*Mathx.Smooth(3.48f,3.02f,time);
+            x+=release*92;y+=release*16;
+            if(time>=3.48f)
+            {
+                float leave=Mathx.Smooth(3.48f,4.03f,time);
+                x=Mathx.Lerp(234,425,leave);y=Mathx.Lerp(81,132,leave);
+            }
+            return new PointF(x,y);
+        }
+        private static void Cursor(Graphics g,float t,PointF pos)
+        {
+            float k=Mathx.Smooth(0,.25f,t)*Mathx.Smooth(4.14f,3.66f,t);
+            if(k<.01f)return;
+            float click=t<3.48f?t-2.48f:t-3.48f;
+            float f=Mathx.Sat(click/.36f);
+            GraphicsState state=g.Save();
+            g.TranslateTransform(pos.X,pos.Y);
+            if(f>0 && f<1)
+            {
+                float r=6+f*21;
+                using(var halo=new Pen(Paint.C(0xff7f32,(int)(240*(1-f))),3))
+                    g.DrawEllipse(halo,-r,-r,2*r,2*r);
+            }
+            k*=1-.2f*Mathx.Sin(Mathx.Pi*f);g.ScaleTransform(k,k);
+            PointF[] shape={new PointF(0,0),new PointF(2,23),new PointF(8,17),
+                new PointF(13,26),new PointF(17,24),new PointF(12,15),new PointF(21,14)};
+            using(var outline=Paint.Stroke(Color.White,3))g.DrawPolygon(outline,shape);
+            using(var color=new SolidBrush(Paint.C(0x352c29)))g.FillPolygon(color,shape);
+            g.Restore(state);
+        }
+        private static unsafe void Pixels(Bitmap image,Stream output,byte[] rgb)
+        {
+            int w=image.Width,h=image.Height;
+            var d=image.LockBits(new Rectangle(0,0,w,h),ImageLockMode.ReadOnly,PixelFormat.Format32bppPArgb);
+            try
+            {
+                int n=0;
+                for(int y=0;y<h;y++)
+                {
+                    byte* pixel=(byte*)d.Scan0+d.Stride*y;
+                    for(int x=0;x<w;x++,pixel+=4)
+                    {
+                        rgb[n++]=pixel[2];rgb[n++]=pixel[1];rgb[n++]=pixel[0];
+                    }
+                }
+            }
+            finally {image.UnlockBits(d);}
+            output.Write(rgb,0,rgb.Length);
+        }
+        // Side-by-side detail reel. Both pets use the same face and arm
+        // rig as the single character in the transparent desktop window.
+        private static void Smiles(Model boy,Model girl)
+        {
+            const int width=720,height=416,frames=124,floor=369;
+            const float scale=1.64f;
+            var rgb=new byte[width*height*3];
+            using(var output=Console.OpenStandardOutput())
+            using(var writer=new BinaryWriter(output))
+            using(var img=new Bitmap(width,height,PixelFormat.Format32bppPArgb))
+            using(var g=Graphics.FromImage(img))
+            using(var r=new Raster(392,408,scale,383,2))
+            using(var light=new LinearGradientBrush(new Rectangle(0,0,width,height),Paint.C(0xfff8e7),Paint.C(0xead5c3),27))
+            using(var ground=new LinearGradientBrush(new Rectangle(0,253,width,163),Paint.C(0xffecd8,0),Paint.C(0xfff5e6),90))
+            {
+                writer.Write(width);writer.Write(height);writer.Write(frames);writer.Write(40);
+                writer.Flush();
+                Paint.Smooth(g);
+                for(int i=0;i<frames;i++)
+                {
+                    float t=i*.04f;
+                    g.FillRectangle(light,0,0,width,height);
+                    g.FillRectangle(ground,0,253,width,163);
+                    for(int j=0;j<2;j++)
+                    {
+                        int x=j==0?187:533;
+                        float elapsed=t-(j==0?1.16f:1.28f);
+                        float look=(j==0?1:-1)*Mathx.Smooth(.25f,.79f,t)*Mathx.Smooth(1.48f,1.02f,t);
+                        Act act=elapsed>=0 && elapsed<Motion.Duration(Act.Pat)?Act.Pat:Act.Watch;
+                        Pose p=Motion.Sample(act,t+j*.23f,Math.Max(0,elapsed),look*.45f,0,look*.67f,0,0,0);
+                        (j==0?boy:girl).Render(r,p);
+                        Paint.Effects(g,x,floor,scale,act,elapsed,p);
+                        g.DrawImageUnscaled(r.Image,x-r.Width/2,(int)(floor-r.Floor));
+                    }
+                    Pixels(img,output,rgb);
+                }
+            }
+        }
+        // This close-up uses the real pointer filter. It sweeps across
+        // both sides, including diagonal looks, and rests between glances.
+        private static void Look(Model boy,Model girl)
+        {
+            const int width=720,height=392,frames=164;
+            const float scale=2.24f;
+            var rgb=new byte[width*height*3];
+            var brains=new[]{new Behavior(18),new Behavior(3)};
+            using(var output=Console.OpenStandardOutput())
+            using(var writer=new BinaryWriter(output))
+            using(var img=new Bitmap(width,height,PixelFormat.Format32bppPArgb))
+            using(var g=Graphics.FromImage(img))
+            using(var r=new Raster(440,538,scale,513,2))
+            {
+                writer.Write(width);writer.Write(height);writer.Write(frames);writer.Write(40);
+                writer.Flush();
+                for(int i=0;i<frames;i++)
+                {
+                    float t=i*.04f;
+                    float left=Mathx.Smooth(.26f,1.12f,t)*Mathx.Smooth(2.69f,1.88f,t);
+                    float right=Mathx.Smooth(3.27f,4.11f,t)*Mathx.Smooth(5.97f,5.04f,t);
+                    float pan=right-left;
+                    float horizontal=130*pan/(float)Math.Sqrt(1-.974f*pan*pan);
+                    float vertical=94*(Mathx.Smooth(1.30f,1.86f,t)*left-Mathx.Smooth(4.32f,4.88f,t)*right);
+                    g.Clear(Paint.C(0xfff3e1));
+                    for(int j=0;j<2;j++)
+                    {
+                        var p=brains[j].Tick(t+.16*j,0,0,horizontal,vertical,0);
+                        (j==0?boy:girl).Render(r,p);
+                        g.DrawImageUnscaled(r.Image,(j==0?186:534)-r.Width/2,(j==0?478:457)-(int)r.Floor);
+                    }
+                    Pixels(img,output,rgb);
+                }
+            }
+        }
+        // Play the actual turn forward and back at normal speed. At the
+        // midpoint the character's back is facing the camera.
+        private static void Switch(Model boy,Model girl)
+        {
+            const int width=460,height=500,frames=156,floor=461,delay=32;
+            const float scale=1.96f;
+            var rgb=new byte[width*height*3];
+            var brain=new Behavior(23);
+            bool female=false;
+            using(var output=Console.OpenStandardOutput())
+            using(var writer=new BinaryWriter(output))
+            using(var img=new Bitmap(width,height,PixelFormat.Format32bppPArgb))
+            using(var g=Graphics.FromImage(img))
+            using(var r=new Raster(464,566,scale,535,2))
+            {
+                writer.Write(width);writer.Write(height);writer.Write(frames);writer.Write(delay);
+                writer.Flush();
+                Paint.Smooth(g);
+                for(int i=0;i<frames;i++)
+                {
+                    float t=i*delay/1000f;
+                    if(i%(frames/2)==18)brain.Play(Act.Change,t,"");
+                    Pose p=brain.Tick(t,0,0,0,0,0);
+                    if(brain.Action==Act.Change && brain.Elapsed>=Motion.ChangeAt)
+                        female=i<frames/2;
+                    (female?girl:boy).Render(r,p);
+                    g.Clear(Paint.C(0xfff4e1));
+                    Paint.Effects(g,width/2,floor,scale,brain.Action,brain.Elapsed,p);
+                    g.DrawImageUnscaled(r.Image,(width-r.Width)/2,floor-(int)r.Floor);
+                    Pixels(img,output,rgb);
+                }
+            }
+        }
+        // Show the same cursor dwell, toothy smile, laughter, tears and
+        // comforting click used by the native window. No desktop capture.
+        private static void Expressions(Model boy)
+        {
+            const int width=456,height=464,frames=316,mid=228,floor=423;
+            const float scale=1.88f;
+            var b=new Behavior(369);
+            var visibility=new PetVisibility();
+            for(int i=0;i<25;i++)visibility.Update(.04*i,false,Act.Watch,0,false);
+            var rgb=new byte[width*height*3];
+            using(var output=Console.OpenStandardOutput())
+            using(var writer=new BinaryWriter(output))
+            using(var img=new Bitmap(width,height,PixelFormat.Format32bppPArgb))
+            using(var g=Graphics.FromImage(img))
+            using(var r=new Raster(448,528,scale,510,2))
+            using(var opacity=new ImageAttributes())
+            using(var grad=new LinearGradientBrush(new Rectangle(0,0,width,height),Paint.C(0xfaf3df),Paint.C(0xe1c5ad),56))
+            {
+                writer.Write(width);writer.Write(height);writer.Write(frames);writer.Write(40);
+                writer.Flush();Paint.Smooth(g);
+                Rectangle bounds=new Rectangle(mid-r.Width/2,floor-(int)r.Floor,r.Width,r.Height);
+                for(int i=0;i<frames;i++)
+                {
+                    float t=i*.04f;
+                    bool hug=i>=208;
+                    float near=hug?Mathx.Smooth(8.48f,9.14f,t)*Mathx.Smooth(9.92f,9.44f,t):
+                        Mathx.Smooth(.32f,1.10f,t)*Mathx.Smooth(4.32f,3.83f,t);
+                    PointF cursor=new PointF(478-226*near,338-(hug?134:40)*near);
+                    Hit at=r.At((int)(cursor.X-bounds.Left),(int)(cursor.Y-bounds.Top));
+                    if(i==90||i==234)
+                    {
+                        if(at!=(i==90?Hit.Belly:Hit.Cheek))throw new Exception("Expression target moved");
+                        b.Touch(at,false,t+1);
+                    }
+                    if(i==163)b.Perform(Act.Cry,t+1);
+                    Pose p=b.Tick(t+1,0,0,(cursor.X-mid)/scale,(floor-cursor.Y)/scale-138,0);
+                    visibility.Update(t+1,at!=Hit.None,b.Action,b.Elapsed,false);
+                    visibility.Greet(ref p,t+1);
+                    boy.Render(r,p);
+                    g.FillRectangle(grad,0,0,width,height);
+                    Paint.Oval(g,Paint.C(0xfff9ec,180),230,575,517,190);
+                    Paint.Effects(g,mid,floor,scale,b.Action,b.Elapsed,p);
+                    opacity.SetColorMatrix(new ColorMatrix{Matrix33=visibility.Alpha/255f});
+                    g.DrawImage(r.Image,bounds,0,0,r.Width,r.Height,GraphicsUnit.Pixel,opacity);
+                    if(near>.01f)Cursor(g,2.48f+t-(hug?9.36f:3.6f),cursor);
+                    Pixels(img,output,rgb);
+                }
+            }
+        }
+        private static void Reminder(Model girl)
+        {
+            const int width=464,height=548,frames=(int)(NoticeScene.Duration*25);
+            var rgb=new byte[width*height*3];
+            var engine=new ReminderEngine(null,24);
+            DateTime at=DateTime.Today.AddHours(15);
+            engine.Book.Items.Add(new Appointment{Title="和噜噜的橘子茶会",Start=at});
+            Notice n=engine.Poll(at.AddMinutes(-3),0,0,true);
+            n.Trick=Act.Dance;
+            using(var output=Console.OpenStandardOutput())
+            using(var writer=new BinaryWriter(output))
+            using(var img=new Bitmap(width,height,PixelFormat.Format32bppPArgb))
+            using(var g=Graphics.FromImage(img))
+            using(var scene=new NoticeScene(n,girl,true,new Point(232,570),new Rectangle(0,0,464,608),1.22f,.99f,false))
+            using(var layer=new Bitmap(scene.Width,scene.Height,PixelFormat.Format32bppPArgb))
+            using(var grad=new LinearGradientBrush(new Rectangle(0,0,width,height),Paint.C(0xfff0dc),Paint.C(0xf4d1c0),78))
+            {
+                writer.Write(width);writer.Write(height);writer.Write(frames);writer.Write(40);
+                writer.Flush();Paint.Smooth(g);
+                for(int i=0;i<frames;i++)
+                {
+                    float time=i*.04f;
+                    g.FillRectangle(grad,0,0,width,height);
+                    Paint.Oval(g,Paint.C(0xfff8eb,178),235,690,540,218);
+                    scene.Draw(layer,time);
+                    Point loc=scene.Location(time);
+                    g.DrawImageUnscaled(layer,loc.X,loc.Y-58);
+                    Pixels(img,output,rgb);
+                }
+            }
+        }
+        private static void Main(string[] args)
+        {
+            var boy=new Model(false);var girl=new Model(true);
+            if(args.Length==1 && args[0]=="expressions"){Expressions(boy);return;}
+            if(args.Length==1 && args[0]=="reminder"){Reminder(girl);return;}
+            if(args.Length==1 && args[0]=="switch"){Switch(boy,girl);return;}
+            if(args.Length==1 && args[0]=="look"){Look(boy,girl);return;}
+            if(args.Length==1 && args[0]=="smiles"){Smiles(boy,girl);return;}
+            var b=new Behavior(42);
+            byte[] rgb=new byte[Width*Height*3];
+            using(var output=Console.OpenStandardOutput())
+            using(var writer=new BinaryWriter(output))
+            using(var img=new Bitmap(Width,Height,PixelFormat.Format32bppPArgb))
+            using(var g=Graphics.FromImage(img))
+            using(var r=new Raster(248,304,Scale,288,2))
+            using(var grad=new LinearGradientBrush(new Rectangle(0,0,Width,Height),Paint.C(0xfff6da),Paint.C(0xffe6e2),16))
+            {
+                writer.Write(Width);writer.Write(Height);writer.Write(Frames);writer.Write(40);
+                writer.Flush();
+                Paint.Smooth(g);
+                PointF fruit=new PointF(X,Floor-185*Scale);
+                for(int i=0;i<Frames;i++)
+                {
+                    float t=i*.04f;
+                    if(i==62||i==87)
+                    {
+                        Hit target=r.At((int)(fruit.X-X+r.Width/2),(int)(fruit.Y-Floor+r.Floor));
+                        if(target!=Hit.Orange)throw new Exception("Missed the fruit.");
+                        b.Touch(target,false,t);
+                    }
+                    if(i==150)b.Play(Act.Change,t,"噜妹来啦！");
+                    if(i==191)
+                    {
+                        Hit target=r.At(r.Width/2,(int)(r.Floor-115*Scale));
+                        if(target!=Hit.Cheek)throw new Exception("Missed the cheek.");
+                        b.Touch(target,false,t);
+                    }
+                    if(i==259)b.Perform(Act.Dance,t);
+                    if(i==372)b.Play(Act.Change,t,"");
+                    bool isGirl=(i-150)*.04f>=Motion.ChangeAt && (i-372)*.04f<Motion.ChangeAt;
+                    Model model=isGirl?girl:boy;
+                    PointF pos=CursorAt(t,fruit);
+                    float strength=Mathx.Smooth(0,.4f,t)*Mathx.Smooth(4,3.5f,t);
+                    float dx=strength*(pos.X-X)/Scale,dy=strength*((Floor-pos.Y)/Scale-(isGirl?128:138));
+                    Pose p=b.Tick(t,0,30,dx,dy,0);
+                    model.Render(r,p);
+                    fruit=new PointF(X-r.Width/2+model.Fruit.X,Floor-r.Floor+model.Fruit.Y);
+                    g.FillRectangle(grad,0,0,Width,Height);
+                    Paint.Oval(g,Paint.C(0xffffff,116),229,530,644,229);
+                    Paint.Effects(g,X,Floor,Scale,b.Action,b.Elapsed,p);
+                    g.DrawImageUnscaled(r.Image,X-r.Width/2,(int)(Floor-r.Floor));
+                    Paint.Bubble(g,b.Words,b.Fade,X,Floor-Scale*Paint.BubbleHeight(b.Action),1.04f,isGirl);
+                    Cursor(g,t,CursorAt(t,fruit));
+                    Pixels(img,output,rgb);
+                }
+            }
+        }
+    }
+}
