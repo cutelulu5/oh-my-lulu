@@ -11,6 +11,7 @@ namespace Lulu
         public float HatY,HatX,HatTurn,Flop,Blush,Surprise,Glasses;
         public float Heart,ExtraFruit,Orbit,Cup,Nest;
         public float Sad,CryTime,CryClock;
+        public float Perch,Smirk,Chew;
         public bool Dizzy;
     }
 
@@ -21,7 +22,7 @@ namespace Lulu
         private readonly Wardrobe clothes;
         private readonly PawRig[] paws;
         private Raster r;
-        public PointF Fruit,FaceCenter;
+        public PointF Fruit,FaceCenter,MouthCenter;
         public Model(bool girl)
         {
             s=new Sculpt(girl);clothes=new Wardrobe(girl);eyes=new Eyes(girl);
@@ -94,6 +95,8 @@ namespace Lulu
                 Frame ear=head.Move(i*(s.Girl?49.3f:42.2f),s.Girl?35:34.6f,s.Girl?4:-8).RZ(-i*(33+p.Flop)).RY(i*21);
                 Part(s.Ear,ear.Size(s.Girl?10.7f:7.8f,s.Girl?12.4f:10.7f,6.75f),0xffffff);
             }
+            float lip=Sculpt.SmileY(s.Girl);
+            MouthCenter=r.Project(head.Point(new V(0,lip,Sculpt.Face(0,lip))));
             Expression(head,p);
             if(p.Glasses>0) Shades(head,p.Glasses);
 
@@ -127,6 +130,7 @@ namespace Lulu
                 Part(Gift,gift.Size(19,18,17),0xff526d);
             }
             if(p.Sad>0)Tears.Draw(r,head,s.Girl,p);
+            if(p.Perch>0)r.ClipBehindLedge();
             r.Resolve();
         }
 
@@ -165,8 +169,10 @@ namespace Lulu
             Dot(paw.Move(-4.7f*side,-1.4f,5.2f).RZ(17*side),3.41f,4.75f,3.2f,s.Skin);
             if(s.Girl)
             {
+                if(p.Perch>0)r.Target=Hit.Belly;
                 Part(clothes.Sleeve,arm,0xffffff);
                 Part(clothes.Cuff,arm,0xffffff);
+                r.Target=Hit.Hand;
             }
             if(raise>40)
                 for(int j=-1;j<=1;j++)

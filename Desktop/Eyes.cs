@@ -72,7 +72,8 @@ namespace Lulu
                 float limit=reach/(float)Math.Sqrt(d2);
                 x*=limit;y*=limit;
             }
-            bool happy=p.Wink>.80f||p.Smile>.58f;
+            blink=Math.Max(blink,p.Smirk*(side<0?.38f:.58f));
+            bool happy=p.Wink>.80f||p.Smile>.58f||p.Smirk>.3f;
             r.Cornea(anchor,right,size,profile,Mathx.Sat(blink),happy,p.Sad>.47f,iris,irisRadius,x,y,side);
         }
     }

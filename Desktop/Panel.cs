@@ -9,7 +9,8 @@ namespace Lulu
     internal enum Choice
     {
         None,Close,Reminders,Boy,Girl,Laugh,Cry,Heart,Magic,Dance,Spin,Size0,Size1,Size2,Size3,
-        Idle0,Idle1,Idle2,Idle3,Top,Talk,Pass,Login,AutoFade,Transparency,FadeDelay,Home,Hide,Exit
+        Idle0,Idle1,Idle2,Idle3,Top,Talk,Pass,Login,AutoFade,Transparency,FadeDelay,
+        Perch,Snack,TryPerch,TrySnack,Home,Hide,Exit
     }
 
     internal sealed class Portraits : IDisposable
@@ -32,7 +33,7 @@ namespace Lulu
 
     internal static class PanelArt
     {
-        public const int W=322,H=559;
+        public const int W=322,H=622;
         private const int Ink=0x382c25,Soft=0x75685f,Accent=0xd45b13;
         private static readonly Dictionary<Choice,Rectangle> Areas=new Dictionary<Choice,Rectangle>();
         public static readonly string[] Sizes={"小巧","标准","大号","超大"};
@@ -57,6 +58,10 @@ namespace Lulu
             Areas.Add(Choice.AutoFade,new Rectangle(18,381,285,31));
             Areas.Add(Choice.Transparency,new Rectangle(90,412,214,31));
             Areas.Add(Choice.FadeDelay,new Rectangle(90,444,214,31));
+            Areas.Add(Choice.Perch,new Rectangle(18,481,138,31));
+            Areas.Add(Choice.Snack,new Rectangle(166,481,138,31));
+            Areas.Add(Choice.TryPerch,new Rectangle(18,512,138,29));
+            Areas.Add(Choice.TrySnack,new Rectangle(166,512,138,29));
             Areas.Add(Choice.Home,new Rectangle(18,FooterY,101,34));
             Areas.Add(Choice.Hide,new Rectangle(126,FooterY,93,34));
             Areas.Add(Choice.Exit,new Rectangle(226,FooterY,78,34));
@@ -164,13 +169,40 @@ namespace Lulu
         {
             Rectangle r=Areas[which];
             Paint.Text(g,text,r.X+2,r.Y,92,31,13,which==hover?Accent:Ink,false,false);
-            int x=r.Right-34;
-            Paint.Fill(g,Paint.C(enabled?0xf69537:0xded9d3),x,r.Y+6,34,19,10);
-            Paint.Oval(g,Color.White,x+(enabled?24.5f:9.5f),r.Y+15.5f,7.3f,7.3f);
+            Switch(g,r.Right-34,r.Y,enabled);
+        }
+        private static void Switch(Graphics g,int x,int y,bool enabled)
+        {
+            Paint.Fill(g,Paint.C(enabled?0xf69537:0xded9d3),x,y+6,34,19,10);
+            Paint.Oval(g,Color.White,x+(enabled?24.5f:9.5f),y+15.5f,7.3f,7.3f);
+        }
+        private static void Activity(Graphics g,Choice toggle,Choice preview,bool enabled,Choice hover)
+        {
+            Rectangle r=Areas[toggle],b=Areas[preview];
+            bool snack=toggle==Choice.Snack,hot=hover==preview;
+            int tint=snack?0xfff2df:0xeaf6f2,ink=snack?0xaf490e:0x217367;
+            Paint.Fill(g,Paint.C(tint),r.X,r.Y,r.Width,61,12);
+            Paint.Text(g,snack?"偷吃图标":"趴窗陪伴",r.X+10,r.Y+1,83,30,13,hover==toggle?ink:Ink,true,false);
+            Switch(g,r.Right-43,r.Y+1,enabled);
+            Paint.Fill(g,hot?Paint.C(ink):Color.White,b.X+7,b.Y,b.Width-14,24,8);
+            var state=g.Save();
+            g.TranslateTransform(b.X+35,b.Y+12);
+            if(snack)SnackScene.Folder(g,18);
+            else
+            {
+                Paint.Fill(g,Paint.C(0x57aa9c),-9,-6,18,14,3);
+                Paint.Fill(g,Paint.C(0xe4f6f1),-7,-2,14,8,1.5f);
+                Paint.Orange(g,0,-3,5);
+            }
+            g.Restore(state);
+            Paint.Text(g,"试一试",b.X+47,b.Y,46,24,11.8f,hot?0xffffff:ink,true,true);
+            float x=b.X+101,y=b.Y+12;
+            using(var brush=new SolidBrush(hot?Color.White:Paint.C(ink)))
+                g.FillPolygon(brush,new[]{new PointF(x-2,y-4),new PointF(x+4,y),new PointF(x-2,y+4)});
         }
         // Give short waits more room on the track. The wheel and arrow
         // keys can still select any whole second from zero to five minutes.
-        internal const int TrackX=100,TrackWidth=136,FooterY=511;
+        internal const int TrackX=100,TrackWidth=136,FooterY=574;
         internal static bool IsSlider(Choice c) { return c==Choice.Transparency||c==Choice.FadeDelay; }
         internal static int SliderValue(Choice c,float x)
         {
@@ -254,10 +286,17 @@ namespace Lulu
             Paint.Text(g,prefs.AutoFade?"悬停 2 秒显形":"始终清晰显示",120,381,131,31,11.5f,Soft,false,false);
             Slider(g,Choice.Transparency,"透明度",prefs.Transparency,prefs.AutoFade,hover);
             Slider(g,Choice.FadeDelay,"等待时间",prefs.FadeDelay,prefs.AutoFade,hover);
+            Activity(g,Choice.Perch,Choice.TryPerch,prefs.Perch,hover);
+            Activity(g,Choice.Snack,Choice.TrySnack,prefs.Snack,hover);
             string tip=prefs.Pass?"点托盘图标，可关闭鼠标穿透":"按住拖动  ·  双击看表演  ·  点击面板外收起";
             if(IsSlider(hover))tip=!prefs.AutoFade?"打开「空闲时半透明」后即可调节":
                 hover==Choice.Transparency?"越高越透明  ·  点数值输入 10～90%":"动作结束后变淡  ·  点数值输入 0～300 秒";
-            Paint.Text(g,tip,12,478,W-24,25,11,prefs.Pass?Accent:0x8a796d,false,true);
+            if(hover==Choice.Perch)tip="在同一扇窗口工作 10 秒，探头陪你";
+            if(hover==Choice.Snack)tip=prefs.Threshold==0?"先开启「空闲互动」，才能自动偷吃":
+                "空闲后只对可见图标做动画，不改动文件";
+            if(hover==Choice.TryPerch)tip="试着移动鼠标，看它跟着你的光标";
+            if(hover==Choice.TrySnack)tip="用小爱心文件夹演示，稍等就会还回来";
+            Paint.Text(g,tip,12,544,W-24,25,11,prefs.Pass?Accent:0x8a796d,false,true);
             Footer(g,Choice.Home,"回到右下角",hover);
             Footer(g,Choice.Hide,hidden?"显示桌宠":"暂时隐藏",hover);
             Footer(g,Choice.Exit,"退出",hover);
@@ -541,7 +580,7 @@ namespace Lulu
         private void SelectItem(Choice c)
         {
             if(PanelArt.IsSlider(c))return;
-            bool close=c<=Choice.Spin||c>=Choice.Home;
+            bool close=c<=Choice.Spin||c>=Choice.TryPerch;
             if(close)Close();
             if(c!=Choice.Close) choose(c);
             if(!IsDisposed) {login=Login.Enabled();Invalidate();}

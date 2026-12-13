@@ -33,6 +33,8 @@ namespace Lulu
             uint lip=girl?0xfff8ab36u:0xfff99621u;
             float width=.438f*radius;
             float length=3.02f*Mathx.Smooth(.065f,.79f,open);
+            radius+=p.Smirk*2.1f;
+            thickness+=p.Chew*3.8f;
             float aaWidth=k*(float)Math.Sqrt(V.Dot(head.Y,head.Y));
 
             for(int row=top;row<bottom;row++)
@@ -41,7 +43,7 @@ namespace Lulu
                 int id=row*w+col;
                 if(zones[id]!=(byte)Hit.Cheek || rgba[id]==0)continue;
                 V delta=new V((col+.5f-px)/k,(py-row-.5f)/k,depth[id]-DepthOrigin-centre.Z);
-                float x=Math.Abs(V.Dot(xAxis,delta)),y=V.Dot(yAxis,delta);
+                float signedX=V.Dot(xAxis,delta),x=Math.Abs(signedX),y=V.Dot(yAxis,delta);
                 if(x>19 || Math.Abs(y)>14 || Math.Abs(V.Dot(zAxis,delta))>13)continue;
                 uint colour=rgba[id];
                 if(p.Surprise>.06f)
@@ -57,6 +59,9 @@ namespace Lulu
                     // The crying expression turns both corners down together.
                     float u=Mathx.Sat(x/radius),q=u*u;
                     float upper=baseline+rise*q*(.78f+.22f*q)*(1-.716f*open);
+                    // Raise one corner and deliberately hold the other low.
+                    // Ink stays on the surface so a sideways glance stays flush.
+                    upper+=p.Smirk*(3.65f*signedX/radius+1.25f*q);
                     upper-=.70f*open*Mathx.Smooth(.90f,1,q);
                     upper=Mathx.Lerp(upper,5.6f-6.8f*q+.36f*sob,p.Sad);
                     float dy=upper-y;

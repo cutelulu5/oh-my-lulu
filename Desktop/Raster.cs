@@ -169,6 +169,17 @@ namespace Lulu
             }
         }
 
+        public const float Ledge=72;
+        public void ClipBehindLedge()
+        {
+            // The window lip hides the torso and sleeves below it. Only
+            // the chin and the paws in front of it can hang over the edge.
+            int start=Math.Max(0,(int)Math.Round(baseY-Ledge*k))*w;
+            for(int i=start;i<rgba.Length;i++)
+                if(zones[i]!=(byte)Hit.Cheek &&
+                  (zones[i]!=(byte)Hit.Hand||depth[i]<DepthOrigin+43))rgba[i]=0;
+        }
+
         // Average in premultiplied space so that light and dark backgrounds both
         // get clean antialiased silhouettes. Output has top-down BGRA row order.
         public unsafe void Resolve()

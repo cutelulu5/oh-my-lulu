@@ -4,7 +4,8 @@ const { spawn } = require("node:child_process");
 const path = require("node:path");
 const { mkdirSync } = require("node:fs");
 const readme = process.argv.includes("--readme");
-const directory = readme ? path.join("Preview", "web") : "Preview";
+const visits = process.argv.includes("--visits");
+const directory = visits ? "build" : readme ? path.join("Preview", "web") : "Preview";
 async function render(name, args) {
   const file = path.join(directory, name + ".webp");
   const processFrames = spawn(path.resolve("build", "Animation.exe"), args, {
@@ -39,6 +40,7 @@ async function render(name, args) {
 }
 async function run() {
   mkdirSync(directory, { recursive: true });
+  if (visits) return render("Interactions", ["visits"]);
   if (readme) {
     await render("Reminder", ["reminder"]);
     await render("Demo", []);

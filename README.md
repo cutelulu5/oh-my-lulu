@@ -69,7 +69,7 @@
 
 <table>
   <tr>
-    <td width="29%" align="center"><a href="Preview/Panel.png"><img src="Preview/Panel.png" width="100%" alt="右键面板，可切换噜噜和噜妹、选择动作、调整透明度和等待时间"></a></td>
+    <td width="29%" align="center"><a href="Preview/Panel.png"><img src="Preview/Panel.png" width="100%" alt="右键面板，可切换角色、调整透明度，或试试趴窗陪伴和偷吃图标"></a></td>
     <td width="71%" align="center"><a href="Preview/web/Demo.webp"><img src="Preview/web/Demo.webp" width="100%" alt="16 秒互动演示，展示角色切换、视线跟随、点击和表演"></a></td>
   </tr>
 </table>
@@ -87,6 +87,15 @@
   <a href="Preview/Expressions.png"><img src="Preview/Expressions.png" width="590" alt="噜噜和噜妹的微笑、露齿大笑和哭哭表情对照"></a><br>
   <a href="Preview/Angles.png">再看看它们是怎么跟着光标转头的</a>
 </p>
+
+### 趴窗陪伴和偷吃图标
+
+从 **1.11.0** 开始，右键点桌宠就能看到这两个开关。噜噜和噜妹都会玩，默认开启。点各自的 **「试一试」** 可以直接看完整演示，预览用的是模拟窗沿和爱心文件夹。
+
+- **趴窗陪伴**　在同一个窗口里持续操作约 10 秒，桌宠会搭着窗沿探出头，跟着光标转动眼睛。拖动窗口，它也会跟过来。上方空间不足时，它会倒挂着探头，鼠标仍能点到标题栏。切换应用或进入无边框全屏时，它会回到原位。
+- **偷吃图标**　把桌宠所在屏幕上的桌面图标露出来，等到「空闲互动」设定的时间（默认 30 秒）。它会偷瞄两眼，吸走一枚图标，捧着脸嚼几口。你再移动鼠标或敲键盘，它就会先坏笑、眨眼，再把图标吐回去。每次离开最多偷吃一次。关闭「空闲互动」也会暂停自动偷吃。
+
+**图标一直在原位。** 桌宠用可以点穿的动画盖住图标，再让临时副本飞进嘴里。它不会移动、隐藏或删除真实图标和文件。日程和日常提醒会优先弹出。
 
 ### 工作时少挡一点
 
@@ -106,6 +115,8 @@
 <summary>本地数据、隐私和备份</summary>
 
 光标跟随使用当前指针坐标，连续工作时长根据 Windows 报告的键鼠空闲时间估算。面板打开时会检测鼠标按下，以便在点到面板外时收起。桌宠不读取其他应用里的输入内容，不截屏，也不保存鼠标轨迹。
+
+趴窗时，桌宠向 Windows 查询前台窗口的类型、位置和尺寸。偷吃时，桌宠通过 Windows Shell 获取图标的位置和一张临时图标。程序不收集窗口标题或文件名，也不会把图标存到磁盘。可以在面板里分别关闭这两种互动。
 
 两位角色共用本机的 `%LOCALAPPDATA%\LuluDesk` 目录。按 `Win + R`，粘贴这个路径并回车即可打开。
 
@@ -139,7 +150,7 @@ Set-Location .\oh-my-lulu
 | 命令 | 用途 |
 | --- | --- |
 | `.\build.ps1 -Verify -StageOnly` | 编译并检查模型、表情、透明度、交互、提醒逻辑和多屏布局 |
-| `.\build.ps1 -DesktopTest -StageOnly` | 额外打开测试窗口，检查面板避让、拖动、透明滑杆、日程编辑、提醒和输入焦点 |
+| `.\build.ps1 -DesktopTest -StageOnly` | 额外打开测试窗口，检查面板避让、拖动、透明滑杆、日程编辑、提醒、互动预览和鼠标穿透 |
 | `.\build.ps1 -Preview -StageOnly` | 重新生成角色和面板静态预览，以及动画导出工具 |
 | `.\build.ps1 -InstallerTest` | 构建安装包，在独立目录和临时注册表键中验证安装、启动、更新及卸载，需要 NSIS |
 
@@ -160,7 +171,7 @@ Set-Location .\oh-my-lulu
 <details>
 <summary>源码结构和预览图导出</summary>
 
-[Desktop/](Desktop/) 包含 Windows 客户端。[Model.cs](Desktop/Model.cs) 组装角色，[Raster.cs](Desktop/Raster.cs) 负责渲染，[Behavior.cs](Desktop/Behavior.cs) 和 [Motion.cs](Desktop/Motion.cs) 处理互动与动作。[Panel.cs](Desktop/Panel.cs) 管理设置面板。日程的计时、编辑和展示分别在 [Reminders.cs](Desktop/Reminders.cs)、[PlannerForm.cs](Desktop/PlannerForm.cs) 和 [ReminderView.cs](Desktop/ReminderView.cs) 中。
+[Desktop/](Desktop/) 包含 Windows 客户端。[Model.cs](Desktop/Model.cs) 组装角色，[Raster.cs](Desktop/Raster.cs) 负责渲染，[Behavior.cs](Desktop/Behavior.cs) 和 [Motion.cs](Desktop/Motion.cs) 处理互动与动作。[PerchScene.cs](Desktop/PerchScene.cs) 和 [SnackScene.cs](Desktop/SnackScene.cs) 分别绘制趴窗和图标互动。[Panel.cs](Desktop/Panel.cs) 管理设置面板。日程的计时、编辑和展示分别在 [Reminders.cs](Desktop/Reminders.cs)、[PlannerForm.cs](Desktop/PlannerForm.cs) 和 [ReminderView.cs](Desktop/ReminderView.cs) 中。
 
 [Preview/](Preview/) 中的角色图和动图由同一套模型和渲染器生成，日程界面使用示例数据。安装测试还会将安装窗口截图保存为 `build\test-setup.png`。
 
@@ -170,7 +181,7 @@ npm install --no-save --package-lock=false sharp@0.35.6
 node Tests/encode.cjs --readme
 ```
 
-Node.js 和 sharp 只用于导出动画。已用 Node.js 24 和 sharp 0.35.6 验证。`--readme` 输出两段适合网页的动图到 [Preview/web/](Preview/web/)。省略该参数可在本地导出完整的无损动画。
+Node.js 和 sharp 只用于导出动画。已用 Node.js 24 和 sharp 0.35.6 验证。`--readme` 输出两段适合网页的动图到 [Preview/web/](Preview/web/)。使用 `node Tests/encode.cjs --visits` 可单独生成两种新互动的本地演示 `build/Interactions.webp`。省略参数可在本地导出原有的无损动画。
 
 </details>
 
@@ -182,4 +193,4 @@ Node.js 和 sharp 只用于导出动画。已用 Node.js 24 和 sharp 0.35.6 验
 
 ## 许可证
 
-本项目沿用 [MIT License](LICENSE)，保留了原作者的版权声明。
+项目代码沿用 [MIT License](LICENSE)，保留了原作者的版权声明。该许可仅适用于贡献者有权许可的部分。使用或再分发角色形象及相关素材前，请向相应权利人确认授权范围。

@@ -10,7 +10,7 @@ namespace Lulu
     internal sealed class Options
     {
         public bool Girl,Pass;
-        public bool OnTop=true,Talk=true,AutoFade=true;
+        public bool OnTop=true,Talk=true,AutoFade=true,Perch=true,Snack=true;
         public const int MinTransparency=10,MaxTransparency=90,MaxFadeDelay=300;
         public int Transparency=50,FadeDelay;
         public static readonly int[] Heights={132,180,230,282};
@@ -43,6 +43,8 @@ namespace Lulu
                         case "talk": o.Talk=n!=0;break;
                         case "pass":o.Pass=n==1;break;
                         case "fade":o.AutoFade=n!=0;break;
+                        case "perch":o.Perch=n!=0;break;
+                        case "snack":o.Snack=n!=0;break;
                         case "transparency":if(n>=MinTransparency&&n<=MaxTransparency)o.Transparency=n;break;
                         case "fadeDelay":if(n>=0&&n<=MaxFadeDelay)o.FadeDelay=n;break;
                         case "size": if(n>=0&&n<Heights.Length)o.SizeIndex=n;break;
@@ -64,6 +66,7 @@ namespace Lulu
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
                 string data="girl="+(Girl?1:0)+"\r\ntop="+(OnTop?1:0)+"\r\ntalk="+(Talk?1:0)
                     +"\r\npass="+(Pass?1:0)+"\r\nfade="+(AutoFade?1:0)
+                    +"\r\nperch="+(Perch?1:0)+"\r\nsnack="+(Snack?1:0)
                     +"\r\ntransparency="+Transparency+"\r\nfadeDelay="+FadeDelay+"\r\nsize="+SizeIndex+"\r\nidle="+IdleIndex+"\r\n";
                 if(Position.HasValue) data+="x="+Position.Value.X+"\r\ny="+Position.Value.Y+"\r\n";
                 File.WriteAllText(path+".tmp",data,new UTF8Encoding(false));

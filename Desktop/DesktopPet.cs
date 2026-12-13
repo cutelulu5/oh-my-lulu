@@ -25,6 +25,10 @@ namespace Lulu
         private readonly ReminderEngine reminders;
         private PlannerForm planner;
         private ReminderPopup popup;
+        private readonly VisitSchedule visits=new VisitSchedule();
+        private readonly IconRequest icons=new IconRequest();
+        private VisitWindow visit;
+        private double requestedAt=-1;
         private Raster raster;
         private Point anchor,down,initial,lastClickPoint,previousCursor;
         private float density,scale,swing;
@@ -42,6 +46,8 @@ namespace Lulu
         internal byte Opacity {get{return pet.Opacity;}}
         internal Raster Image {get {return raster;}}
         internal IntPtr ReminderHandle {get{return popup==null?IntPtr.Zero:popup.Handle;}}
+        internal IntPtr VisitHandle {get{return visit==null?IntPtr.Zero:visit.Handle;}}
+        internal Visit ActiveVisit {get{return visit==null?Visit.None:visit.Kind;}}
         internal ReminderEngine Reminders {get{return reminders;}}
 
         public DesktopPet(EventWaitHandle signal,Options options,bool testing,Func<Point> cursorProvider=null)
@@ -159,6 +165,7 @@ namespace Lulu
         }
         private void StartNotice(Notice item,double now)
         {
+            EndVisit(false);
             if(needsLayout)Layout();
             if(popup!=null)popup.Dispose();
             popup=new ReminderPopup(item,settings.Girl?girl:boy,settings.Girl,anchor,workingArea,
@@ -171,15 +178,81 @@ namespace Lulu
         {
             if(popup==null)return;
             popup.Dispose();popup=null;
+            visits.Pause(Now);
             visibility.Reset();
             if(!hidden){decor.Visible(true);pet.Visible(true);}
             lastFrame=Now;
+        }
+        private Model Actor {get{return settings.Girl?girl:boy;}}
+        private void StartVisit(VisitWindow next,double now)
+        {
+            visit=next;
+            pet.Visible(false);decor.Visible(false);
+            brain.Play(Act.Watch,now,"");
+            clicked=-10;
+            timer.Interval=24;
+        }
+        private void CancelLookup()
+        {
+            if(requestedAt<0)return;
+            icons.Cancel();
+            requestedAt=-1;
+        }
+        private void EndVisit(bool restore)
+        {
+            CancelLookup();
+            if(visit==null)return;
+            visit.Dispose();visit=null;
+            lastFrame=Now;
+            visits.Pause(lastFrame);
+            visibility.Reset();
+            if(restore&&!hidden&&popup==null){decor.Visible(true);pet.Visible(true);}
+        }
+        private void PollVisits(double now,double idle,Point cursor)
+        {
+            bool free=pressed==Hit.None&&!dragging&&!PanelVisible&&
+                (planner==null||planner.IsDisposed||!planner.Visible||planner.WindowState==FormWindowState.Minimized)&&
+                (brain.Action==Act.Watch||brain.IdleAction);
+            if(requestedAt>=0)
+            {
+                IconSpot spot;
+                if(!free||!settings.Snack||settings.Threshold==0||idle<settings.Threshold||now-requestedAt>3)
+                    CancelLookup();
+                else if(icons.Take(out spot))
+                {
+                    requestedAt=-1;
+                    if(spot!=null)
+                    {
+                        if(spot.Area==workingArea&&ShellIcons.Exposed(spot.Desktop,spot.Center,spot.Size))
+                        {
+                            visits.UsedIcon();
+                            StartVisit(new VisitWindow(Actor,spot,settings,now),now);
+                            return;
+                        }
+                        spot.Dispose();
+                    }
+                }
+            }
+            IntPtr foreground=free&&settings.Perch&&idle<5?Win.GetForegroundWindow():IntPtr.Zero;
+            Visit due=visits.Poll(settings,now,idle,free,foreground);
+            if(due==Visit.Window)
+            {
+                WorkEdge edge=WorkEdge.Foreground(cursor,settings.Height,null);
+                if(edge.Ready&&edge.Window==foreground)
+                {
+                    visits.UsedWindow(now);
+                    StartVisit(new VisitWindow(Actor,edge,settings,now),now);
+                }
+            }
+            else if(due==Visit.Icon&&icons.Start(workingArea,density,Environment.TickCount))
+                requestedAt=now;
         }
         private void FrameStep()
         {
             if(disposed)return;
             double now=Now;
-            if(now-lastPoll>.24)
+            bool poll=now-lastPoll>.24;
+            if(poll)
             {
                 lastPoll=now;
                 if(bringBack!=null&&bringBack.WaitOne(0))
@@ -203,6 +276,20 @@ namespace Lulu
             if(!dragging||now-lastMove>.060)swing=0;
             float dx=(cursor.X-anchor.X)/scale,dy=(anchor.Y-cursor.Y)/scale-(visibleGirl?128:138);
             double idle=Math.Min(now,Win.IdleSeconds());
+            if(poll&&!test&&visit==null)PollVisits(now,idle,cursor);
+            if(visit!=null)
+            {
+                if(visit.Frame(now,idle,cursor))
+                {
+                    if(timer.Interval!=visit.Interval)timer.Interval=visit.Interval;
+                    return;
+                }
+                bool menu=visit.Menu,pat=visit.Patted;
+                EndVisit(true);
+                previousCursor=cursor;
+                if(menu)ShowPanel(cursor);
+                if(pat)brain.Touch(Hit.Cheek,false,now);
+            }
             Hit hover=raster.At(cursor.X-anchor.X+raster.Width/2,cursor.Y-anchor.Y+foot);
             bool overHead=!settings.Pass&&!PanelVisible&&pressed==Hit.None&&hover==Hit.Cheek;
             brain.Stroke(now,Math.Abs(cursor.X-previousCursor.X)/scale,(float)(now-lastFrame),overHead);
@@ -255,7 +342,7 @@ namespace Lulu
         }
         internal void HandleMouse(int msg,Point cursor)
         {
-            if(disposed||hidden||settings.Pass||popup!=null)return;
+            if(disposed||hidden||settings.Pass||popup!=null||visit!=null)return;
             double now=Now;
             if(msg==0x0205)
             {
@@ -321,6 +408,7 @@ namespace Lulu
         }
         internal void ShowPanel(Point origin)
         {
+            EndVisit(true);
             EndNotice();
             if(PanelVisible){panel.Close();return;}
             panel=new PetPanel(origin,settings,faces,hidden,Choose,PetBounds,pet.Handle);
@@ -330,6 +418,7 @@ namespace Lulu
         }
         private void ShowPet()
         {
+            EndVisit(false);
             EndNotice();
             visibility.Reset();
             hidden=false;
@@ -343,7 +432,19 @@ namespace Lulu
         {
             if(c==Choice.Exit){ExitThread();return;}
             if(PanelArt.IsSlider(c)){Store();return;}
+            EndVisit(true);
             EndNotice();
+            if(c==Choice.TryPerch||c==Choice.TrySnack)
+            {
+                if(hidden)ShowPet();
+                if(needsLayout)Layout();
+                double now=Now;
+                // Previews never inspect the desktop, even with both switches off.
+                if(c==Choice.TryPerch)
+                    StartVisit(new VisitWindow(Actor,WorkEdge.Demo(workingArea,density,settings.Height,anchor),settings,now),now);
+                else StartVisit(new VisitWindow(Actor,SnackScene.Example(workingArea,anchor,density),settings,now),now);
+                return;
+            }
             if(c==Choice.Reminders){ShowPlanner();return;}
             if(c==Choice.Hide)
             {
@@ -377,6 +478,8 @@ namespace Lulu
             }
             else if(c>=Choice.Idle0&&c<=Choice.Idle3)settings.IdleIndex=c-Choice.Idle0;
             else if(c==Choice.AutoFade)settings.AutoFade=!settings.AutoFade;
+            else if(c==Choice.Perch)settings.Perch=!settings.Perch;
+            else if(c==Choice.Snack)settings.Snack=!settings.Snack;
             else if(c==Choice.Top)settings.OnTop=!settings.OnTop;
             else if(c==Choice.Talk)settings.Talk=!settings.Talk;
             else if(c==Choice.Pass)settings.Pass=!settings.Pass;
@@ -403,6 +506,8 @@ namespace Lulu
                 if(panel!=null&&!panel.IsDisposed)panel.Dispose();
                 if(planner!=null&&!planner.IsDisposed)planner.Dispose();
                 if(popup!=null)popup.Dispose();
+                if(visit!=null)visit.Dispose();
+                icons.Dispose();
                 tray.Visible=false;tray.Dispose();
                 if(raster!=null)raster.Dispose();
                 pet.Dispose();decor.Dispose();

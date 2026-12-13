@@ -53,6 +53,14 @@ namespace Lulu
             V hand=V.Mix(arm.Point(new V(.49f*side,-38,11.3f)),head.Point(palm),cup)
                 +body.Direction(new V(4*side,-12,16))*arc;
 
+            if(p.Perch>0)
+            {
+                // The forearms reach forward and the fingers wrap over a
+                // fixed ledge. Neither paw is dragged around by the turning head.
+                float tap=side<0?p.StepL:p.StepR;
+                elbow=V.Mix(elbow,new V(42*side,68+tap*.3f,37),p.Perch);
+                hand=V.Mix(hand,new V(31.5f*side,75+tap,61),p.Perch);
+            }
             V upper=elbow-arm.O,lower=hand-elbow;
             // Sleeve centrelines have a baked-in 5-unit forward curve.
             float joint=Mathx.Smooth(0,.48f,cup);

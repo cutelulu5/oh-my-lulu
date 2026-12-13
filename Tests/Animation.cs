@@ -254,9 +254,78 @@ namespace Lulu
                 }
             }
         }
+        // Both panes are drawn locally. Only the pets and their animation
+        // layers come from the running app's renderer, never from the screen.
+        private static void Visits(Model boy,Model girl)
+        {
+            const int w=800,h=448,frames=186;
+            var rgb=new byte[w*h*3];
+            var edge=WorkEdge.Place(new IntPtr(1),new Rectangle(12,248,372,186),
+                new Rectangle(0,0,400,448),new Rectangle(0,0,400,480),1.32f,230,false);
+            edge.Center=new Point(204,248);
+            var spot=new IconSpot(new Point(497,286),64,IntPtr.Zero,null,new Rectangle(410,70,376,366),1.18f);
+            using(var output=Console.OpenStandardOutput())
+            using(var writer=new BinaryWriter(output))
+            using(var perch=new PerchScene(boy,edge,new Options{AutoFade=false},false))
+            using(var snack=new SnackScene(girl,spot,new Options{Girl=true,SizeIndex=2}))
+            using(var image=new Bitmap(w,h,PixelFormat.Format32bppPArgb))
+            using(var left=new Bitmap(perch.Size.Width,perch.Size.Height,PixelFormat.Format32bppPArgb))
+            using(var right=new Bitmap(snack.Size.Width,snack.Size.Height,PixelFormat.Format32bppPArgb))
+            using(var g=Graphics.FromImage(image))
+            {
+                writer.Write(w);writer.Write(h);writer.Write(frames);writer.Write(40);writer.Flush();
+                Paint.Smooth(g);
+                for(int i=0;i<frames;i++)
+                {
+                    float t=i*.04f;
+                    g.Clear(Paint.C(0xfffcf7));
+                    Paint.Fill(g,Paint.C(0xe3f3ee),12,12,382,424,25);
+                    Paint.Fill(g,Paint.C(0xffedd9),406,12,382,424,25);
+                    Paint.Text(g,"趴窗陪伴",36,27,180,40,23,0x285e54,true,false);
+                    Paint.Text(g,"偷吃图标",430,27,180,40,23,0x844222,true,false);
+                    bool back=t>SnackScene.PreviewReturn;
+                    Paint.Fill(g,Color.White,652,32,113,31,16);
+                    Paint.Oval(g,Paint.C(back?0x43ac88:0xf7b349),671,47.5f,4,4);
+                    Paint.Text(g,back?"你回来啦":"暂时离开",683,32,78,31,15,0x82472a,true,false);
+                    Paint.Fill(g,Paint.C(0xbedcd3,139),36,254,334,157,17);
+                    Paint.Fill(g,Color.White,36,248,334,157,17);
+                    Paint.Text(g,"工作笔记",55,253,150,35,16,0x436e65,true,false);
+                    for(int n=0;n<3;n++)Paint.Oval(g,Paint.C(0xc2d7d2),318+12*n,270,3.3f,3.3f);
+                    Paint.Fill(g,Paint.C(0xe5efed),53,290,299,1,.5f);
+                    for(int n=0;n<2;n++)
+                    {
+                        Paint.Fill(g,Paint.C(n==0?0x67b8a5:0xf8b85b),58,316+42*n,20,20,6);
+                        using(var pen=Paint.Stroke(Color.White,2))
+                            g.DrawLines(pen,new[]{new Point(63,326+42*n),new Point(67,330+42*n),new Point(73,322+42*n)});
+                        Paint.Text(g,n==0?"整理今天的灵感":"给自己留点休息时间",89,303+42*n,252,43,18,0x49645f,false,false);
+                    }
+                    float phase=Mathx.Tau*i/frames;
+                    Point pointer=new Point(204+(int)(136*Mathx.Sin(phase*2)),326+(int)(45*Mathx.Cos(phase)));
+                    perch.Draw(left,t+.72f,pointer);
+                    g.DrawImageUnscaled(left,perch.Location);
+                    Cursor(g,1,pointer);
+                    snack.Draw(right,t,false);
+                    if(snack.Alpha<255)
+                    {
+                        var state=g.Save();g.TranslateTransform(spot.Center.X,spot.Center.Y);
+                        SnackScene.Folder(g,spot.Size);g.Restore(state);
+                        using(var alpha=new ImageAttributes())
+                        {
+                            alpha.SetColorMatrix(new ColorMatrix{Matrix33=snack.Alpha/255f});
+                            g.DrawImage(right,new Rectangle(snack.Location,snack.Size),0,0,right.Width,right.Height,GraphicsUnit.Pixel,alpha);
+                        }
+                    }
+                    else g.DrawImageUnscaled(right,snack.Location);
+                    if(back)Cursor(g,Math.Min(4.1f,Math.Max(0,(t-3.77f)*1.14f)),
+                        new PointF(754-56*Mathx.Smooth(3.8f,4.8f,t)+29*Mathx.Smooth(5.8f,7,t),352+15*Mathx.Sin(t*2)));
+                    Pixels(image,output,rgb);
+                }
+            }
+        }
         private static void Main(string[] args)
         {
             var boy=new Model(false);var girl=new Model(true);
+            if(args.Length==1 && args[0]=="visits"){Visits(boy,girl);return;}
             if(args.Length==1 && args[0]=="expressions"){Expressions(boy);return;}
             if(args.Length==1 && args[0]=="reminder"){Reminder(girl);return;}
             if(args.Length==1 && args[0]=="switch"){Switch(boy,girl);return;}

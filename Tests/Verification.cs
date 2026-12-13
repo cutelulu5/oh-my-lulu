@@ -823,6 +823,7 @@ namespace Lulu
                 app.ShowPanel(face);Pump(80);ClickPanel(290,25);Check(!app.PanelVisible,"dismiss panel");
                 PlannerInteraction(app,o,face);
                 LiveExpressions(app,face,delegate(Point point){simulated=point;});
+                LiveVisits(app,o,face);
             }
         }
         [STAThread]
@@ -837,7 +838,8 @@ namespace Lulu
                 else if(args.Length==1&&args[0]=="reminders")CheckReminders();
                 else if(args.Length==1&&args[0]=="expressions")CheckExpressions();
                 else if(args.Length==1&&args[0]=="planner")CheckPlannerPainting();
-                else {CheckSettings();CheckBehavior();CheckReminders();CheckExpressions();CheckPlannerPainting();CheckRoundness(false);CheckRoundness(true);CheckMesh(false);CheckMesh(true);}
+                else if(args.Length==1&&args[0]=="visits")CheckVisits();
+                else {CheckSettings();CheckVisits();CheckBehavior();CheckReminders();CheckExpressions();CheckPlannerPainting();CheckRoundness(false);CheckRoundness(true);CheckMesh(false);CheckMesh(true);}
                 Console.WriteLine("PASS: "+count+" checks");
                 return 0;
             }
