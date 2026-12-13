@@ -9,9 +9,10 @@ namespace Lulu
     internal sealed class Outfit
     {
         public const int Classic=0,Sailor=1,Picnic=2,Night=3;
+        public const int SailorNavy=0x2f5790;
         public static readonly Outfit[] All={
             new Outfit("经典原款",0xfff1da,0xb45813,0xeea0a6,0xffe0da,0xf38690,0xe8b09b),
-            new Outfit("薄荷水手",0xe0f6ef,0x146e69,0x57baaa,0xc8f4df,0x207985,0x51b7ad),
+            new Outfit("晴空水手",0xe6f3ff,0x29558e,0x91bcec,0xfffef9,0xe95450,0x6da3df),
             new Outfit("草莓野餐",0xffe8e8,0xc63f57,0xf48a94,0xffe4de,0xe84257,0xf57780),
             new Outfit("星月晚安",0xeeeaff,0x6551aa,0x8078c9,0xceceff,0x6754b0,0x8d83d0)
         };
@@ -26,7 +27,7 @@ namespace Lulu
         {
             if(style==Sailor)
             {
-                using(var pen=Paint.Stroke(Paint.C(0x277885),3.1f))
+                using(var pen=Paint.Stroke(Paint.C(0xfffdf4),3.1f))
                 {
                     g.DrawEllipse(pen,-3.5f,5,7,7);
                     g.DrawLine(pen,0,6,0,-10);
@@ -60,7 +61,7 @@ namespace Lulu
             using(var g=Graphics.FromImage(cloth))
             {
                 Paint.Smooth(g);
-                g.Clear(Paint.C(style==Sailor?0x93e3d8:style==Picnic?0xffeee1:0x9991e6));
+                g.Clear(Paint.C(style==Sailor?0x599ce2:style==Picnic?0xffeee1:0x9991e6));
                 if(style==Picnic)
                 {
                     using(var yarn=new SolidBrush(Paint.C(0xf34654,103)))

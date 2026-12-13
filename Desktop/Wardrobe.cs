@@ -94,6 +94,13 @@ namespace Lulu
             Collar=Mesh.Globe(38,18,delegate(V p){
                 return new V(p.X*15,p.Y*7.35f+1.1f*p.X*p.X,3.55f*p.Z-3.15f*p.X*p.X);
             },null);
+            // Keep the sailor bow coral through the folds, with navy
+            // reserved for the hat band, brim and waistband.
+            bool sailor=style==Outfit.Sailor;
+            int band=sailor?Outfit.SailorNavy:Palette.Accent;
+            int ribbon=sailor?0xd4484d:Palette.Accent;
+            int highlight=sailor?0xff9b84:Palette.Light;
+            int tailHighlight=sailor?highlight:Palette.Shade;
             Bow=Mesh.Globe(26,16,delegate(V p){
                 float f=.94f+.41f*p.X;
                 return new V(p.X,p.Y*f,p.Z*f-.34f*Mathx.Bell((p.X+.31f)/.46f,p.Y/.22f));
@@ -101,7 +108,7 @@ namespace Lulu
                 float pinch=Mathx.Bell((p.X+.55f)/.45f,p.Y/.17f);
                 float fold=Mathx.Bell((p.X-.12f)/.81f,(Math.Abs(p.Y)-.33f)/.27f);
                 float crease=.53f+.24f*fold-.42f*pinch+.18f*p.Y;
-                return original?Cloth(0xe97683,0xffbab4,crease):Cloth(Palette.Accent,Palette.Light,crease*.59f);
+                return original?Cloth(0xe97683,0xffbab4,crease):Cloth(ribbon,highlight,crease*.59f);
             });
             Tie=new Mesh(8,14,delegate(float u,float v){
                 float x=(u-.5f)*4.8f;
@@ -141,10 +148,10 @@ namespace Lulu
                 return Cloth(original?0xf9c9bc:blush,0xfffdf1,.28f+.71f*Mathx.Sin(v*Mathx.Pi));
             });
             Tie.Pattern(delegate(float u,float v){
-                return Cloth(original?0xf2818b:Palette.Accent,original?0xffaca7:petal,.12f+.49f*Mathx.Sin(Mathx.Pi*u)+.13f*(1-v));
+                return Cloth(original?0xf2818b:ribbon,original?0xffaca7:tailHighlight,.12f+.49f*Mathx.Sin(Mathx.Pi*u)+.13f*(1-v));
             });
             Waist.Pattern(delegate(float u,float v){
-                return Cloth(original?0xf5a7a9:Palette.Accent,original?0xffd3cd:blush,.15f+.74f*Mathx.Sin(v*Mathx.Pi));
+                return Cloth(original?0xf5a7a9:band,original?0xffd3cd:blush,.15f+.74f*Mathx.Sin(v*Mathx.Pi));
             });
 
             // A fitted cap behind the ears carries a gathered fabric border.
@@ -178,7 +185,7 @@ namespace Lulu
                 {-2.8f,0,0},{-2.6f,25,22},{-2,29,25},{-.1f,29.6f,25.5f},
                 {2,27.5f,24},{3,19,17},{3,0,0}
             },56,16,delegate(V p){
-                if(!original)return V.RGB(p.Y<-.6f?Palette.Accent:0xfff6e3)*(1/255f);
+                if(!original)return V.RGB(p.Y<-.6f?band:0xfff6e3)*(1/255f);
                 if(p.Y<-.6f)return V.RGB(0xec9f5b)*(1/255f);
                 return V.RGB(0xffd591)*(1/255f);
             });

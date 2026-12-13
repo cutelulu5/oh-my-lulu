@@ -96,7 +96,7 @@
 从 **1.12.0** 起，右键点桌宠 → **「换肤」** → 点喜欢的造型，马上就能穿上。点上方头像可以在同一页给另一位挑衣服。噜噜和噜妹各自记住最后一套，重启后继续穿，日程提醒时也会穿着它出场。
 
 <p align="center">
-  <a href="Preview/Outfits.png"><img src="Preview/Outfits.png" width="770" alt="噜噜和噜妹的经典原款、薄荷水手、草莓野餐、星月晚安四套造型"></a><br>
+  <a href="Preview/Outfits.png"><img src="Preview/Outfits.png" width="770" alt="噜噜和噜妹的经典原款、晴空水手、草莓野餐、星月晚安四套造型"></a><br>
   <a href="Preview/Skins.png">查看换肤面板</a>
 </p>
 
@@ -105,7 +105,7 @@
 右键点桌宠，打开 **「陪伴」**。四种互动都有独立开关，默认开启。关掉自动互动后，仍然可以点卡片下方的按钮体验一次。
 
 <p align="center">
-  <a href="Preview/web/Walk.webp"><img src="Preview/web/Walk.webp" width="604" alt="穿薄荷水手装的噜噜站起来走到另一边，坐下挥手打气，换成草莓野餐装的噜妹走回来"></a><br>
+  <a href="Preview/web/Walk.webp"><img src="Preview/web/Walk.webp" width="604" alt="穿晴空水手装的噜噜站起来走到另一边，坐下挥手打气，换成草莓野餐装的噜妹走回来"></a><br>
   散步和鼓励演示，背景是示例壁纸
 </p>
 

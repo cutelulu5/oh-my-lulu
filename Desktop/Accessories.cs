@@ -22,7 +22,7 @@ namespace Lulu
             {-6,31,32},{-4,34,34},{1,36,36},{3,38,37},{7,37,35},
             {10,33,32},{11,27,26},{11,0,0}
         },48,18,delegate(V p){
-            return V.RGB(p.Y<1?0x267e89:Ivory)*(1/255f);
+            return V.RGB(p.Y<1?Outfit.SailorNavy:Ivory)*(1/255f);
         });
         // Each ring moves progressively to the right as the tip folds over.
         private static readonly float[,] CapRings={
@@ -46,7 +46,7 @@ namespace Lulu
         {
             if(Skin==Outfit.Sailor)
             {
-                const int blue=0x255d74;
+                const int blue=0x254a7d;
                 Dot(patch.Move(0,4,0),2.55f,2.55f,1.1f,blue);
                 Dot(patch.Move(0,4,.86f),1.22f,1.22f,.58f,Ivory);
                 Dot(patch.Move(0,-1.35f,0),1.27f,4.92f,1.1f,blue);
@@ -72,7 +72,7 @@ namespace Lulu
             for(int i=-1;i<=1;i+=2)
             {
                 Frame fold=body.Move(16.6f*i,69,34.47f).RY(i*17).RX(-11).RZ(i*22);
-                Part(clothes.Collar,fold.Size(1.14f,.91f,1),Skin==Outfit.Sailor?0x428ea5:Ivory);
+                Part(clothes.Collar,fold.Size(1.14f,.91f,1),Skin==Outfit.Sailor?0x3d6ba7:Ivory);
                 if(Skin==Outfit.Sailor)
                     Dot(fold.Move(0,1.5f,3.45f),13,.87f,.69f,Ivory);
                 Dot(body.Move(i*3.7f,60,41).RZ(i*34),2.48f,6.75f,2.14f,clothes.Palette.Accent);
