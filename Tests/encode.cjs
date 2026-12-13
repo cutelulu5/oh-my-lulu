@@ -41,7 +41,9 @@ async function render(name, args) {
 async function run() {
   mkdirSync(directory, { recursive: true });
   if (visits) return render("Interactions", ["visits"]);
+  if (process.argv.includes("--walk")) return render("Walk", ["walk"]);
   if (readme) {
+    await render("Walk", ["walk"]);
     await render("Reminder", ["reminder"]);
     await render("Demo", []);
     return;

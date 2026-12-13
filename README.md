@@ -1,12 +1,13 @@
 # Oh My Lulu · 噜噜桌宠
 
-两只会陪你工作、也会催你下班的 **Windows 3D 桌宠**。噜噜和噜妹会跟着光标转头，点一下肚子就笑出两颗小门牙。把日程交给它，开会前 3 分钟，它会放大、挥手，偶尔还会跳一段舞。
+两只会陪你工作、也会催你下班的 **Windows 3D 桌宠**。噜噜和噜妹会跟着光标转头，起身散步，偶尔挥挥手夸夸你。点一下肚子，它就会笑出两颗小门牙。把日程交给它，开会前 3 分钟，它会放大、挥手，偶尔还会跳一段舞。
 
 <p align="center">
   <a href="https://github.com/cutelulu5/oh-my-lulu/releases/latest/download/OhMyLulu-Setup.exe"><strong>下载 Windows 安装包</strong></a> ·
   <a href="#quick-start">安装和开机自启</a> ·
   <a href="#reminders">看日程提醒</a> ·
   <a href="#play">看互动演示</a> ·
+  <a href="#wardrobe">挑一套衣服</a> ·
   <a href="#development">开发与测试</a>
 </p>
 
@@ -35,7 +36,7 @@
 
 </details>
 
-**开机自启默认关闭。** 以后随时可以右键点桌宠，打开或关闭「登录时启动」。它只对当前 Windows 账户生效，在你登录后运行。平时也可以从桌面快捷方式或开始菜单打开 **Oh My Lulu 噜噜桌宠**。
+**开机自启默认关闭。** 以后随时可以右键点桌宠，在「设置」中打开或关闭「登录时启动」。它只对当前 Windows 账户生效，在你登录后运行。平时也可以从桌面快捷方式或开始菜单打开 **Oh My Lulu 噜噜桌宠**。
 
 <a name="reminders"></a>
 
@@ -69,7 +70,7 @@
 
 <table>
   <tr>
-    <td width="29%" align="center"><a href="Preview/Panel.png"><img src="Preview/Panel.png" width="100%" alt="右键面板，可切换角色、调整透明度，或试试趴窗陪伴和偷吃图标"></a></td>
+    <td width="29%" align="center"><a href="Preview/Panel.png"><img src="Preview/Panel.png" width="100%" alt="右键点桌宠，在陪伴页试试散步、趴窗、工作鼓励和偷吃图标"></a></td>
     <td width="71%" align="center"><a href="Preview/web/Demo.webp"><img src="Preview/web/Demo.webp" width="100%" alt="16 秒互动演示，展示角色切换、视线跟随、点击和表演"></a></td>
   </tr>
 </table>
@@ -88,16 +89,36 @@
   <a href="Preview/Angles.png">再看看它们是怎么跟着光标转头的</a>
 </p>
 
-### 趴窗陪伴和偷吃图标
+<a name="wardrobe"></a>
 
-从 **1.11.0** 开始，右键点桌宠就能看到这两个开关。噜噜和噜妹都会玩，默认开启。点各自的 **「试一试」** 可以直接看完整演示，趴窗预览先演示爬窗，再演示搭着窗沿探头。偷吃预览用的是爱心文件夹。
+### 给它换套衣服
 
-- **趴窗陪伴**　在同一个窗口里持续操作约 10 秒，桌宠会搭着窗沿探出头，跟着光标转动眼睛。拖动窗口，它也会跟过来。窗口最大化或上方空间不足时，它会头朝上扒着窗面，交替伸爪、蹬脚，抬起脸看你。鼠标仍能点到下面的标签页和按钮。切换应用或进入无边框全屏时，它会回到原位。
+从 **1.12.0** 起，右键点桌宠 → **「换肤」** → 点喜欢的造型，马上就能穿上。点上方头像可以在同一页给另一位挑衣服。噜噜和噜妹各自记住最后一套，重启后继续穿，日程提醒时也会穿着它出场。
+
+<p align="center">
+  <a href="Preview/Outfits.png"><img src="Preview/Outfits.png" width="770" alt="噜噜和噜妹的经典原款、薄荷水手、草莓野餐、星月晚安四套造型"></a><br>
+  <a href="Preview/Skins.png">查看换肤面板</a>
+</p>
+
+### 陪你散步，给你打气
+
+右键点桌宠，打开 **「陪伴」**。四种互动都有独立开关，默认开启。关掉自动互动后，仍然可以点卡片下方的按钮体验一次。
+
+<p align="center">
+  <a href="Preview/web/Walk.webp"><img src="Preview/web/Walk.webp" width="604" alt="穿薄荷水手装的噜噜站起来走到另一边，坐下挥手打气，换成草莓野餐装的噜妹走回来"></a><br>
+  散步和鼓励演示，背景是示例壁纸
+</p>
+
+- **随机散步**　在同一窗口工作约 10 秒后，桌宠有机会起身散步或趴窗。两项都开着时随机选择，在桌面上也能散步。点 **「走一走」** 可以立刻出发。它会在当前屏幕内迈步、摆手，走到哪儿就坐在哪儿。点它可以中途叫停，重启后也会记住新位置。想让它固定在一处，关掉随机散步即可。
+- **趴窗陪伴**　它会搭着窗沿探出头，跟着光标转动眼睛。窗口最大化或上方空间不足时，它会头朝上扒着窗面，交替伸爪、蹬脚。鼠标仍能点到下面的标签页和按钮。切换应用或结束趴窗后，它会回到最近一次停留的位置。点「试一试」可以先看爬窗，再看探头。
+- **工作鼓励**　累计活跃工作约 1 分钟后，它会挥手送来第一句鼓励，比如「你负责发光，我负责鼓掌！」之后默认每隔 **5 分钟** 说一句，也可以改成 1、3 或 10 分钟。20 句鼓励语随机轮换，以文字气泡显示。点 **「夸夸我」** 可以马上看一句。关掉「工作鼓励」或「设置」里的「对话气泡」就会暂停自动鼓励。
 - **偷吃图标**　把桌宠所在屏幕上的桌面图标露出来，等到「空闲互动」设定的时间（默认 30 秒）。它会偷瞄两眼，吸走一枚图标，捧着脸嚼几口。你再移动鼠标或敲键盘，它就会先坏笑、眨眼，再把图标吐回去。每次离开最多偷吃一次。关闭「空闲互动」也会暂停自动偷吃。
 
 **图标一直在原位。** 桌宠用可以点穿的动画盖住图标，再让临时副本飞进嘴里。它不会移动、隐藏或删除真实图标和文件。日程和日常提醒会优先弹出。
 
 ### 工作时少挡一点
+
+右键点桌宠 → [「设置」](Preview/Settings.png)，可以调整大小、透明度和以下选项。
 
 - **空闲时半透明**　默认在动作结束后立即变淡。关掉开关可以让桌宠始终清晰显示。表演、拖动和提醒时也会完整显形。
 - **透明度和等待时间**　拖动滑杆，或点右边的数值直接输入。透明度可设为 10%～90%，默认 50%，数值越大越淡。等待时间可设为 0～300 秒，0 表示立即。比如设为 65% 和 12 秒，动作结束 12 秒后，噜噜就会淡到 65% 透明。
@@ -116,13 +137,13 @@
 
 光标跟随使用当前指针坐标，连续工作时长根据 Windows 报告的键鼠空闲时间估算。面板打开时会检测鼠标按下，以便在点到面板外时收起。桌宠不读取其他应用里的输入内容，不截屏，也不保存鼠标轨迹。
 
-趴窗时，桌宠向 Windows 查询前台窗口的类型、位置和尺寸。偷吃时，桌宠通过 Windows Shell 获取图标的位置和一张临时图标。程序不收集窗口标题或文件名，也不会把图标存到磁盘。可以在面板里分别关闭这两种互动。
+散步、趴窗和工作鼓励根据 Windows 提供的前台窗口类型、位置、尺寸和键鼠空闲时间安排。鼓励语内置在程序中，无需联网。偷吃时，桌宠通过 Windows Shell 获取图标的位置和一张临时图标。程序不收集窗口标题或文件名，也不会把图标存到磁盘。可以在陪伴页分别关闭这些互动。
 
 两位角色共用本机的 `%LOCALAPPDATA%\LuluDesk` 目录。按 `Win + R`，粘贴这个路径并回车即可打开。
 
 | 文件 | 内容 |
 | --- | --- |
-| `preferences.ini` | 角色、大小、位置、透明度、等待时间和互动偏好 |
+| `preferences.ini` | 角色、各自的皮肤、大小、最新停留位置、透明度、等待时间和互动偏好 |
 | `reminders.xml` | 日程名称、时间、重复规则、日常提醒设置和最近提醒时间，以明文保存 |
 | `error.log` | 发生未处理异常时生成的诊断信息 |
 
@@ -149,7 +170,7 @@ Set-Location .\oh-my-lulu
 
 | 命令 | 用途 |
 | --- | --- |
-| `.\build.ps1 -Verify -StageOnly` | 编译并检查模型、表情、透明度、交互、提醒逻辑和多屏布局 |
+| `.\build.ps1 -Verify -StageOnly` | 编译并检查模型、皮肤、步态、表情、透明度、互动调度、提醒逻辑和多屏布局 |
 | `.\build.ps1 -DesktopTest -StageOnly` | 额外打开测试窗口，检查面板避让、拖动、透明滑杆、日程编辑、提醒、互动预览和鼠标穿透 |
 | `.\build.ps1 -Preview -StageOnly` | 重新生成角色和面板静态预览，以及动画导出工具 |
 | `.\build.ps1 -InstallerTest` | 构建安装包，在独立目录和临时注册表键中验证安装、启动、更新及卸载，需要 NSIS |
@@ -171,7 +192,7 @@ Set-Location .\oh-my-lulu
 <details>
 <summary>源码结构和预览图导出</summary>
 
-[Desktop/](Desktop/) 包含 Windows 客户端。[Model.cs](Desktop/Model.cs) 组装角色，[Raster.cs](Desktop/Raster.cs) 负责渲染，[Behavior.cs](Desktop/Behavior.cs) 和 [Motion.cs](Desktop/Motion.cs) 处理互动与动作。[PerchScene.cs](Desktop/PerchScene.cs) 和 [SnackScene.cs](Desktop/SnackScene.cs) 分别绘制趴窗和图标互动。[Panel.cs](Desktop/Panel.cs) 管理设置面板。日程的计时、编辑和展示分别在 [Reminders.cs](Desktop/Reminders.cs)、[PlannerForm.cs](Desktop/PlannerForm.cs) 和 [ReminderView.cs](Desktop/ReminderView.cs) 中。
+[Desktop/](Desktop/) 包含 Windows 客户端。[Model.cs](Desktop/Model.cs) 组装角色，[Raster.cs](Desktop/Raster.cs) 负责渲染，[Behavior.cs](Desktop/Behavior.cs) 和 [Motion.cs](Desktop/Motion.cs) 处理互动与动作。[PerchScene.cs](Desktop/PerchScene.cs) 和 [SnackScene.cs](Desktop/SnackScene.cs) 分别绘制趴窗和图标互动。[Stroll.cs](Desktop/Stroll.cs) 生成路线和步态，[Outfit.cs](Desktop/Outfit.cs) 与 [Accessories.cs](Desktop/Accessories.cs) 绘制服装和配饰，[WorkCheers.cs](Desktop/WorkCheers.cs) 管理鼓励语及间隔。[Panel.cs](Desktop/Panel.cs) 管理设置面板。日程的计时、编辑和展示分别在 [Reminders.cs](Desktop/Reminders.cs)、[PlannerForm.cs](Desktop/PlannerForm.cs) 和 [ReminderView.cs](Desktop/ReminderView.cs) 中。
 
 [Preview/](Preview/) 中的角色图和动图由同一套模型和渲染器生成，日程界面使用示例数据。安装测试还会将安装窗口截图保存为 `build\test-setup.png`。
 
@@ -181,7 +202,7 @@ npm install --no-save --package-lock=false sharp@0.35.6
 node Tests/encode.cjs --readme
 ```
 
-Node.js 和 sharp 只用于导出动画。已用 Node.js 24 和 sharp 0.35.6 验证。`--readme` 输出两段适合网页的动图到 [Preview/web/](Preview/web/)。使用 `node Tests/encode.cjs --visits` 可单独生成两种新互动的本地演示 `build/Interactions.webp`。省略参数可在本地导出原有的无损动画。
+Node.js 和 sharp 只用于导出动画。已用 Node.js 24 和 sharp 0.35.6 验证。`--readme` 输出三段适合网页的动图到 [Preview/web/](Preview/web/)。追加 `--walk` 只更新散步和鼓励演示。使用 `node Tests/encode.cjs --visits` 可单独生成趴窗和偷吃图标的本地演示 `build/Interactions.webp`。省略参数可在本地导出原有的无损动画。
 
 </details>
 

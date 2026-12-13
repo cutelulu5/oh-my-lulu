@@ -11,14 +11,21 @@ namespace Lulu
     {
         public readonly Mesh Pants,Waist,Leg,Hem,Seam;
         public readonly Mesh Shirt,Sleeve,Cuff,Collar,Bow,Tie,Cap,Lining,Frill,Piping,Brim;
-        public const int Pink=0xe8b09b, Cotton=0xf4e4ce;
-        public const int PipingCream=0xffeadf, Knot=0xf38690;
+        public const int Cotton=0xf4e4ce;
+        public readonly int Style,Fabric,Trim;
+        public readonly Outfit Palette;
+        private const int PipingCream=0xffeadf;
         private readonly bool girl;
         private readonly float[,] hips;
 
-        public Wardrobe(bool female)
+        public Wardrobe(bool female,int style=Outfit.Classic)
         {
             girl=female;
+            Style=style;
+            Palette=Outfit.All[style];
+            bool original=style==Outfit.Classic;
+            Fabric=!girl&&original?Cotton:0xffffff;
+            Trim=original?(girl?PipingCream:0xfff3d9):0xfff8e6;
             hips=girl?new float[,]{
                 {3,0,0},{4,25,23},{8,40,35},{15,48,41},{23,50,43},{30,49,43},
                 {37,45.5f,41},{43,41,37},{46,38.4f,34},{46.8f,0,0}
@@ -51,7 +58,12 @@ namespace Lulu
             Hem=new Mesh(72,12,delegate(float u,float v){return Ruffle(u,v,0);},null);
             Seam=new Mesh(72,6,delegate(float u,float v){return Ruffle(u,v,1);},null);
 
-            if(!girl)
+            if(!original)
+            {
+                Pants.Print=Outfit.Weave(style,false);
+                Leg.Print=Outfit.Weave(style,true);
+            }
+            if(!girl&&original)
             {
                 Hem.Pattern(delegate(float u,float v){
                     return Cloth(0xe4a38c,0xffffff,.29f+.18f+.33f*Mathx.Sin(v*Mathx.Pi));
@@ -88,7 +100,8 @@ namespace Lulu
             },delegate(V p){
                 float pinch=Mathx.Bell((p.X+.55f)/.45f,p.Y/.17f);
                 float fold=Mathx.Bell((p.X-.12f)/.81f,(Math.Abs(p.Y)-.33f)/.27f);
-                return Cloth(0xe97683,0xffbab4,.53f+.24f*fold-.42f*pinch+.18f*p.Y);
+                float crease=.53f+.24f*fold-.42f*pinch+.18f*p.Y;
+                return original?Cloth(0xe97683,0xffbab4,crease):Cloth(Palette.Accent,Palette.Light,crease*.59f);
             });
             Tie=new Mesh(8,14,delegate(float u,float v){
                 float x=(u-.5f)*4.8f;
@@ -97,13 +110,14 @@ namespace Lulu
 
             // All girl garment patterns are final fabric colours, including
             // the trim. Tinting them again at draw time darkens the edges.
-            const int petal=0xeea0a6,blush=0xffe0da,lace=0xfff1e5;
+            int petal=Palette.Shade,blush=Palette.Light,lace=original?0xfff1e5:0xfffbef;
+            int bottom=original?petal:0xe6e4e6,bright=original?blush:0xffffff;
             Sleeve.Pattern(delegate(float u,float v) {
                 float fold=.5f+.5f*Mathx.Cos(9*u*Mathx.Tau+.87f*v);
                 return Cloth(petal,blush,.49f+.48f*fold-.095f*Mathx.Smooth(.7f,1,v));
             });
             Cuff.Pattern(delegate(float u,float v) {
-                return Cloth(0xf4a8ab,lace,.62f+.34f*Mathx.Sin(11*u*Mathx.Tau));
+                return Cloth(original?0xf4a8ab:petal,lace,.62f+.34f*Mathx.Sin(11*u*Mathx.Tau));
             });
             Shirt.Pattern(delegate(float u,float v) {
                 float a=u*Mathx.Tau;
@@ -113,24 +127,24 @@ namespace Lulu
             Pants.Pattern(delegate(float u,float v) {
                 float a=u*Mathx.Tau;
                 float seam=.5f+.5f*Mathx.Sin(24*a+v*1.4f+.43f*Mathx.Cos(6*a));
-                return Cloth(petal,blush,.38f+(.31f+.27f*seam)*Mathx.Smooth(.17f,.64f,v));
+                return Cloth(bottom,bright,.38f+(.31f+.27f*seam)*Mathx.Smooth(.17f,.64f,v));
             });
             Leg.Pattern(delegate(float u,float v) {
                 float fold=.5f+.5f*Mathx.Cos(11*u*Mathx.Tau+v);
-                return Cloth(petal,blush,.33f+.23f*fold+.23f*Mathx.Sin(v*Mathx.Pi));
+                return Cloth(bottom,bright,.33f+.23f*fold+.23f*Mathx.Sin(v*Mathx.Pi));
             });
             Hem.Pattern(delegate(float u,float v){
                 float fold=.5f+.5f*Mathx.Sin(11*u*Mathx.Tau);
-                return Cloth(0xf2a1a5,lace,.22f+.34f*fold+.38f*Mathx.Sin(v*Mathx.Pi));
+                return Cloth(original?0xf2a1a5:petal,lace,.22f+.34f*fold+.38f*Mathx.Sin(v*Mathx.Pi));
             });
             Collar.Pattern(delegate(float u,float v){
-                return Cloth(0xf9c9bc,0xfffdf1,.28f+.71f*Mathx.Sin(v*Mathx.Pi));
+                return Cloth(original?0xf9c9bc:blush,0xfffdf1,.28f+.71f*Mathx.Sin(v*Mathx.Pi));
             });
             Tie.Pattern(delegate(float u,float v){
-                return Cloth(0xf2818b,0xffaca7,.12f+.49f*Mathx.Sin(Mathx.Pi*u)+.13f*(1-v));
+                return Cloth(original?0xf2818b:Palette.Accent,original?0xffaca7:petal,.12f+.49f*Mathx.Sin(Mathx.Pi*u)+.13f*(1-v));
             });
             Waist.Pattern(delegate(float u,float v){
-                return Cloth(0xf5a7a9,0xffd3cd,.15f+.74f*Mathx.Sin(v*Mathx.Pi));
+                return Cloth(original?0xf5a7a9:Palette.Accent,original?0xffd3cd:blush,.15f+.74f*Mathx.Sin(v*Mathx.Pi));
             });
 
             // A fitted cap behind the ears carries a gathered fabric border.
@@ -157,13 +171,14 @@ namespace Lulu
                 float a=(u-.5f)*BorderArc;
                 float wave=.5f+.5f*Mathx.Sin(16.6f*a+.41f*Mathx.Sin(a*7)+.38f);
                 float edging=Mathx.Bell((v-.27f)/.235f,0);
-                return Cloth(0xdb8f77,0xffefd9,.09f+.36f*wave+.55f*edging);
+                return Cloth(original?0xdb8f77:Palette.Cap,original?0xffefd9:0xfffcef,.09f+.36f*wave+.55f*edging);
             });
             Piping=new Mesh(148,4,delegate(float u,float v){return Border(u,v,true);},null);
             Brim=Mesh.Lathe(new float[,]{
                 {-2.8f,0,0},{-2.6f,25,22},{-2,29,25},{-.1f,29.6f,25.5f},
                 {2,27.5f,24},{3,19,17},{3,0,0}
             },56,16,delegate(V p){
+                if(!original)return V.RGB(p.Y<-.6f?Palette.Accent:0xfff6e3)*(1/255f);
                 if(p.Y<-.6f)return V.RGB(0xec9f5b)*(1/255f);
                 return V.RGB(0xffd591)*(1/255f);
             });

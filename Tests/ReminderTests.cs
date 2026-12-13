@@ -244,6 +244,9 @@ namespace Lulu
             PlannerForm window=null;
             foreach(Form f in Application.OpenForms)if(f is PlannerForm)window=(PlannerForm)f;
             Check(window!=null&&window.Visible&&!app.PanelVisible,"open planner via panel");
+            // A separate running desktop pet (or another always-on-top tool)
+            // can cover the native CheckBox. Bring just the fixture forward.
+            window.TopMost=true;window.BringToFront();Pump(100);
             Check(Screen.FromControl(window).WorkingArea.Contains(window.Bounds),"planner fits desktop");
             Point header=window.PointToScreen(new Point(window.ClientSize.Width/2,window.ClientSize.Height/15));
             IntPtr headerPoint=new IntPtr((header.Y<<16)|(header.X&0xffff));
@@ -279,10 +282,12 @@ namespace Lulu
             minutes.Value=42;
             var toggle=c["breaks"];
             IntPtr togglePoint=new IntPtr((toggle.Height/2<<16)|(toggle.Width/2));
+            Point centre=toggle.PointToScreen(new Point(toggle.Width/2,toggle.Height/2));
+            Check(Win.WindowFromPoint(centre)==toggle.Handle,"break switch exposed before click at "+centre);
             SendMessage(toggle.Handle,0x201,new IntPtr(1),togglePoint);
             SendMessage(toggle.Handle,0x202,IntPtr.Zero,togglePoint);
             Pump(90);
-            Check(!minutes.Enabled&&!engine.Book.BreakOn&&engine.Book.WorkMinutes==42,"interval and break switch click");
+            Check(!minutes.Enabled&&!engine.Book.BreakOn&&engine.Book.WorkMinutes==42,"interval and break switch click "+minutes.Enabled+"/"+engine.Book.BreakOn+"/"+engine.Book.WorkMinutes);
             ((CheckBox)c["breaks"]).Checked=true;
             lunch.Value=DateTime.Today.AddHours(DateTime.Now.Hour).AddHours(2).AddMinutes(15);
             finish.Value=lunch.Value.AddHours(5);

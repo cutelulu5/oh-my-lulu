@@ -15,7 +15,7 @@ namespace Lulu
         public Rectangle Bounds,Area;
         public Point Center;
         public float Dpi,Scale;
-        public bool Climbing,Right;
+        public bool Climbing,Right,Desktop;
         public bool Ready {get{return Scale>0;}}
         public bool Example {get{return Window==IntPtr.Zero;}}
 
@@ -59,15 +59,17 @@ namespace Lulu
             if(hwnd==IntPtr.Zero||IsIconic(hwnd)||!Win.IsWindowVisible(hwnd))return empty;
             int pid;
             GetWindowThreadProcessId(hwnd,out pid);
-            if(pid==processId||(Win.GetWindowLong(hwnd,-20)&0x80)!=0)return empty;
+            if(pid==processId)return empty;
             var name=new StringBuilder(100);
             GetClassName(hwnd,name,name.Capacity);
             switch(name.ToString())
             {
-                case "Progman":case "WorkerW":case "Shell_TrayWnd":case "Shell_SecondaryTrayWnd":
+                case "Progman":case "WorkerW":return new WorkEdge{Window=hwnd,Desktop=true};
+                case "Shell_TrayWnd":case "Shell_SecondaryTrayWnd":
                 case "#32768":case "#32770":case "Windows.UI.Core.CoreWindow":
                 case "XamlExplorerHostIslandWindow":case "MultitaskingViewFrame":return empty;
             }
+            if((Win.GetWindowLong(hwnd,-20)&0x80)!=0)return empty;
             Rect r;
             if(DwmGetWindowAttribute(hwnd,9,out r,16)!=0&&!GetWindowRect(hwnd,out r))return empty;
             Rectangle rect=Rectangle.FromLTRB(r.X,r.Y,r.Right,r.Bottom);
@@ -87,7 +89,7 @@ namespace Lulu
         }
     }
 
-    internal enum Visit { None, Window, Icon }
+    internal enum Visit { None, Window, Icon, Walk }
 
     // A stable work window earns a visit. An absence earns at most one
     // successful prank and cannot immediately retrigger after a short return.
@@ -96,20 +98,32 @@ namespace Lulu
         private IntPtr window;
         private double firstSeen,lastPoll=-1,nextVisit,nextIcon;
         private bool spent;
+        private readonly Random random;
+        private Visit last;
+        private int run;
+        public VisitSchedule():this(Environment.TickCount){}
+        internal VisitSchedule(int seed){random=new Random(seed);}
         public void Pause(double now)
         {
             window=IntPtr.Zero;
             nextVisit=Math.Max(nextVisit,now+32);
             nextIcon=Math.Max(nextIcon,now+12);
         }
-        public void UsedWindow(double now) { nextVisit=now+90; }
+        public void UsedMotion(Visit kind,double now)
+        {
+            run=last==kind?run+1:1;
+            last=kind;
+            nextVisit=now+90;
+        }
         public void UsedIcon() { spent=true; }
-        public Visit Poll(Options prefs,double now,double idle,bool free,IntPtr foreground)
+        public Visit Poll(Options prefs,double now,double idle,bool free,IntPtr foreground,bool desktop=false)
         {
             if(now<lastPoll||now-lastPoll>2.5)window=IntPtr.Zero;
             lastPoll=now;
             if(idle<prefs.Threshold)spent=false;
-            bool active=free&&prefs.Perch&&idle<5&&foreground!=IntPtr.Zero;
+            bool perch=!desktop&&prefs.Perch&&idle<5;
+            bool walk=prefs.Walk&&idle<20;
+            bool active=free&&(perch||walk)&&foreground!=IntPtr.Zero;
             if(!active)window=IntPtr.Zero;
             if(!free)return Visit.None;
             if(prefs.Snack&&prefs.Threshold>0&&idle>=prefs.Threshold&&!spent&&now>=nextIcon)
@@ -124,7 +138,11 @@ namespace Lulu
             }
             if(now-firstSeen<10||now<nextVisit)return Visit.None;
             window=IntPtr.Zero;
-            return Visit.Window;
+            if(!walk)return Visit.Window;
+            if(!perch)return Visit.Walk;
+            // When both activities are possible, avoid a long streak of one.
+            if(run>=2)return last==Visit.Window?Visit.Walk:Visit.Window;
+            return random.Next(2)==0?Visit.Window:Visit.Walk;
         }
     }
 }

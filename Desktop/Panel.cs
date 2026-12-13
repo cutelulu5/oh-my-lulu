@@ -10,12 +10,15 @@ namespace Lulu
     {
         None,Close,Reminders,Boy,Girl,Laugh,Cry,Heart,Magic,Dance,Spin,Size0,Size1,Size2,Size3,
         Idle0,Idle1,Idle2,Idle3,Top,Talk,Pass,Login,AutoFade,Transparency,FadeDelay,
-        Perch,Snack,TryPerch,TrySnack,Home,Hide,Exit
+        Companion,Skins,Settings,Skin0,Skin1,Skin2,Skin3,
+        Perch,Snack,Walk,Cheer,Rate0,Rate1,Rate2,Rate3,TryPerch,TrySnack,TryWalk,TryCheer,Home,Hide,Exit
     }
 
     internal sealed class Portraits : IDisposable
     {
-        public readonly Bitmap Boy,Girl;
+        public Bitmap Boy {get;private set;}
+        public Bitmap Girl {get;private set;}
+        private readonly Bitmap[,] looks=new Bitmap[2,Options.SkinCount];
         public Portraits(Model boy,Model girl)
         {
             Boy=Draw(boy,1);Girl=Draw(girl,-1);
@@ -28,10 +31,36 @@ namespace Lulu
                 return r.Image.Clone(new Rectangle(1,side>0?3:23,318,302),r.Image.PixelFormat);
             }
         }
-        public void Dispose() {Boy.Dispose();Girl.Dispose();}
+        public void Refresh(Model actor,bool female)
+        {
+            Bitmap updated=Draw(actor,female?-1:1);
+            if(female){Girl.Dispose();Girl=updated;}
+            else {Boy.Dispose();Boy=updated;}
+        }
+        public Bitmap Look(bool female,int skin)
+        {
+            int role=female?1:0;
+            if(looks[role,skin]==null)
+            {
+                // Only the wardrobe needs these eight full-body thumbnails.
+                // Cache images, not a copy of every 3D model and texture.
+                using(Raster r=new Raster(192,255,1.23f,250,2))
+                {
+                    var model=new Model(female,skin);
+                    model.Render(r,new Pose{Smile=.79f,Tilt=skin%2==0?-3:3,LookX=skin%2==0?.24f:-.24f});
+                    looks[role,skin]=(Bitmap)r.Image.Clone();
+                }
+            }
+            return looks[role,skin];
+        }
+        public void Dispose()
+        {
+            Boy.Dispose();Girl.Dispose();
+            foreach(Bitmap image in looks)if(image!=null)image.Dispose();
+        }
     }
 
-    internal static class PanelArt
+    internal static partial class PanelArt
     {
         public const int W=322,H=622;
         private const int Ink=0x382c25,Soft=0x75685f,Accent=0xd45b13;
@@ -46,30 +75,46 @@ namespace Lulu
             Areas.Add(Choice.Girl,new Rectangle(166,54,138,66));
             for(int i=0;i<6;i++)
                 Areas.Add(Choice.Laugh+i,new Rectangle(18+i*48,131,46,61));
+            for(int i=0;i<3;i++)
+                Areas.Add(Choice.Companion+i,new Rectangle(20+i*94,201,94,34));
             for(int i=0;i<4;i++)
             {
-                Areas.Add(Choice.Size0+i,new Rectangle(101+i*50,216,50,30));
-                Areas.Add(Choice.Idle0+i,new Rectangle(101+i*50,258,50,30));
+                Areas.Add(Choice.Size0+i,new Rectangle(101+i*50,260,50,30));
+                Areas.Add(Choice.Idle0+i,new Rectangle(101+i*50,302,50,30));
+                Areas.Add(Choice.Rate0+i,new Rectangle(101+i*50,506,50,30));
+                Areas.Add(Choice.Skin0+i,new Rectangle(18+(i%2)*148,248+(i/2)*151,138,142));
             }
-            Areas.Add(Choice.Top,new Rectangle(18,305,132,31));
-            Areas.Add(Choice.Talk,new Rectangle(171,305,132,31));
-            Areas.Add(Choice.Pass,new Rectangle(18,340,132,31));
-            Areas.Add(Choice.Login,new Rectangle(171,340,132,31));
-            Areas.Add(Choice.AutoFade,new Rectangle(18,381,285,31));
-            Areas.Add(Choice.Transparency,new Rectangle(90,412,214,31));
-            Areas.Add(Choice.FadeDelay,new Rectangle(90,444,214,31));
-            Areas.Add(Choice.Perch,new Rectangle(18,481,138,31));
-            Areas.Add(Choice.Snack,new Rectangle(166,481,138,31));
-            Areas.Add(Choice.TryPerch,new Rectangle(18,512,138,29));
-            Areas.Add(Choice.TrySnack,new Rectangle(166,512,138,29));
+            Areas.Add(Choice.Top,new Rectangle(18,349,132,31));
+            Areas.Add(Choice.Talk,new Rectangle(171,349,132,31));
+            Areas.Add(Choice.Pass,new Rectangle(18,384,132,31));
+            Areas.Add(Choice.Login,new Rectangle(171,384,132,31));
+            Areas.Add(Choice.AutoFade,new Rectangle(18,425,285,31));
+            Areas.Add(Choice.Transparency,new Rectangle(90,456,214,31));
+            Areas.Add(Choice.FadeDelay,new Rectangle(90,488,214,31));
+            PlaceActivity(Choice.Walk,Choice.TryWalk,18,249);
+            PlaceActivity(Choice.Perch,Choice.TryPerch,166,249);
+            PlaceActivity(Choice.Cheer,Choice.TryCheer,18,375);
+            PlaceActivity(Choice.Snack,Choice.TrySnack,166,375);
             Areas.Add(Choice.Home,new Rectangle(18,FooterY,101,34));
             Areas.Add(Choice.Hide,new Rectangle(126,FooterY,93,34));
             Areas.Add(Choice.Exit,new Rectangle(226,FooterY,78,34));
         }
-        public static Choice Pick(float x,float y)
+        private static void PlaceActivity(Choice toggle,Choice preview,int x,int y)
+        {
+            Areas.Add(toggle,new Rectangle(x,y,138,80));
+            Areas.Add(preview,new Rectangle(x+9,y+80,120,30));
+        }
+        internal static bool OnPage(Choice c,Choice page)
+        {
+            if(c>=Choice.Size0&&c<=Choice.FadeDelay)return page==Choice.Settings;
+            if(c>=Choice.Skin0&&c<=Choice.Skin3)return page==Choice.Skins;
+            if(c>=Choice.Perch&&c<=Choice.TryCheer)return page==Choice.Companion;
+            return true;
+        }
+        public static Choice Pick(float x,float y,Choice page=Choice.Companion)
         {
             foreach(var pair in Areas)
-                if(pair.Value.Contains((int)x,(int)y))return pair.Key;
+                if(OnPage(pair.Key,page)&&pair.Value.Contains((int)x,(int)y))return pair.Key;
             return Choice.None;
         }
         private static void Card(Graphics g,Choice which,string name,Bitmap image,bool selected,bool hovered)
@@ -176,30 +221,6 @@ namespace Lulu
             Paint.Fill(g,Paint.C(enabled?0xf69537:0xded9d3),x,y+6,34,19,10);
             Paint.Oval(g,Color.White,x+(enabled?24.5f:9.5f),y+15.5f,7.3f,7.3f);
         }
-        private static void Activity(Graphics g,Choice toggle,Choice preview,bool enabled,Choice hover)
-        {
-            Rectangle r=Areas[toggle],b=Areas[preview];
-            bool snack=toggle==Choice.Snack,hot=hover==preview;
-            int tint=snack?0xfff2df:0xeaf6f2,ink=snack?0xaf490e:0x217367;
-            Paint.Fill(g,Paint.C(tint),r.X,r.Y,r.Width,61,12);
-            Paint.Text(g,snack?"偷吃图标":"趴窗陪伴",r.X+10,r.Y+1,83,30,13,hover==toggle?ink:Ink,true,false);
-            Switch(g,r.Right-43,r.Y+1,enabled);
-            Paint.Fill(g,hot?Paint.C(ink):Color.White,b.X+7,b.Y,b.Width-14,24,8);
-            var state=g.Save();
-            g.TranslateTransform(b.X+35,b.Y+12);
-            if(snack)SnackScene.Folder(g,18);
-            else
-            {
-                Paint.Fill(g,Paint.C(0x57aa9c),-9,-6,18,14,3);
-                Paint.Fill(g,Paint.C(0xe4f6f1),-7,-2,14,8,1.5f);
-                Paint.Orange(g,0,-3,5);
-            }
-            g.Restore(state);
-            Paint.Text(g,"试一试",b.X+47,b.Y,46,24,11.8f,hot?0xffffff:ink,true,true);
-            float x=b.X+101,y=b.Y+12;
-            using(var brush=new SolidBrush(hot?Color.White:Paint.C(ink)))
-                g.FillPolygon(brush,new[]{new PointF(x-2,y-4),new PointF(x+4,y),new PointF(x-2,y+4)});
-        }
         // Give short waits more room on the track. The wheel and arrow
         // keys can still select any whole second from zero to five minutes.
         internal const int TrackX=100,TrackWidth=136,FooterY=574;
@@ -247,7 +268,8 @@ namespace Lulu
             Paint.Fill(g,Paint.C(which==hover?0xffead7:0xf7f4f0),r.X,r.Y,r.Width,r.Height,10);
             Paint.Text(g,label,r.X,r.Y,r.Width,r.Height,12.5f,which==hover?Accent:Soft,false,true);
         }
-        public static void Draw(Graphics g,Options prefs,Portraits faces,bool login,bool hidden,Choice hover)
+        public static void Draw(Graphics g,Options prefs,Portraits faces,bool login,bool hidden,Choice hover,
+            Choice page=Choice.Companion)
         {
             Paint.Smooth(g);
             Paint.Fill(g,Paint.C(0xfffefc),0,0,W,H,20);
@@ -274,29 +296,29 @@ namespace Lulu
             Game(g,Choice.Magic,"变橘子",hover==Choice.Magic);
             Game(g,Choice.Dance,"跳舞",hover==Choice.Dance);
             Game(g,Choice.Spin,"转圈",hover==Choice.Spin);
-            Paint.Fill(g,Paint.C(0xf0ebe5),20,202,W-40,1,.5f);
-            Selector(g,"桌宠大小",Choice.Size0,Sizes,prefs.SizeIndex,hover);
-            Selector(g,"空闲互动",Choice.Idle0,Delays,prefs.IdleIndex,hover);
-            Toggle(g,Choice.Top,"保持置顶",prefs.OnTop,hover);
-            Toggle(g,Choice.Talk,"对话气泡",prefs.Talk,hover);
-            Toggle(g,Choice.Pass,"鼠标穿透",prefs.Pass,hover);
-            Toggle(g,Choice.Login,"登录时启动",login,hover);
-            Paint.Fill(g,Paint.C(0xf0ebe5),20,375,W-40,1,.5f);
-            Toggle(g,Choice.AutoFade,"空闲时半透明",prefs.AutoFade,hover);
-            Paint.Text(g,prefs.AutoFade?"悬停 2 秒显形":"始终清晰显示",120,381,131,31,11.5f,Soft,false,false);
-            Slider(g,Choice.Transparency,"透明度",prefs.Transparency,prefs.AutoFade,hover);
-            Slider(g,Choice.FadeDelay,"等待时间",prefs.FadeDelay,prefs.AutoFade,hover);
-            Activity(g,Choice.Perch,Choice.TryPerch,prefs.Perch,hover);
-            Activity(g,Choice.Snack,Choice.TrySnack,prefs.Snack,hover);
-            string tip=prefs.Pass?"点托盘图标，可关闭鼠标穿透":"按住拖动  ·  双击看表演  ·  点击面板外收起";
-            if(IsSlider(hover))tip=!prefs.AutoFade?"打开「空闲时半透明」后即可调节":
-                hover==Choice.Transparency?"越高越透明  ·  点数值输入 10～90%":"动作结束后变淡  ·  点数值输入 0～300 秒";
-            if(hover==Choice.Perch)tip="在同一扇窗口工作 10 秒，探头陪你";
-            if(hover==Choice.Snack)tip=prefs.Threshold==0?"先开启「空闲互动」，才能自动偷吃":
-                "空闲后只对可见图标做动画，不改动文件";
-            if(hover==Choice.TryPerch)tip="先看它爬窗，再动动鼠标逗它";
-            if(hover==Choice.TrySnack)tip="用小爱心文件夹演示，稍等就会还回来";
-            Paint.Text(g,tip,12,544,W-24,25,11,prefs.Pass?Accent:0x8a796d,false,true);
+            Tabs(g,page,hover);
+            string tip;
+            if(page==Choice.Settings)
+            {
+                Selector(g,"桌宠大小",Choice.Size0,Sizes,prefs.SizeIndex,hover);
+                Selector(g,"空闲互动",Choice.Idle0,Delays,prefs.IdleIndex,hover);
+                Toggle(g,Choice.Top,"保持置顶",prefs.OnTop,hover);
+                Toggle(g,Choice.Talk,"对话气泡",prefs.Talk,hover);
+                Toggle(g,Choice.Pass,"鼠标穿透",prefs.Pass,hover);
+                Toggle(g,Choice.Login,"登录时启动",login,hover);
+                Paint.Fill(g,Paint.C(0xf0ebe5),20,419,W-40,1,.5f);
+                Toggle(g,Choice.AutoFade,"空闲时半透明",prefs.AutoFade,hover);
+                Paint.Text(g,prefs.AutoFade?"悬停 2 秒显形":"始终清晰显示",120,425,131,31,11.5f,Soft,false,false);
+                Slider(g,Choice.Transparency,"透明度",prefs.Transparency,prefs.AutoFade,hover);
+                Slider(g,Choice.FadeDelay,"等待时间",prefs.FadeDelay,prefs.AutoFade,hover);
+                tip="按住拖动  ·  双击看表演  ·  点击面板外收起";
+                if(IsSlider(hover))tip=!prefs.AutoFade?"打开「空闲时半透明」后即可调节":
+                    hover==Choice.Transparency?"越高越透明  ·  点数值输入 10～90%":"动作结束后变淡  ·  点数值输入 0～300 秒";
+            }
+            else if(page==Choice.Skins)tip=WardrobePage(g,prefs,faces,hover);
+            else tip=CompanionPage(g,prefs,hover);
+            if(prefs.Pass&&hover==Choice.None)tip="点托盘头像 → 设置，可关闭鼠标穿透";
+            Paint.Text(g,tip,12,544,W-24,25,11,prefs.Pass?Accent:0x856f60,false,true);
             Footer(g,Choice.Home,"回到右下角",hover);
             Footer(g,Choice.Hide,hidden?"显示桌宠":"暂时隐藏",hover);
             Footer(g,Choice.Exit,"退出",hover);
@@ -310,7 +332,7 @@ namespace Lulu
         private readonly Action<Choice> choose;
         private readonly bool hidden;
         private float dpi;
-        private Choice hover,down;
+        private Choice hover,down,page=Choice.Companion;
         private bool login,moving,listening;
         private readonly IntPtr petWindow;
         private Size? grab;
@@ -394,7 +416,7 @@ namespace Lulu
         protected override void OnPaint(PaintEventArgs e)
         {
             e.Graphics.ScaleTransform(dpi,dpi);
-            PanelArt.Draw(e.Graphics,prefs,faces,login,hidden,hover);
+            PanelArt.Draw(e.Graphics,prefs,faces,login,hidden,hover,page);
         }
         protected override void OnHandleCreated(EventArgs e)
         {
@@ -482,7 +504,7 @@ namespace Lulu
         }
         protected override void OnMouseWheel(MouseEventArgs e)
         {
-            Choice c=PanelArt.Pick(e.X/dpi,e.Y/dpi);
+            Choice c=PanelArt.Pick(e.X/dpi,e.Y/dpi,page);
             if(number==null&&PanelArt.IsSlider(c)&&e.Delta!=0&&down==Choice.None)
                 Nudge(c,Math.Sign(e.Delta)*Math.Max(1,Math.Abs(e.Delta)/120));
             else base.OnMouseWheel(e);
@@ -504,7 +526,7 @@ namespace Lulu
                 Location=pointer-grab.Value;
                 return;
             }
-            Choice c=PanelArt.Pick(e.X/dpi,e.Y/dpi);
+            Choice c=PanelArt.Pick(e.X/dpi,e.Y/dpi,page);
             Cursor=PanelArt.IsSlider(c)?(!prefs.AutoFade?Cursors.Default:
                 e.X/dpi>=PanelArt.ValueBox(c).Left?Cursors.IBeam:Cursors.SizeWE)
                 :c==Choice.None?Cursors.SizeAll:Cursors.Hand;
@@ -515,7 +537,7 @@ namespace Lulu
         {
             if(e.Button!=MouseButtons.Left)return;
             FinishEdit(true);
-            down=PanelArt.Pick(e.X/dpi,e.Y/dpi);
+            down=PanelArt.Pick(e.X/dpi,e.Y/dpi,page);
             if(PanelArt.IsSlider(down))
             {
                 if(!prefs.AutoFade){down=Choice.None;return;}
@@ -566,7 +588,7 @@ namespace Lulu
                 Capture=false;
                 return;
             }
-            Choice c=PanelArt.Pick(e.X/dpi,e.Y/dpi);
+            Choice c=PanelArt.Pick(e.X/dpi,e.Y/dpi,page);
             Choice pressed=down;
             down=Choice.None;
             if(PanelArt.IsSlider(pressed))
@@ -580,7 +602,13 @@ namespace Lulu
         private void SelectItem(Choice c)
         {
             if(PanelArt.IsSlider(c))return;
-            bool close=c<=Choice.Spin||c>=Choice.TryPerch;
+            if(c>=Choice.Companion&&c<=Choice.Settings)
+            {
+                page=c;hover=c;Invalidate();
+                return;
+            }
+            bool roleInWardrobe=page==Choice.Skins&&!hidden&&(c==Choice.Girl||c==Choice.Boy);
+            bool close=!roleInWardrobe&&(c<=Choice.Spin||c>=Choice.TryPerch);
             if(close)Close();
             if(c!=Choice.Close) choose(c);
             if(!IsDisposed) {login=Login.Enabled();Invalidate();}
@@ -611,7 +639,8 @@ namespace Lulu
             {
                 int direction=keyData==Keys.Right||keyData==Keys.Tab?1:-1;
                 int count=(int)Choice.Exit;
-                hover=(Choice)(((int)hover-1+direction+count)%count+1);
+                do {hover=(Choice)(((int)hover-1+direction+count)%count+1);}
+                while(!PanelArt.OnPage(hover,page));
                 Invalidate();return true;
             }
             if((keyData==Keys.Enter||keyData==Keys.Space)&&hover!=Choice.None) {SelectItem(hover);return true;}

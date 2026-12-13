@@ -16,6 +16,7 @@ namespace Lulu
         private bool shown,closed,passive=true;
         public bool Patted {get;private set;}
         public bool Menu {get;private set;}
+        public bool Working {get{return perch!=null&&!perch.Preview;}}
         public IntPtr Handle {get{return layer.Handle;}}
         public Visit Kind {get{return snack==null?Visit.Window:Visit.Icon;}}
         public int Interval {get;private set;}

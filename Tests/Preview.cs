@@ -45,12 +45,41 @@ namespace Lulu
         }
         private static void Panel(Portraits faces)
         {
+            string[] names={"Panel","Skins","Settings"};
+            for(int page=0;page<3;page++)
             using(var image=new Bitmap(PanelArt.W*2,PanelArt.H*2))
             using(var g=Graphics.FromImage(image))
             {
                 g.ScaleTransform(2,2);
-                PanelArt.Draw(g,new Options(),faces,false,false,Choice.None);
-                image.Save("Preview/Panel.png",ImageFormat.Png);
+                PanelArt.Draw(g,new Options(),faces,false,false,Choice.None,Choice.Companion+page);
+                image.Save("Preview/"+names[page]+".png",ImageFormat.Png);
+            }
+        }
+        private static void Outfits()
+        {
+            const int w=288,h=726;
+            using(var image=new Bitmap(w*4,h))
+            using(var g=Graphics.FromImage(image))
+            {
+                Paint.Smooth(g);
+                for(int style=0;style<Options.SkinCount;style++)
+                {
+                    int x=w*style+w/2;
+                    Outfit outfit=Outfit.All[style];
+                    Paint.Fill(g,Paint.C(outfit.Paper),x-w/2+6,4,w-12,h-8,30);
+                    Paint.Text(g,outfit.Name,x-w/2,16,w,46,25,outfit.Ink,true,true);
+                    for(int role=0;role<2;role++)
+                    {
+                        int y=358+role*323;
+                        float side=role==0?1:-1;
+                        var model=new Model(role==1,style);
+                        var p=new Pose{Yaw=5*side,LookX=.35f*side,Tilt=(style%2==0?-2:3)*side,
+                            Smile=style==0?.15f:style==2?.65f:.86f};
+                        Paint.Oval(g,Paint.C(outfit.Ink,29),x,y,91,11);
+                        DrawAnimal(g,model,x,y,1.43f,Act.Watch,0,p);
+                    }
+                }
+                image.Save("Preview/Outfits.png",ImageFormat.Png);
             }
         }
         private static void SetupBanner()
@@ -348,7 +377,8 @@ namespace Lulu
                 Icon(faces);
                 if(args.Length>0&&args[0]=="icon")return;
                 Directory.CreateDirectory("Preview");
-                Panel(faces);
+                Panel(faces);Outfits();
+                if(args.Length>0&&args[0]=="outfits")return;
                 ExpressionStudy();
                 if(args.Length>0&&args[0]=="expressions")return;
                 Planner(faces);

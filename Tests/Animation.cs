@@ -322,10 +322,78 @@ namespace Lulu
                 }
             }
         }
+        // A loop on a sample wallpaper. The stride, foot position, turn
+        // and bubble all come from the desktop code.
+        private static void Walk(Model boy,Model girl)
+        {
+            const int w=604,h=356,half=285,floor=303;
+            const float scale=1.1f;
+            var rgb=new byte[w*h*3];
+            var left=new Point(137,floor);
+            var right=new Point(w-137,floor);
+            var paths=new[]{new Stroll(left,left,right,scale),new Stroll(right,right,left,scale)};
+            boy.Skin=Outfit.Sailor;girl.Skin=Outfit.Picnic;
+            using(var output=Console.OpenStandardOutput())
+            using(var writer=new BinaryWriter(output))
+            using(var scene=new Bitmap(w,h,PixelFormat.Format32bppPArgb))
+            using(var g=Graphics.FromImage(scene))
+            using(var r=new Raster(260,318,scale,301,2))
+            using(var sky=new LinearGradientBrush(new Rectangle(0,0,w,h),Paint.C(0xe0f6f3),Paint.C(0xffefce),90f))
+            {
+                writer.Write(w);writer.Write(h);writer.Write(half*2);writer.Write(40);writer.Flush();
+                Paint.Smooth(g);
+                var brain=new Behavior(33);
+                for(int i=0;i<half*2;i++)
+                {
+                    int role=i/half,frame=i%half;
+                    float t=frame*.04f,clock=i*.04f;
+                    var route=paths[role];
+                    var point=route.Position(t-.36f);
+                    if(frame==0)brain.Play(Act.Watch,clock,"");
+                    if(frame==9)brain.Play(Act.Walk,clock,"");
+                    if(frame==130)brain.Play(Act.Watch,clock,"");
+                    if(frame==137)brain.Play(Act.Cheer,clock,WorkCheers.Lines[role==0?0:4]);
+                    if(frame==244)brain.Play(Act.Change,clock,"");
+                    Pose pose=brain.Tick(clock,0,0,0,0,0);
+                    bool female=(role==1)^(frame>=244&&(frame-244)*.04f>=Motion.ChangeAt);
+                    route.Apply(ref pose,t-.36f,female);
+                    (female?girl:boy).Render(r,pose);
+                    g.FillRectangle(sky,0,0,w,h);
+                    Paint.Oval(g,Paint.C(0xffdd94),w-72,66,31,31);
+                    for(int k=0;k<2;k++)
+                    {
+                        float x=76+377*k+12*Mathx.Sin(Mathx.Tau*i/(half*2)+k),y=72+k*39;
+                        Paint.Oval(g,Color.White,x,y,25,21);
+                        Paint.Oval(g,Color.White,x-25,y+8,23,13);
+                        Paint.Oval(g,Color.White,x+24,y+8,30,13);
+                    }
+                    Paint.Oval(g,Paint.C(0xc2e6cc),w-26,305,285,118);
+                    Paint.Oval(g,Paint.C(0xaeDEC8),13,318,400,102);
+                    Paint.Oval(g,Paint.C(0xfff2dd),w/2,384,636,120);
+                    for(int k=0;k<8;k++)
+                    {
+                        int x=18+k*85,y=k%2==0?237:254;
+                        for(int j=0;j<5;j++)Paint.Oval(g,Color.White,x+5*Mathx.Cos(j*1.257f),y+5*Mathx.Sin(j*1.257f),3.3f,3.3f);
+                        Paint.Oval(g,Paint.C(0xffbe5e),x,y,3.25f,3.25f);
+                    }
+                    float width=67-18*pose.Stride.Stand;
+                    Paint.Oval(g,Paint.C(0xb2754a,39),point.X,floor+1,width,9);
+                    Paint.Effects(g,point.X,point.Y,scale,brain.Action,brain.Elapsed,pose);
+                    g.DrawImageUnscaled(r.Image,point.X-r.Width/2,point.Y-(int)r.Floor);
+                    if(brain.Fade>0)
+                    {
+                        var bubble=BubbleSpot.Place(new Rectangle(0,0,w,h),point,scale,1.18f,brain.Action);
+                        Paint.Bubble(g,brain.Words,brain.Fade,bubble.X,bubble.Y,bubble.Scale,female,bubble.Tail,bubble.Below);
+                    }
+                    Pixels(scene,output,rgb);
+                }
+            }
+        }
         private static void Main(string[] args)
         {
             var boy=new Model(false);var girl=new Model(true);
             if(args.Length==1 && args[0]=="visits"){Visits(boy,girl);return;}
+            if(args.Length==1 && args[0]=="walk"){Walk(boy,girl);return;}
             if(args.Length==1 && args[0]=="expressions"){Expressions(boy);return;}
             if(args.Length==1 && args[0]=="reminder"){Reminder(girl);return;}
             if(args.Length==1 && args[0]=="switch"){Switch(boy,girl);return;}

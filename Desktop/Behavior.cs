@@ -98,6 +98,7 @@ namespace Lulu
             captionEnd=now+Math.Min(3.75,Math.Max(2.15,1.1+Words.Length*.21));
             captionEnd=Math.Min(captionEnd,now+Motion.Duration(action));
             if(action==Act.Toss) captionEnd=now+2;
+            if(action==Act.Cheer)captionEnd=now+3.94;
             quietUntil=now+6;
         }
         private string One(params string[] options) { return options[rng.Next(options.Length)]; }

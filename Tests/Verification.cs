@@ -32,7 +32,7 @@ namespace Lulu
             p=DesktopPet.LimitToArea(new Point(-2100,-420),work,1.5f);
             Check(p.X>=-1787&&p.Y>=266,"negative origins");
             CheckPanelOptions();
-            Check(PanelArt.Pick(220,82)==Choice.Girl&&PanelArt.Pick(218,354)==Choice.Login,"panel controls");
+            Check(PanelArt.Pick(220,82)==Choice.Girl&&PanelArt.Pick(218,398,Choice.Settings)==Choice.Login,"panel controls");
             Check(PanelArt.Pick(161,26)==Choice.None&&PanelArt.Pick(290,25)==Choice.Close,"header grip and close button");
             var grip=new PointF(160,26);
             Rectangle panel=PetPanel.Placement(new Point(-870,80),work,1.5f,grip);
@@ -773,7 +773,7 @@ namespace Lulu
             PanelMouse(panel,0x200,grip,true);
             PanelMouse(panel,0x202,grip,false);
             Check(panel.Location==old && options.Girl,"leaving a pressed control does not drag or change roles");
-            Point blank=PanelPoint(panel,160,203);
+            Point blank=PanelPoint(panel,160,195);
             PanelMouse(panel,0x201,blank,true);
             PanelMouse(panel,0x200,panel.PointToClient(new Point(area.Left+2,area.Top+2)),true);
             PanelMouse(panel,0x202,blank,false);
@@ -830,9 +830,10 @@ namespace Lulu
                 app.ShowPanel(face);Pump(300);Check(app.PanelVisible,"panel");
                 LivePanel(app,o,face);
                 DragPanel(app,o);
-                ClickPanel(245,320);Check(!o.Talk&&app.PanelVisible,"toggle captions");
-                ClickPanel(272,271);Check(o.Threshold==0,"disable idle");
-                ClickPanel(122,233);Check(o.SizeIndex==0&&app.PanelVisible,"select small");
+                ClickPanel(256,218);
+                ClickPanel(245,364);Check(!o.Talk&&app.PanelVisible,"toggle captions");
+                ClickPanel(272,315);Check(o.Threshold==0,"disable idle");
+                ClickPanel(122,277);Check(o.SizeIndex==0&&app.PanelVisible,"select small");
                 ClickPanel(70,84);Check(!o.Girl&&!app.PanelVisible&&app.State==Act.Change,"panel -> Lulu");
                 app.HandleMouse(0x205,face);Pump(100);ClickPanel(271,157);
                 Check(app.State==Act.Spin&&!app.PanelVisible,"panel -> spin");
@@ -844,6 +845,7 @@ namespace Lulu
                 PlannerInteraction(app,o,face);
                 LiveExpressions(app,face,delegate(Point point){simulated=point;});
                 LiveVisits(app,o,face);
+                LiveCompanions(app,o);
             }
         }
         [STAThread]
@@ -859,7 +861,8 @@ namespace Lulu
                 else if(args.Length==1&&args[0]=="expressions")CheckExpressions();
                 else if(args.Length==1&&args[0]=="planner")CheckPlannerPainting();
                 else if(args.Length==1&&args[0]=="visits")CheckVisits();
-                else {CheckSettings();CheckVisits();CheckBehavior();CheckReminders();CheckExpressions();CheckPlannerPainting();CheckRoundness(false);CheckRoundness(true);CheckMesh(false);CheckMesh(true);}
+                else if(args.Length==1&&args[0]=="companions")CheckCompanions();
+                else {CheckSettings();CheckVisits();CheckCompanions();CheckBehavior();CheckReminders();CheckExpressions();CheckPlannerPainting();CheckRoundness(false);CheckRoundness(true);CheckMesh(false);CheckMesh(true);}
                 Console.WriteLine("PASS: "+count+" checks");
                 return 0;
             }

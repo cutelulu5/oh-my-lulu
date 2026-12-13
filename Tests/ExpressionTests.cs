@@ -133,10 +133,11 @@ namespace Lulu
             move(away);Pump(640);
             Check(app.Opacity==128,"fade after pointer leaves");
             app.ShowPanel(face);Pump(95);
-            ClickPanel(270,426);
+            ClickPanel(256,218);
+            ClickPanel(270,470);
             PetPanel panel=OpenPanel();
             panel.Controls["Transparency"].Text="70";
-            ClickPanel(270,459);
+            ClickPanel(270,503);
             panel.Controls["FadeDelay"].Text="1";
             panel.CheckOutside(new Point(panel.Left-20,panel.Top),false);
             Pump(535);
@@ -144,10 +145,11 @@ namespace Lulu
             Pump(1150);
             Check(app.Opacity==77,"native custom opacity after delay");
             app.ShowPanel(face);Pump(90);
-            ClickPanel(280,396);
+            ClickPanel(256,218);
+            ClickPanel(280,440);
             Check(app.Opacity==255,"disabling fade restores a dimmed native layer");
-            ClickPanel(280,396);
-            ClickPanel(100,459);ClickPanel(168,426);
+            ClickPanel(280,440);
+            ClickPanel(100,503);ClickPanel(168,470);
             Pump(580);
             Check(app.Opacity==128,"slider changes apply without restart");
             ClickPanel(41,155);

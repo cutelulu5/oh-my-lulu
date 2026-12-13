@@ -5,7 +5,7 @@ namespace Lulu
     internal enum Act
     {
         Watch, Hello, Pat, Laugh, Hop, Heart, Dance, Spin, Toss, Magic, Stretch,
-        Nap, Wake, Peek, Carry, Change, Cry
+        Nap, Wake, Peek, Carry, Change, Cry, Walk, Cheer
     }
 
     internal static class Motion
@@ -17,7 +17,8 @@ namespace Lulu
         {
             switch(a)
             {
-                case Act.Watch: case Act.Carry: case Act.Nap: return float.PositiveInfinity;
+                case Act.Watch: case Act.Walk: case Act.Carry: case Act.Nap: return float.PositiveInfinity;
+                case Act.Cheer: return 4.05f;
                 case Act.Hello: return 2.35f;
                 case Act.Pat: return 2.52f;
                 case Act.Laugh: return 2.55f;
@@ -62,7 +63,7 @@ namespace Lulu
             float eyesX,float eyesY,float blink,float swing)
         {
             float duration=Duration(action);
-            float k=action==Act.Watch?0:Pulse(t,0,.31f,duration-.43f,duration);
+            float k=action==Act.Watch||action==Act.Walk?0:Pulse(t,0,.31f,duration-.43f,duration);
             if(action==Act.Nap) k=Ease(t,0,1.7f);
             if(action==Act.Carry) k=Ease(t,0,.16f);
             float watch=1-k*(action==Act.Hello?.74f:action==Act.Carry?.42f:1);
@@ -79,10 +80,20 @@ namespace Lulu
             switch(action)
             {
                 case Act.Watch:
+                case Act.Walk:
                     // A small delayed lift as the gaze settles on the pointer.
                     float interest=Mathx.Sat(Math.Abs(gazeX)*.85f+Math.Abs(gazeY)*.4f);
                     p.Smile+=.077f*interest;
                     p.Nod-=.42f*blink;
+                    break;
+                case Act.Cheer:
+                    // A gentle two-beat wave, then a wink. Keep the face
+                    // visible and leave the text still while it is being read.
+                    float wave=Pulse(t,.04f,.47f,1.73f,2.19f);
+                    p.ArmR+=wave*(101+17*S(10*t));p.ReachR=15*wave;
+                    p.Tilt+=k*5.4f;p.Smile+=k*(.78f+.07f*S(5*t));
+                    p.Blush=k*.77f;p.Wink=Pulse(t,1.53f,1.64f,1.94f,2.09f);
+                    p.Nod+=k*(1+1.2f*S(4.6f*t));p.Flop+=wave*7*S(10*t);
                     break;
                 case Act.Hello:
                     p.Smile=k*.76f; p.ArmL+=(95+17*S(t*12))*k;

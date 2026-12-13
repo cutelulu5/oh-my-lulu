@@ -22,8 +22,8 @@ namespace Lulu
             File.WriteAllText(path,"fade=0\ntransparency=100\nfadeDelay=-1\n");
             restored=Options.Read(path);
             Check(!restored.AutoFade&&restored.Transparency==50&&restored.FadeDelay==0,"invalid fade values");
-            Check(PanelArt.Pick(280,398)==Choice.AutoFade&&PanelArt.Pick(125,425)==Choice.Transparency
-                  &&PanelArt.Pick(287,460)==Choice.FadeDelay,"opacity controls");
+            Check(PanelArt.Pick(280,442,Choice.Settings)==Choice.AutoFade&&PanelArt.Pick(125,469,Choice.Settings)==Choice.Transparency
+                  &&PanelArt.Pick(287,504,Choice.Settings)==Choice.FadeDelay,"opacity controls");
             foreach(Choice c in new[]{Choice.Transparency,Choice.FadeDelay})
             {
                 int lo=c==Choice.Transparency?10:0,hi=c==Choice.Transparency?90:300;
@@ -115,15 +115,16 @@ namespace Lulu
             Check(ListeningForClicks(handle),"temporary mouse subscription active");
             panel.CheckOutside(panel.PointToScreen(PanelPoint(panel,130,430)),false);
             Check(app.PanelVisible,"inside press stays open");
-            ClickPanel(277,231);
+            ClickPanel(256,218);
+            ClickPanel(277,275);
             Check(options.SizeIndex==3&&!panel.Bounds.IntersectsWith(app.PetBounds),"resizing makes room "+options.SizeIndex+" "+panel.Bounds+" pet "+app.PetBounds);
-            ClickPanel(277,398);
+            ClickPanel(277,442);
             Check(!options.AutoFade&&app.Opacity==255&&app.PanelVisible,"disable automatic transparency");
-            ClickPanel(236,426);
+            ClickPanel(236,470);
             Check(options.Transparency==50,"no changes to disabled slider");
-            ClickPanel(277,398);
+            ClickPanel(277,442);
             Check(options.AutoFade,"enable again");
-            Point left=PanelPoint(panel,100,425),right=PanelPoint(panel,236,425);
+            Point left=PanelPoint(panel,100,469),right=PanelPoint(panel,236,469);
             PanelMouse(panel,0x201,left,true);
             Check(panel.Capture&&options.Transparency==10,"minimum transparency");
             panel.CheckOutside(new Point(panel.Right+20,panel.Bottom+20),false);
@@ -131,13 +132,13 @@ namespace Lulu
             Check(options.Transparency==90&&app.PanelVisible,"dragging outside does not dismiss");
             PanelMouse(panel,0x202,right,false);
             Check(!panel.Capture&&app.PanelVisible,"release slider");
-            ClickPanel(236,459);
+            ClickPanel(236,503);
             Check(options.FadeDelay==300,"maximum fade delay");
-            ClickPanel(270,459);
+            ClickPanel(270,503);
             var edit=panel.Controls["FadeDelay"] as TextBox;
             Check(edit!=null&&edit.Text=="300","edit exact seconds");
             edit.Text="12";
-            ClickPanel(270,426);
+            ClickPanel(270,470);
             Check(options.FadeDelay==12,"commit exact delay on next click");
             edit=panel.Controls["Transparency"] as TextBox;
             Check(edit!=null,"edit exact transparency");
@@ -146,7 +147,8 @@ namespace Lulu
             Check(!app.PanelVisible&&options.Transparency==65,"outside press commits then closes");
             Check(!ListeningForClicks(handle),"mouse subscription removed");
             app.ShowPanel(face);Pump(80);
-            ClickPanel(168,426);ClickPanel(100,459);
+            ClickPanel(256,218);
+            ClickPanel(168,470);ClickPanel(100,503);
             Check(options.Transparency==50&&options.FadeDelay==0,"reset sliders");
             Point onPet=new Point(app.Position.X,app.Position.Y-(int)(130*app.Image.Scale));
             app.HandleMouse(0x201,onPet);

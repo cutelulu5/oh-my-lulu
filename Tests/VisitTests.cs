@@ -20,15 +20,16 @@ namespace Lulu
             File.WriteAllText(path,"idle=2\ngirl=1\n");
             o=Options.Read(path);
             Check(o.Perch&&o.Snack&&o.Girl&&o.Threshold==180,"older preferences keep their idle interval");
-            Check(PanelArt.Pick(134,493)==Choice.Perch&&PanelArt.Pick(83,523)==Choice.TryPerch&&
-                PanelArt.Pick(268,493)==Choice.Snack&&PanelArt.Pick(224,524)==Choice.TrySnack,"separate preview buttons");
+            Check(PanelArt.Pick(268,270)==Choice.Perch&&PanelArt.Pick(223,343)==Choice.TryPerch&&
+                PanelArt.Pick(268,398)==Choice.Snack&&PanelArt.Pick(224,470)==Choice.TrySnack,"separate preview buttons");
 
+            o.Walk=false;
             var timing=new VisitSchedule();
             IntPtr a=new IntPtr(43),b=new IntPtr(73);
             for(int i=0;i<20;i++)
                 Check(timing.Poll(o,i,1,true,i<6?a:i<10?b:a)==Visit.None,"unstable foreground earns no visit");
             Check(timing.Poll(o,20,0,true,a)==Visit.Window,"work 10 s in the same window");
-            timing.UsedWindow(20);timing.Pause(31);
+            timing.UsedMotion(Visit.Window,20);timing.Pause(31);
             for(int i=32;i<110;i++)Check(timing.Poll(o,i,2,true,b)==Visit.None,"respect work cooldown");
             Check(timing.Poll(o,110,1,true,b)==Visit.Window,"work visit eventually rearms");
             o.Perch=false;
@@ -229,17 +230,17 @@ namespace Lulu
         {
             Point anchor=app.Position;
             app.ShowPanel(face);Pump(110);
-            ClickPanel(127,498);
+            ClickPanel(277,270);
             Check(app.PanelVisible&&!o.Perch&&o.Snack,"perch toggle keeps panel open");
-            ClickPanel(283,498);
+            ClickPanel(283,396);
             Check(app.PanelVisible&&!o.Perch&&!o.Snack,"snack toggle independent");
-            ClickPanel(75,526);Pump(660);
+            ClickPanel(230,343);Pump(660);
             Check(!app.PanelVisible&&app.ActiveVisit==Visit.Window&&Win.IsWindowVisible(app.VisitHandle)&&
                 !Win.IsWindowVisible(app.Handle)&&!Win.IsWindowVisible(app.EffectsHandle),"single perch preview while disabled");
             app.ShowPanel(face);Pump(90);
             Check(app.ActiveVisit==Visit.None&&app.PanelVisible&&Win.IsWindowVisible(app.Handle)&&
                 app.Position==anchor,"menu interrupts visit without moving home");
-            ClickPanel(235,526);Pump(260);
+            ClickPanel(235,470);Pump(260);
             Check(!app.PanelVisible&&app.ActiveVisit==Visit.Icon&&Win.IsWindowVisible(app.VisitHandle)&&
                 !Win.IsWindowVisible(app.Handle),"snack preview works with idle and prank disabled");
             Check((Win.GetWindowLong(app.VisitHandle,-20)&0x08000020)==0x08000020,"prank is click through and cannot activate");

@@ -5,6 +5,26 @@ using System.Drawing.Text;
 
 namespace Lulu
 {
+    // Dimensions and anchors in physical pixels. The centre may move
+    // inboard near a screen edge; the tail still points towards the pet.
+    internal struct BubbleSpot
+    {
+        public float X,Y,Scale,Tail;
+        public bool Below;
+        public static BubbleSpot Place(Rectangle area,Point foot,float size,float dpi,Act action)
+        {
+            float height=Paint.BubbleHeight(action)*size;
+            float s=Math.Min(dpi,Math.Min(area.Width/222f,area.Height/296f));
+            float above=foot.Y-area.Top-height,below=area.Bottom-foot.Y;
+            bool flip=above<48*s&&below>above;
+            s=Math.Min(s,(flip?below:above)/48);
+            if(s<=0)return new BubbleSpot();
+            float margin=110*s;
+            float x=Math.Max(area.Left+margin,Math.Min(foot.X,area.Right-margin));
+            return new BubbleSpot{X=x,Y=flip?foot.Y:foot.Y-height,Scale=s,Tail=(foot.X-x)/s,Below=flip};
+        }
+    }
+
     internal static class Paint
     {
         public static Color C(int rgb,int a=255) {return Color.FromArgb(a,(rgb>>16)&255,(rgb>>8)&255,rgb&255);}
@@ -96,7 +116,7 @@ namespace Lulu
         }
         public static void Effects(Graphics g,float x,float y,float scale,Act action,float t,Pose pose)
         {
-            if(action==Act.Watch||action==Act.Carry||action==Act.Wake||action==Act.Cry) return;
+            if(action==Act.Watch||action==Act.Walk||action==Act.Carry||action==Act.Wake||action==Act.Cry) return;
             GraphicsState state=g.Save();
             g.TranslateTransform(x,y);g.ScaleTransform(scale,scale);
             if(action==Act.Nap)
@@ -120,7 +140,7 @@ namespace Lulu
                     float cx=(i%2==0?-1:1)*(70+(i%3)*12+6*Mathx.Sin(6*f+i));
                     float cy=-80-f*109-pose.Y*.36f;
                     int opacity=(int)(u*255);
-                    if(action==Act.Pat || action==Act.Heart || action==Act.Laugh)
+                    if(action==Act.Pat || action==Act.Heart || action==Act.Laugh || action==Act.Cheer)
                         Heart(g,cx,cy,(9+3*(i%2))*u,C(i%3==0?0xff6d82:0xff93a1,opacity));
                     else if(action==Act.Dance)
                         Note(g,cx,cy,12*u,C(i%3==0?0x9773ed:0xff9057,opacity));
@@ -130,11 +150,12 @@ namespace Lulu
             }
             g.Restore(state);
         }
-        public static void Bubble(Graphics g,string text,float alpha,float x,float bottom,float dpi,bool girl,float tail=0)
+        public static void Bubble(Graphics g,string text,float alpha,float x,float bottom,float dpi,bool girl,float tail=0,bool below=false)
         {
             if(alpha<=.015f||String.IsNullOrEmpty(text))return;
             GraphicsState state=g.Save();
-            g.TranslateTransform(x,bottom+(1-alpha)*4*dpi);g.ScaleTransform(dpi,dpi);
+            g.TranslateTransform(x,bottom+(below?-1:1)*(1-alpha)*4*dpi);
+            g.ScaleTransform(dpi,below?-dpi:dpi);
             using(var font=FontOf(13,true))
             using(var fmt=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center,FormatFlags=StringFormatFlags.NoWrap})
             {
@@ -149,8 +170,9 @@ namespace Lulu
                     tail=Math.Max(left+16,Math.Min(-left-16,tail));
                     g.FillPolygon(b,new[]{new PointF(tail-6,-11),new PointF(tail+5,-11),new PointF(tail-1,-3)});
                 }
+                if(below)g.ScaleTransform(1,-1);
                 using(var brush=new SolidBrush(C(0x633924,a)))
-                    g.DrawString(text,font,brush,new RectangleF(left,-43,width,34),fmt);
+                    g.DrawString(text,font,brush,new RectangleF(left,below?9:-43,width,34),fmt);
             }
             g.Restore(state);
         }
