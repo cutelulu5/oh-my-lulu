@@ -643,6 +643,26 @@ namespace Lulu
                     Color chest=r.Image.GetPixel(118,210);
                     Check(chest.R>=245 && chest.G>=182 && chest.B>=72,"warm chest "+chest);
                 }
+                else
+                {
+                    // Sample the actual output after both fabric colour and mesh tint.
+                    foreach(Point sample in new[]{new Point(134,219),new Point(163,207),new Point(165,220),
+                        new Point(118,264),new Point(130,255),new Point(154,247)})
+                    {
+                        Color fabric=r.Image.GetPixel(sample.X,sample.Y);
+                        Check(fabric.A==255&&fabric.R>=240&&fabric.G>=181&&fabric.B>=180&&fabric.R>fabric.G+20,
+                            "light pink bodice, sleeves and bloomers "+sample+" "+fabric);
+                    }
+                    Color collar=r.Image.GetPixel(140,205);
+                    Check(collar.G>=225&&collar.B>=212,"ivory collar");
+                    int low=255,high=0;
+                    for(int x=106;x<=130;x++)
+                    {
+                        int value=r.Image.GetPixel(x,240).G;
+                        low=Math.Min(low,value);high=Math.Max(high,value);
+                    }
+                    Check(high-low>=10&&high-low<30,"soft pleats survive the brighter fabric");
+                }
                 Check(r.At(118,girl?106:99)==Hit.Orange,"fruit centre on the seated head");
                 Check(Math.Abs((r.Floor-model.Fruit.Y)-(girl?167:174))<1.5,"hat height: "+(r.Floor-model.Fruit.Y));
                 Check(r.At(118,89)==(girl?Hit.None:Hit.Orange),"clear gap between small leaves");

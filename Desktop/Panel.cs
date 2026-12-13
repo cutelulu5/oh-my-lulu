@@ -294,7 +294,7 @@ namespace Lulu
             if(hover==Choice.Perch)tip="在同一扇窗口工作 10 秒，探头陪你";
             if(hover==Choice.Snack)tip=prefs.Threshold==0?"先开启「空闲互动」，才能自动偷吃":
                 "空闲后只对可见图标做动画，不改动文件";
-            if(hover==Choice.TryPerch)tip="试着移动鼠标，看它跟着你的光标";
+            if(hover==Choice.TryPerch)tip="先看它爬窗，再动动鼠标逗它";
             if(hover==Choice.TrySnack)tip="用小爱心文件夹演示，稍等就会还回来";
             Paint.Text(g,tip,12,544,W-24,25,11,prefs.Pass?Accent:0x8a796d,false,true);
             Footer(g,Choice.Home,"回到右下角",hover);

@@ -11,7 +11,8 @@ namespace Lulu
     {
         public readonly Mesh Pants,Waist,Leg,Hem,Seam;
         public readonly Mesh Shirt,Sleeve,Cuff,Collar,Bow,Tie,Cap,Lining,Frill,Piping,Brim;
-        public const int Pink=0xe8b09b, Rose=0xe6a28e, Cream=0xfbe6cf, Cotton=0xf4e4ce;
+        public const int Pink=0xe8b09b, Cotton=0xf4e4ce;
+        public const int PipingCream=0xffeadf, Knot=0xf38690;
         private readonly bool girl;
         private readonly float[,] hips;
 
@@ -31,8 +32,8 @@ namespace Lulu
                 float legSeam=Mathx.Bell((Math.Abs(p.X)-(girl?26:32))/15,(p.Y-17)/15)*Mathx.Smooth(14,34,p.Z);
                 return Sculpt.Thread(.55f*f+.58f*inner+.63f*legSeam);
             });
-            float y=girl?44:55;
-            float w=girl?39.5f:49.6f,d=girl?35:41.8f;
+            float y=girl?46.4f:55;
+            float w=girl?40.6f:49.6f,d=girl?36.9f:41.8f;
             Waist=Mesh.Lathe(new float[,] {
                 {y-2,w-2,d-2},{y-1.6f,w+.52f,d+.55f},{y,w+.62f,d+.48f},
                 {y+1.1f,w+.27f,d+.28f},{y+1.65f,w-.8f,d-.35f},{y+1.9f,w-3,d-3}
@@ -50,12 +51,11 @@ namespace Lulu
             Hem=new Mesh(72,12,delegate(float u,float v){return Ruffle(u,v,0);},null);
             Seam=new Mesh(72,6,delegate(float u,float v){return Ruffle(u,v,1);},null);
 
-            Hem.Pattern(delegate(float u,float v){
-                float fold=girl?.36f*(.5f+.5f*Mathx.Sin(11*u*Mathx.Tau)):.18f;
-                return Cloth(0xe4a38c,0xffffff,.29f+fold+.33f*Mathx.Sin(v*Mathx.Pi));
-            });
             if(!girl)
             {
+                Hem.Pattern(delegate(float u,float v){
+                    return Cloth(0xe4a38c,0xffffff,.29f+.18f+.33f*Mathx.Sin(v*Mathx.Pi));
+                });
                 Pants.Print=CherryPrint(false);
                 Leg.Print=CherryPrint(true);
                 return;
@@ -70,50 +70,67 @@ namespace Lulu
             Sleeve=new Mesh(44,22,delegate(float u,float v){
                 float a=u*Mathx.Tau;
                 float r=Mesh.Curve(Puff,1,v)+1.05f*Mathx.Cos(9*a+.87f*v)*(.44f+.56f*Mathx.Cos(2.6f*v));
-                return new V(r*Mathx.Sin(a),Mesh.Curve(Puff,0,v),r*Mathx.Cos(a)+4*(1-v));
+                return new V(r*Mathx.Sin(a),Mesh.Curve(Puff,0,v),r*Mathx.Cos(a)+5.5f*(1-v));
             },null);
-            Cuff=new Mesh(64,10,delegate(float u,float v){
-                float a=u*Mathx.Tau;
-                float wave=Mathx.Sin(11*a);
-                float r=12.2f+1.74f*Mathx.Cos(v*Mathx.Pi-.81f)+1.03f*wave;
-                return new V(r*Mathx.Sin(a),-26.5f+5*v+1.12f*wave,r*Mathx.Cos(a)+5.45f);
+            Cuff=new Mesh(88,14,delegate(float u,float v){
+                // Turn both edges under the sleeve so the gathers stay
+                // connected even when the raised arm exposes the inside.
+                float a=u*Mathx.Tau,wave=Mathx.Sin(11*a),b=v*Mathx.Pi;
+                float r=8.1f+(5.56f+1.1f*wave)*Mathx.Sin(b);
+                return new V(r*Mathx.Sin(a),-24-2.68f*Mathx.Cos(b)+.94f*wave,r*Mathx.Cos(a)+5.45f);
             },null);
             Collar=Mesh.Globe(38,18,delegate(V p){
                 return new V(p.X*15,p.Y*7.35f+1.1f*p.X*p.X,3.55f*p.Z-3.15f*p.X*p.X);
-            },delegate(V p){return Sculpt.Thread(.56f*Mathx.Smooth(-1,5,p.Y));});
+            },null);
             Bow=Mesh.Globe(26,16,delegate(V p){
                 float f=.94f+.41f*p.X;
                 return new V(p.X,p.Y*f,p.Z*f-.34f*Mathx.Bell((p.X+.31f)/.46f,p.Y/.22f));
-            },delegate(V p){return Sculpt.Thread(.73f*Mathx.Bell((p.X+.63f)/.46f,p.Y/.28f));});
+            },delegate(V p){
+                float pinch=Mathx.Bell((p.X+.55f)/.45f,p.Y/.17f);
+                float fold=Mathx.Bell((p.X-.12f)/.81f,(Math.Abs(p.Y)-.33f)/.27f);
+                return Cloth(0xe97683,0xffbab4,.53f+.24f*fold-.42f*pinch+.18f*p.Y);
+            });
             Tie=new Mesh(8,14,delegate(float u,float v){
                 float x=(u-.5f)*4.8f;
                 return new V(x*(1.05f-.25f*v),v*14.5f+.21f*x,1.16f*Mathx.Cos(v*5.8f)-x*x*.121f);
             },null);
 
-            // Two tones of peach thread repeat with the gathered seams.
+            // All girl garment patterns are final fabric colours, including
+            // the trim. Tinting them again at draw time darkens the edges.
+            const int petal=0xeea0a6,blush=0xffe0da,lace=0xfff1e5;
             Sleeve.Pattern(delegate(float u,float v) {
                 float fold=.5f+.5f*Mathx.Cos(9*u*Mathx.Tau+.87f*v);
-                return Cloth(0xcc8373,0xf8cbba,.48f+.40f*fold-.21f*Mathx.Smooth(.7f,1,v));
+                return Cloth(petal,blush,.49f+.48f*fold-.095f*Mathx.Smooth(.7f,1,v));
             });
             Cuff.Pattern(delegate(float u,float v) {
-                return Cloth(0xe49b82,0xfbd6c3,.56f+.39f*Mathx.Sin(11*u*Mathx.Tau));
+                return Cloth(0xf4a8ab,lace,.62f+.34f*Mathx.Sin(11*u*Mathx.Tau));
             });
             Shirt.Pattern(delegate(float u,float v) {
                 float a=u*Mathx.Tau;
                 float fold=.5f+.5f*Mathx.Sin(24*a+.43f*Mathx.Cos(6*a)+v*1.25f);
-                return Cloth(0xd38c79,0xf5c8b9,.69f+.22f*fold-.43f*Mathx.Smooth(.46f,1,v));
+                return Cloth(petal,blush,.69f+.28f*fold-.17f*Mathx.Smooth(.46f,1,v));
             });
             Pants.Pattern(delegate(float u,float v) {
                 float a=u*Mathx.Tau;
                 float seam=.5f+.5f*Mathx.Sin(24*a+v*1.4f+.43f*Mathx.Cos(6*a));
-                return Cloth(0xca8071,0xf8ccbd,.28f+(.38f+.28f*seam)*Mathx.Smooth(.21f,.63f,v));
+                return Cloth(petal,blush,.38f+(.31f+.27f*seam)*Mathx.Smooth(.17f,.64f,v));
             });
-
+            Leg.Pattern(delegate(float u,float v) {
+                float fold=.5f+.5f*Mathx.Cos(11*u*Mathx.Tau+v);
+                return Cloth(petal,blush,.33f+.23f*fold+.23f*Mathx.Sin(v*Mathx.Pi));
+            });
+            Hem.Pattern(delegate(float u,float v){
+                float fold=.5f+.5f*Mathx.Sin(11*u*Mathx.Tau);
+                return Cloth(0xf2a1a5,lace,.22f+.34f*fold+.38f*Mathx.Sin(v*Mathx.Pi));
+            });
             Collar.Pattern(delegate(float u,float v){
-                return Cloth(0xffcfb9,0xfff9ec,.30f+.68f*Mathx.Sin(v*Mathx.Pi));
+                return Cloth(0xf9c9bc,0xfffdf1,.28f+.71f*Mathx.Sin(v*Mathx.Pi));
             });
-            Bow.Pattern(delegate(float u,float v) {
-                return Cloth(0xffb897,0xfff8ef,.29f+.63f*Mathx.Sin(v*Mathx.Pi));
+            Tie.Pattern(delegate(float u,float v){
+                return Cloth(0xf2818b,0xffaca7,.12f+.49f*Mathx.Sin(Mathx.Pi*u)+.13f*(1-v));
+            });
+            Waist.Pattern(delegate(float u,float v){
+                return Cloth(0xf5a7a9,0xffd3cd,.15f+.74f*Mathx.Sin(v*Mathx.Pi));
             });
 
             // A fitted cap behind the ears carries a gathered fabric border.
@@ -159,7 +176,7 @@ namespace Lulu
             {42,35,30},{44,39.6f,34.7f},{47,39.3f,34.5f},{56,37.8f,34.6f},
             {66,36.2f,33.5f},{73,35.7f,30},{80,31,25},{83,20,21},{84,0,0}
         };
-        private static readonly float[,] Puff={{-26,8},{-23,11.7f},{-18,14.4f},{-9,14.5f},
+        private static readonly float[,] Puff={{-26,10.4f},{-23,13.45f},{-18,14.4f},{-9,14.5f},
             {-1,13.4f},{5,9},{8,0}};
         private static readonly float[,] LegVolume={
             {-.58f,0},{-.48f,.53f},{-.16f,.90f},{.18f,1},{.54f,.99f},

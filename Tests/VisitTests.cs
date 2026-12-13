@@ -54,10 +54,10 @@ namespace Lulu
             var area=new Rectangle(-1920,-120,1920,1010);
             var normal=new Rectangle(-1590,151,1132,689);
             var edge=WorkEdge.Place(a,normal,area,screen,1.5f,180,false);
-            Check(edge.Ready&&!edge.Inverted&&edge.Center.Y==normal.Top&&edge.Center.X<normal.Left+normal.Width/2,
+            Check(edge.Ready&&!edge.Climbing&&edge.Center.Y==normal.Top&&edge.Center.X<normal.Left+normal.Width/2,
                 "perch on window frame, negative display origin");
-            var reverse=WorkEdge.Place(a,area,area,screen,1.5f,180,true);
-            Check(reverse.Ready&&reverse.Inverted&&reverse.Center.Y==area.Top&&reverse.Center.X<area.Right-180,
+            var maximized=WorkEdge.Place(a,area,area,screen,1.5f,180,true);
+            Check(maximized.Ready&&maximized.Climbing&&maximized.Center.Y==area.Top&&maximized.Center.X<area.Right-180,
                 "maximized app avoids caption buttons");
             Check(!WorkEdge.Place(a,screen,area,screen,1.5f,180,true).Ready,"borderless full screen ignored");
             Check(!WorkEdge.Place(a,new Rectangle(-200,85,200,75),area,screen,1,180,true).Ready,"small dialog ignored");
@@ -65,25 +65,36 @@ namespace Lulu
             {
                 var model=new Model(girl);
                 o=new Options{Girl=girl};
-                foreach(WorkEdge place in new[]{edge,reverse})
+                foreach(WorkEdge place in new[]{edge,maximized})
                 using(var scene=new PerchScene(model,place,o,false))
                 using(var img=new Bitmap(scene.Size.Width,scene.Size.Height,PixelFormat.Format32bppPArgb))
                 {
-                    var right=place.Center+new Size(450,250);
+                    var right=place.Center+new Size(450,510);
                     for(int i=0;i<20;i++)scene.Look(i*.08f,right);
                     Pose p=scene.Look(1.65f,right);
-                    float sign=place.Inverted?-1:1;
-                    Check(p.Perch==1&&p.Cup==1&&p.LookX*sign>.5f&&p.LookY*sign<0,"follow right and down, both orientations");
+                    Check(p.Cup==1&&p.LookX>.5f&&p.LookY<0,"follow right and down without mirroring");
+                    Check(p.Climb.Active==place.Climbing&&(p.Perch==1)!=place.Climbing,"only the ledge pose clips its body");
                     for(int i=0;i<17;i++)p=scene.Look(1.71f+i*.08f,place.Center-new Size(440,0));
-                    Check(p.LookX*sign<-.6f,"follow the pointer back");
+                    Check(p.LookX<-.6f,"follow the pointer back");
                     Check(scene.Draw(img,3.2f,right)&&scene.Alpha==128,"quiet visitor uses normal opacity");
                     int y=place.Center.Y-scene.Location.Y;
                     int x=place.Center.X-scene.Location.X;
-                    Check(img.GetPixel(x,y-(int)(36*sign*place.Scale)).A>220,"head above the sill");
-                    Check(img.GetPixel(x,y+(int)(23*sign*place.Scale)).A==0,"torso stays hidden behind the frame");
-                    for(int side=-1;side<=1;side+=2)
-                        Check(img.GetPixel(x+(int)(side*32*place.Scale),y+(int)(2*sign*place.Scale)).A>200,
-                            "both paws visible over the lip");
+                    if(place.Climbing)
+                    {
+                        Check(p.Nod>2&&p.Climb.RightPaw.Y>p.Climb.LeftPaw.Y&&p.Climb.LeftFoot.Y>p.Climb.RightFoot.Y,
+                            "lift chin and brace diagonally");
+                        Check(img.GetPixel(x,y+(int)(76*place.Scale)).A>220&&img.GetPixel(x,y+(int)(165*place.Scale)).A>220,
+                            "upright head and body below the title bar");
+                        Check(img.GetPixel(x,y-(int)(4*place.Scale)).A==0,"no part hangs above the window");
+                    }
+                    else
+                    {
+                        Check(img.GetPixel(x,y-(int)(36*place.Scale)).A>220,"head above the sill");
+                        Check(img.GetPixel(x,y+(int)(23*place.Scale)).A==0,"torso stays hidden behind the frame");
+                        for(int side=-1;side<=1;side+=2)
+                            Check(img.GetPixel(x+(int)(side*32*place.Scale),y+(int)(2*place.Scale)).A>200,
+                                "both paws visible over the lip");
+                    }
                     var moved=place;moved.Center.Offset(80,0);
                     Point old=scene.Location;
                     Check(scene.Track(moved,3.3f)&&scene.Location.X==old.X+80,"track window moves without changing the pet anchor");
@@ -96,7 +107,7 @@ namespace Lulu
                 {
                     var close=WorkEdge.Place(a,new Rectangle(-1650,21,974,601),area,screen,1.5f,180,true);
                     Check(close.Scale<edge.Scale&&visitor.Track(close,2)&&visitor.Track(edge,2.1f),"resize with changing space");
-                    Check(visitor.Track(reverse,3)&&visitor.Edge.Inverted&&visitor.Track(edge,5)&&!visitor.Edge.Inverted,
+                    Check(visitor.Track(maximized,3)&&visitor.Edge.Climbing&&visitor.Track(edge,5)&&!visitor.Edge.Climbing,
                         "stay with the same window through maximize and restore");
                     var smaller=WorkEdge.Place(a,normal,area,screen,1,180,true);
                     int width=visitor.Size.Width;
@@ -104,9 +115,58 @@ namespace Lulu
                     using(var img=new Bitmap(visitor.Size.Width,visitor.Size.Height))
                         Check(visitor.Draw(img,7,smaller.Center)&&visitor.Alpha>0,"render after changing displays");
                 }
+                CheckClimb(model,o,area,maximized);
                 CheckSnack(model,o,area);
             }
         }
+        private static void CheckClimb(Model actor,Options options,Rectangle area,WorkEdge window)
+        {
+            var start=Climb.At(.45f);
+            var lift=Climb.At(.77f);
+            Check(lift.Drop<start.Drop-10&&Math.Abs((start.LeftPaw.Y-start.Drop)-(lift.LeftPaw.Y-lift.Drop))<.01f,
+                "the planted paw stays on the same pixel while the body rises");
+            var switched=Climb.At(Climb.Period+2);
+            Check(switched.LeftPaw.Y>switched.RightPaw.Y&&switched.RightFoot.Y>switched.LeftFoot.Y,
+                "next stroke changes leading paw");
+            var last=Climb.At(Climb.Period-.001f);
+            var next=Climb.At(Climb.Period+.001f);
+            Check(Math.Abs(last.Drop-next.Drop)<.05f&&Math.Abs(last.RightPaw.Y-next.RightPaw.Y)<.05f&&
+                Math.Abs(last.LeftFoot.Y-next.LeftFoot.Y)<.05f,"no jump when changing sides");
+
+            foreach(float dpi in new[]{1f,1.5f,2f})
+            {
+                window.Dpi=dpi;window.Scale=.58f*dpi;
+                using(var visitor=new PerchScene(actor,window,options,false))
+                using(var canvas=new Bitmap(visitor.Size.Width,visitor.Size.Height,PixelFormat.Format32bppPArgb))
+                {
+                    foreach(float t in new[]{.25f,.44f,.78f,1.1f,1.42f,2,6.8f,7.55f,7.84f,8.3f,8.61f,9.6f})
+                    {
+                        var point=window.Center+new Size(t<7?580:-580,480);
+                        Check(visitor.Draw(canvas,t,point),"draw climbing pose");
+                        Climb c=Climb.At(t);
+                        float s=window.Scale;
+                        int x=window.Center.X-visitor.Location.X;
+                        float y=window.Center.Y-visitor.Location.Y+(Climb.Height+c.Drop)*s;
+                        Check(actor.Fruit.Y<actor.FaceCenter.Y&&actor.FaceCenter.Y<actor.MouthCenter.Y,
+                            "hat, eyes and smile remain upright");
+                        foreach(var grip in new[]{c.LeftPaw,c.RightPaw,c.LeftFoot,c.RightFoot})
+                        {
+                            int px=(int)Math.Round(x+grip.X*s),py=(int)Math.Round(y-grip.Y*s);
+                            Check(canvas.GetPixel(px,py).A>210,"all four points touch the window");
+                        }
+                    }
+                }
+            }
+            var example=WorkEdge.Demo(area,1.5f,options.Height,new Point(area.Right-80,area.Bottom-30));
+            using(var visitor=new PerchScene(actor,example,options,true))
+            using(var canvas=new Bitmap(visitor.Size.Width,visitor.Size.Height))
+            {
+                Check(visitor.Draw(canvas,.6f,example.Center)&&visitor.Edge.Climbing,"first preview the climb");
+                Check(visitor.Draw(canvas,4.7f,example.Center)&&!visitor.Edge.Climbing,"then preview the original sill");
+                Check(visitor.Draw(canvas,7.45f,example.Center)&&!visitor.Draw(canvas,7.9f,example.Center),"two-pose preview ends");
+            }
+        }
+
         private static void CheckSnack(Model model,Options prefs,Rectangle area)
         {
             foreach(float dpi in new[]{1f,1.5f,2f})

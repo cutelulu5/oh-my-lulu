@@ -15,7 +15,7 @@ namespace Lulu
         public Rectangle Bounds,Area;
         public Point Center;
         public float Dpi,Scale;
-        public bool Inverted,Right;
+        public bool Climbing,Right;
         public bool Ready {get{return Scale>0;}}
         public bool Example {get{return Window==IntPtr.Zero;}}
 
@@ -40,16 +40,16 @@ namespace Lulu
             if(bounds.Left<=screen.Left&&bounds.Top<=screen.Top&&bounds.Right>=screen.Right&&bounds.Bottom>=screen.Bottom)return empty;
             int top=Math.Max(bounds.Top,area.Top);
             float space=top-area.Top-5*dpi;
-            bool inverted=space<80*dpi;
-            float cap=inverted?.61f*dpi:Math.Min(.91f*dpi,space/139f);
+            bool climbing=space<80*dpi;
+            float cap=climbing?Math.Min(.58f*dpi,visible.Height/249f):Math.Min(.91f*dpi,space/139f);
             float scale=Math.Min(height*dpi/200,cap);
             int x=visible.Left+(int)(visible.Width*(right?.68f:.32f));
-            int margin=(int)Math.Ceiling(75*scale);
-            int maxX=visible.Right-margin-(int)(inverted?Math.Min(120*dpi,visible.Width*.32f):16*dpi);
+            int margin=(int)Math.Ceiling((climbing?81:75)*scale);
+            int maxX=visible.Right-margin-(int)(climbing?Math.Min(120*dpi,visible.Width*.32f):16*dpi);
             x=Math.Max(visible.Left+margin,Math.Min(x,maxX));
             if(x+margin>visible.Right||scale<.48f)return empty;
             return new WorkEdge{Window=window,Bounds=bounds,Area=area,Center=new Point(x,top),
-                Dpi=dpi,Scale=scale,Right=right,Inverted=inverted};
+                Dpi=dpi,Scale=scale,Right=right,Climbing=climbing};
         }
 
         public static WorkEdge Foreground(Point pointer,int height,bool? right)

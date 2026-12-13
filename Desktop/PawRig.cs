@@ -53,7 +53,12 @@ namespace Lulu
             V hand=V.Mix(arm.Point(new V(.49f*side,-38,11.3f)),head.Point(palm),cup)
                 +body.Direction(new V(4*side,-12,16))*arc;
 
-            if(p.Perch>0)
+            if(p.Climb.Active)
+            {
+                hand=side<0?p.Climb.LeftPaw:p.Climb.RightPaw;
+                elbow=V.Mix(arm.O,hand,.46f)+new V(side*10,-4,1);
+            }
+            else if(p.Perch>0)
             {
                 // The forearms reach forward and the fingers wrap over a
                 // fixed ledge. Neither paw is dragged around by the turning head.
@@ -64,8 +69,20 @@ namespace Lulu
             V upper=elbow-arm.O,lower=hand-elbow;
             // Sleeve centrelines have a baked-in 5-unit forward curve.
             float joint=Mathx.Smooth(0,.48f,cup);
-            Sleeve=Along(arm.O,V.Mix(arm.Y,(arm.O-elbow).Unit(),joint),arm.X).RX(11*joint);
-            Sleeve=Sleeve.Size(1,Mathx.Lerp(1,1.18f,cup),1);
+            if(p.Climb.Active)
+            {
+                // Centre the cuff on the curved arm at its 22-unit ring.
+                // Undo the sleeve's forward offset before aligning its axis.
+                V span=upper*(19.5f/22)+lower*(2.5f/16);
+                float length=(float)Math.Sqrt(Math.Max(1,V.Dot(span,span)-5.45f*5.45f));
+                Sleeve=Along(arm.O,span*-1,arm.X).RX((float)Math.Atan2(5.45f,length)/Mathx.Rad)
+                    .Size(1,length/24,1);
+            }
+            else
+            {
+                Sleeve=Along(arm.O,V.Mix(arm.Y,(arm.O-elbow).Unit(),joint),arm.X).RX(11*joint);
+                Sleeve=Sleeve.Size(1,Mathx.Lerp(1,1.18f,cup),1);
+            }
             V right=arm.X;
             int stride=rest.Across+1;
             for(int j=rest.Rows;j>=0;j--)

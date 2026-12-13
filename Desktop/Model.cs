@@ -12,6 +12,7 @@ namespace Lulu
         public float Heart,ExtraFruit,Orbit,Cup,Nest;
         public float Sad,CryTime,CryClock;
         public float Perch,Smirk,Chew;
+        public Climb Climb;
         public bool Dizzy;
     }
 
@@ -65,12 +66,12 @@ namespace Lulu
             Part(clothes.Pants,body,s.Girl?0xffffff:Wardrobe.Cotton);
             if(s.Girl) Blouse(body);
             else Part(s.Torso,body,s.Skin);
-            Part(clothes.Waist,body,s.Girl?0xeab19d:0xfff0db);
+            Part(clothes.Waist,body,s.Girl?0xffffff:0xfff0db);
             Ball(body.Move(0,19,s.Girl?-41:-46),8,7.7f,8,s.Skin);
             for(int i=-1;i<=1;i+=2)
             {
                 r.Target=Hit.Foot;
-                Leg(root,i,i<0?p.StepL:p.StepR,i<0?p.LegL:p.LegR);
+                Leg(root,i,i<0?p.StepL:p.StepR,i<0?p.LegL:p.LegR,p.Climb);
             }
 
             Frame head=HeadFrame(root,s.Girl,p);
@@ -134,18 +135,37 @@ namespace Lulu
             r.Resolve();
         }
 
-        private void Leg(Frame root,int side,float step,float kick)
+        private void Leg(Frame root,int side,float step,float kick,Climb climb)
         {
             bool girl=s.Girl;
             Frame joint=root.Move(side*(girl?24:30),(girl?18.8f:20.1f)+step*.72f,girl?21:23)
                 .RY(5.4f*side).RX(3f-.69f*kick);
-            int fabric=girl?Wardrobe.Rose:Wardrobe.Cotton;
+            V contact=side<0?climb.LeftFoot:climb.RightFoot;
+            if(climb.Active)
+            {
+                V leg=contact-joint.O;
+                V right=V.Cross(Frame.I.Y,leg).Unit();
+                joint=new Frame{O=joint.O,X=right,Y=V.Cross(leg.Unit(),right),Z=leg*(1/34f)};
+            }
+            int fabric=girl?0xffffff:Wardrobe.Cotton;
             Part(clothes.Leg,joint.Size(girl?20.5f:24.3f,girl?16.5f:19.1f,28),fabric);
             Frame cuff=joint.Move(0,girl?-.15f:-.7f,27.3f).Size(girl?16.55f:19.8f,girl?14.24f:15.85f,1);
             Part(clothes.Hem,cuff,fabric);
-            Part(clothes.Seam,cuff,girl?0xffdac0:0xfff3d9);
+            Part(clothes.Seam,cuff,girl?Wardrobe.PipingCream:0xfff3d9);
             Frame foot=joint.Move(0,girl?-2.64f:-2.18f,33.8f).RX(-6).RZ(side*5);
+            if(climb.Active)foot=Frame.I.Move(contact.X,contact.Y,contact.Z).RZ(-side*23);
             Part(s.Foot,foot.Size(girl?15.04f:19.38f,girl?15.16f:17.25f,11.3f),0xffffff);
+        }
+        private void Grip(V grip,int side)
+        {
+            // Facing the glass, the fingers fan upwards with the thumb
+            // tucked towards the cheek. The palm stays level as the arm bends.
+            Frame pad=Frame.I.Move(grip.X,grip.Y,grip.Z+4).RZ(-side*12);
+            Dot(pad,12.5f,11.25f,7,s.Skin);
+            for(int j=-1;j<=1;j++)
+                Dot(pad.Move(j*6,8.8f-2*Math.Abs(j),.4f).RZ(-j*14),4.45f,6.7f,4.4f,s.Skin);
+            Dot(pad.Move(-10*side,1,1).RZ(36*side),4.6f,6.1f,4.6f,s.Skin);
+            Dot(pad.Move(0,.2f,5.45f),7.25f,6,1.92f,0xffad43);
         }
         private void Arm(Frame body,Frame head,int side,float raise,float reach,Pose p)
         {
@@ -160,16 +180,21 @@ namespace Lulu
                 Part(rig.Surface,Frame.I,s.Skin);
                 arm=rig.Sleeve;
                 paw=rig.Hand;
-                float curl=Mathx.Smooth(.18f,.76f,p.Cup);
-                for(int j=-1;j<=1;j++)
-                    Dot(paw.Move(4.42f*j,-2.45f-3.93f*curl+1.12f*Math.Abs(j),1.45f).Size(.1f+.9f*curl),
-                        3.18f,4.24f,4.16f,s.Skin);
+                if(p.Climb.Active)Grip(paw.O,side);
+                else
+                {
+                    float curl=Mathx.Smooth(.18f,.76f,p.Cup);
+                    for(int j=-1;j<=1;j++)
+                        Dot(paw.Move(4.42f*j,-2.45f-3.93f*curl+1.12f*Math.Abs(j),1.45f).Size(.1f+.9f*curl),
+                            3.18f,4.24f,4.16f,s.Skin);
+                }
             }
             else Part(s.Arms[index],arm,s.Skin);
-            Dot(paw.Move(-4.7f*side,-1.4f,5.2f).RZ(17*side),3.41f,4.75f,3.2f,s.Skin);
+            if(!p.Climb.Active)Dot(paw.Move(-4.7f*side,-1.4f,5.2f).RZ(17*side),3.41f,4.75f,3.2f,s.Skin);
             if(s.Girl)
             {
                 if(p.Perch>0)r.Target=Hit.Belly;
+                arm=arm.Move(side*.82f*(1-p.Cup),0,0);
                 Part(clothes.Sleeve,arm,0xffffff);
                 Part(clothes.Cuff,arm,0xffffff);
                 r.Target=Hit.Hand;
@@ -184,13 +209,14 @@ namespace Lulu
             for(int i=-1;i<=1;i+=2)
             {
                 Frame collar=body.Move(i*16.1f,72,29.4f).RY(i*19).RX(-12).RZ(17*i);
-                Part(clothes.Collar,collar,Wardrobe.Cream);
+                Part(clothes.Collar,collar,0xffffff);
                 Frame bow=body.Move(0,69,35.7f).RZ(10*i).Move(i*7,0,0).RY(i==1?0:180);
-                Part(clothes.Bow,bow.Size(6.6f,4.78f,3.2f),0xf1b299);
-                Part(clothes.Tie,body.Move(7.4f*i,54.2f,36.6f).RZ(20*i),0xe7a48f);
+                Part(clothes.Bow,bow.Size(6.6f,4.78f,3.2f),0xffffff);
+                Part(clothes.Tie,body.Move(7.4f*i,54.2f,36.6f).RZ(20*i),0xffffff);
             }
-            Ball(body.Move(0,69,38),3.8f,4,2.66f,0xe7a18a);
-            Dot(body.Move(0,55,34.8f),1.53f,1.53f,.81f,0xffead0);
+            Ball(body.Move(0,69,38),3.8f,4,2.66f,Wardrobe.Knot);
+            Dot(body.Move(0,55,34.8f),1.9f,1.9f,.8f,0xf5a9a8);
+            Dot(body.Move(0,55,35.2f),1.43f,1.43f,.84f,0xfff6e3);
             // Two tiny feet, folded wings, beak and the little embroidered crest.
             Frame bird=body.Move(-19.5f,55.3f,30.1f).RY(-29);
             Ball(bird.Move(0,-1,1),6.15f,5.8f,1.65f,0xffad30);

@@ -70,7 +70,7 @@ namespace Lulu
                 }
                 if(!perch.Draw(layer.Canvas,t,pointer))return false;
                 // The title bar and tabs must stay usable even under a paw.
-                bool pass=prefs.Pass||perch.Edge.Inverted||pointer.Y>=perch.Edge.Center.Y-3*perch.Edge.Dpi;
+                bool pass=prefs.Pass||perch.Edge.Climbing||pointer.Y>=perch.Edge.Center.Y-3*perch.Edge.Dpi;
                 if(passive!=pass){layer.PassThrough(pass);passive=pass;}
                 location=perch.Location;opacity=perch.Alpha;
                 Interval=t<1||perch.Leaving?24:39;

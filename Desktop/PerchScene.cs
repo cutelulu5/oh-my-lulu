@@ -4,13 +4,14 @@ using System.Drawing.Drawing2D;
 
 namespace Lulu
 {
-    // The two paws stay on the window lip while the head follows the pointer.
-    // An inverted visitor is the same 3-D pose viewed from the other edge.
+    // With room above the window, the paws rest on its lip. Near the top
+    // of the screen the pet climbs on the front of the window, head up.
     internal sealed class PerchScene : IDisposable
     {
         private readonly Model actor;
         private Raster raster;
-        private readonly Options options;
+        private readonly WorkEdge demoLedge;
+        private const float DemoSwitch=4.1f;
         private readonly PetVisibility visibility;
         private float gx,gy,ex,ey,previous=-1,depart=-1;
         private WorkEdge edge;
@@ -25,9 +26,17 @@ namespace Lulu
 
         public PerchScene(Model model,WorkEdge start,Options prefs,bool preview)
         {
-            actor=model;options=prefs;Preview=preview;
+            actor=model;Preview=preview;
             visibility=new PetVisibility(prefs);
             edge=start;
+            if(preview&&start.Example)
+            {
+                demoLedge=start;
+                start.Climbing=true;
+                start.Scale=Math.Min(start.Scale,.77f*start.Dpi);
+                start.Center.Y=Math.Max(start.Area.Top+(int)(9*start.Dpi),
+                    Math.Min(start.Center.Y-(int)(172*start.Scale),start.Area.Bottom-(int)(249*start.Scale)));
+            }
             Track(start,0);
         }
         public bool Track(WorkEdge next,float t)
@@ -45,10 +54,10 @@ namespace Lulu
                 int w=2*(int)Math.Ceiling(96*max);
                 raster=new Raster(w,(int)Math.Ceiling(244*max),next.Scale,222*max,2);
             }
-            if(resize||next.Inverted!=edge.Inverted)
+            if(resize||next.Climbing!=edge.Climbing)
             {
                 int band=(int)Math.Ceiling(48*d);
-                pivot=new Point(Size.Width/2,next.Inverted?band:Size.Height-band);
+                pivot=new Point(Size.Width/2,next.Climbing?(int)Math.Ceiling(6*d):Size.Height-band);
                 arrival=t;
                 gx=gy=ex=ey=0;
                 visibility.Reset();
@@ -67,9 +76,9 @@ namespace Lulu
         {
             float dt=previous<0?.06f:Math.Max(0,Math.Min(.15f,t-previous));
             previous=t;
-            float sign=edge.Inverted?-1:1;
-            float dx=(pointer.X-edge.Center.X)*sign/edge.Scale;
-            float dy=(edge.Center.Y-pointer.Y)*sign/edge.Scale-57;
+            Climb climb=edge.Climbing?Climb.At(t-arrival):new Climb();
+            float dx=(pointer.X-edge.Center.X)/edge.Scale;
+            float dy=(edge.Center.Y-pointer.Y)/edge.Scale+(edge.Climbing?Climb.Height+climb.Drop-136:-57);
             float d2=dx*dx+dy*dy;
             float slow=(1-(float)Math.Exp(-dt*5.8f)),fast=(1-(float)Math.Exp(-dt*16));
             float neck=1/(float)Math.Sqrt(d2+260*260),eyes=1/(float)Math.Sqrt(d2+92*92);
@@ -77,23 +86,30 @@ namespace Lulu
             ex+=(dx*eyes-ex)*fast;ey+=(dy*eyes-ey)*fast;
             float blink=Mathx.Smooth(.135f,.025f,Math.Abs(t%3.81f-2.51f));
             var p=Motion.Sample(Act.Watch,t,t,gx,gy,ex,ey,blink,0);
-            p.Cup=p.Perch=1;
-            p.StepL=Tap(t);p.StepR=Tap(t+2.49f);
-            p.Tilt+=3.6f*Mathx.Sin(t*.95f)+gx*3;
-            p.Nod+=Mathx.Sin(t*2.9f)*.7f;
-            p.Smile+=.16f+.09f*Mathx.Sin(t*1.15f);
-            p.Flop+=p.StepL*.8f-p.StepR*.6f;
-            p.Stretch-=.035f;
+            if(edge.Climbing)climb.Apply(ref p,t);
+            else
+            {
+                p.Cup=p.Perch=1;
+                p.StepL=Tap(t);p.StepR=Tap(t+2.49f);
+                p.Tilt+=3.6f*Mathx.Sin(t*.95f)+gx*3;
+                p.Nod+=Mathx.Sin(t*2.9f)*.7f;
+                p.Smile+=.16f+.09f*Mathx.Sin(t*1.15f);
+                p.Flop+=p.StepL*.8f-p.StepR*.6f;
+                p.Stretch-=.035f;
+            }
             bool over=d2<62*62;
-            visibility.Update(t,over,Preview||t-arrival<1||Leaving?Act.Hello:Act.Watch,t,false);
+            bool entering=t-arrival<(edge.Climbing?1.55f:1);
+            visibility.Update(t,over,Preview||entering||Leaving?Act.Hello:Act.Watch,t,false);
             visibility.Greet(ref p,t);
             return p;
         }
         public bool Draw(Bitmap target,float t,Point pointer)
         {
-            if(t>=(Preview?6f:36f))Leave(t);
+            if(demoLedge.Ready&&edge.Climbing&&t>=DemoSwitch)Track(demoLedge,DemoSwitch);
+            if(t>=(demoLedge.Ready?7.4f:Preview?6f:36f))Leave(t);
             float entry=t-arrival;
             float show=Mathx.Smooth(0,.49f,entry)*(Leaving?Mathx.Smooth(depart+.35f,depart,t):1);
+            if(demoLedge.Ready&&edge.Climbing)show*=Mathx.Smooth(DemoSwitch,DemoSwitch-.50f,t);
             if(Leaving&&show<=0)return false;
             Pose pose=Look(t,pointer);
             float s=edge.Scale;
@@ -105,8 +121,17 @@ namespace Lulu
                 g.Clear(Color.Transparent);
                 Paint.Smooth(g);
                 g.TranslateTransform(pivot.X,pivot.Y);
-                if(edge.Inverted)g.RotateTransform(180);
-                if(edge.Example)DemoBar(g,edge.Dpi);
+                if(edge.Example)
+                {
+                    if(edge.Climbing)DemoGlass(g,edge.Dpi,249*s);
+                    DemoBar(g,edge.Dpi);
+                }
+                if(edge.Climbing)
+                {
+                    int bottom=(int)Math.Round((Climb.Height+pose.Climb.Drop)*s-raster.Floor);
+                    g.DrawImageUnscaled(raster.Image,-raster.Width/2,bottom);
+                    return true;
+                }
                 GraphicsState local=g.Save();
                 g.ScaleTransform(s,s);
                 for(int i=0;i<3;i++)
@@ -118,6 +143,20 @@ namespace Lulu
                 g.DrawImageUnscaled(raster.Image,-raster.Width/2,y);
             }
             return true;
+        }
+        private static void DemoGlass(Graphics g,float dpi,float height)
+        {
+            // Only the preview needs a stand-in for the application's glass.
+            var state=g.Save();g.ScaleTransform(dpi,dpi);
+            Paint.Fill(g,Paint.C(0xc8e9ed,128),-127,13,254,height/dpi-11,10);
+            Paint.Outline(g,Paint.C(0x8fc1c7,190),-127,13,254,height/dpi-11,10,1.2f);
+            using(var streak=Paint.Stroke(Paint.C(0xffffff,170),3))
+            {
+                g.DrawLine(streak,-108,80,-83,55);
+                g.DrawLine(streak,-94,78,-85,69);
+                g.DrawLine(streak,88,136,105,119);
+            }
+            g.Restore(state);
         }
         internal static void DemoBar(Graphics g,float d)
         {
