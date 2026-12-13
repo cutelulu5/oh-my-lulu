@@ -201,6 +201,9 @@ SectionEnd
 
 Function .onInstSuccess
     IfSilent done
+    ; An absent Run value is normal on first install. Report only errors
+    ; from this launch, not a flag left behind by an optional registry read.
+    ClearErrors
     Exec '"$INSTDIR\Lulu.exe"'
     IfErrors 0 done
     MessageBox MB_ICONEXCLAMATION "安装已完成。请从开始菜单打开 Oh My Lulu。" /SD IDOK
