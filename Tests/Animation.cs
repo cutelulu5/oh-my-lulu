@@ -31,11 +31,20 @@ namespace Lulu
         private static void Cursor(Graphics g,float t,PointF pos)
         {
             float k=Mathx.Smooth(0,.25f,t)*Mathx.Smooth(4.14f,3.66f,t);
-            if(k<.01f)return;
             float click=t<3.48f?t-2.48f:t-3.48f;
+            Pointer(g,pos,k,click,false);
+        }
+        private static void Pointer(Graphics g,PointF pos,float k,float click,bool held)
+        {
+            if(k<.01f)return;
             float f=Mathx.Sat(click/.36f);
             GraphicsState state=g.Save();
             g.TranslateTransform(pos.X,pos.Y);
+            if(held)
+            {
+                Paint.Oval(g,Paint.C(0xff8935,59),0,0,15,15);
+                using(var ring=new Pen(Color.White,2))g.DrawEllipse(ring,-14,-14,28,28);
+            }
             if(f>0 && f<1)
             {
                 float r=6+f*21;
@@ -326,12 +335,14 @@ namespace Lulu
         // and bubble all come from the desktop code.
         private static void Walk(Model boy,Model girl)
         {
-            const int w=604,h=356,half=285,floor=303;
-            const float scale=1.1f;
+            const int w=640,h=356,floor=303;
+            const float scale=1.06f;
             var rgb=new byte[w*h*3];
-            var left=new Point(137,floor);
-            var right=new Point(w-137,floor);
+            var left=new Point(102,floor);
+            var right=new Point(w-102,floor);
             var paths=new[]{new Stroll(left,left,right,scale),new Stroll(right,right,left,scale)};
+            int sit=9+(int)Math.Ceiling(paths[0].Duration/.04f);
+            int cheer=sit+7,change=cheer+107,half=change+41;
             boy.Skin=Outfit.Sailor;girl.Skin=Outfit.Picnic;
             using(var output=Console.OpenStandardOutput())
             using(var writer=new BinaryWriter(output))
@@ -351,11 +362,11 @@ namespace Lulu
                     var point=route.Position(t-.36f);
                     if(frame==0)brain.Play(Act.Watch,clock,"");
                     if(frame==9)brain.Play(Act.Walk,clock,"");
-                    if(frame==130)brain.Play(Act.Watch,clock,"");
-                    if(frame==137)brain.Play(Act.Cheer,clock,WorkCheers.Lines[role==0?0:4]);
-                    if(frame==244)brain.Play(Act.Change,clock,"");
+                    if(frame==sit)brain.Play(Act.Watch,clock,"");
+                    if(frame==cheer)brain.Play(Act.Cheer,clock,WorkCheers.Lines[role==0?0:4]);
+                    if(frame==change)brain.Play(Act.Change,clock,"");
                     Pose pose=brain.Tick(clock,0,0,0,0,0);
-                    bool female=(role==1)^(frame>=244&&(frame-244)*.04f>=Motion.ChangeAt);
+                    bool female=(role==1)^(frame>=change&&(frame-change)*.04f>=Motion.ChangeAt);
                     route.Apply(ref pose,t-.36f,female);
                     (female?girl:boy).Render(r,pose);
                     g.FillRectangle(sky,0,0,w,h);
@@ -389,11 +400,119 @@ namespace Lulu
                 }
             }
         }
+        // Exercise the same wave recognizer, palm hit map, mouth projection
+        // and guided steps as the transparent desktop window.
+        private static void Play(Model boy,Model girl)
+        {
+            const int w=640,h=360,floor=315;
+            int[] lengths={99,83,99,135};
+            string[] titles={"喂橘子","挥手击掌","贴贴","跟我走"};
+            string[] tips={"把头顶的橘子拖到嘴边","在身旁挥挥鼠标，再点掌心","按住脸颊，松手收一颗心","左右移动鼠标，带它去散步"};
+            int[] ink={0xb45612,0xbc4766,0x7b59a6,0x287968};
+            int[] sky={0xffe1bd,0xffd9dd,0xe8defb,0xcfefe6};
+            var area=new Rectangle(0,0,w,h);
+            var rgb=new byte[w*h*3];
+            using(var output=Console.OpenStandardOutput())
+            using(var writer=new BinaryWriter(output))
+            using(var scene=new Bitmap(w,h,PixelFormat.Format32bppPArgb))
+            using(var g=Graphics.FromImage(scene))
+            using(var r=new Raster(300,360,1.22f,332,2))
+            {
+                writer.Write(w);writer.Write(h);writer.Write(lengths[0]+lengths[1]+lengths[2]+lengths[3]);
+                writer.Write(50);writer.Flush();Paint.Smooth(g);
+                for(int part=0;part<4;part++)
+                using(var background=new LinearGradientBrush(area,Paint.C(0xfffaf0),Paint.C(sky[part]),33))
+                {
+                    bool female=part%2!=0;
+                    Model model=female?girl:boy;
+                    model.Skin=new[]{Outfit.Classic,Outfit.Picnic,Outfit.Night,Outfit.Sailor}[part];
+                    var brain=new Behavior(42);
+                    var anchor=new Point(part==3?520:444,floor);
+                    float scale=part==3?1:1.22f;
+                    r.SetScale(scale);
+                    model.Render(r,new Pose());
+                    if(part==0)brain.Perform(Act.Feed,0);
+                    if(part==3)brain.Play(Act.Follow,0,"");
+                    Stroll path=null;
+                    for(int frame=0;frame<lengths[part];frame++)
+                    {
+                        float t=frame*.05f;
+                        float click=-1,opacity=1;
+                        bool held=false;
+                        PointF pointer=PointF.Empty;
+                        float left=anchor.X-r.Width/2,top=floor-r.Floor;
+                        if(part==0)
+                        {
+                            float u=Mathx.Smooth(.9f,2.04f,t);
+                            float reach=Mathx.Smooth(0,.84f,t);
+                            float fx=frame<18?model.Fruit.X-r.Width/2:0;
+                            float fy=frame<18?r.Floor-model.Fruit.Y:174*scale;
+                            float dx=Mathx.Lerp(fx,model.MouthCenter.X-r.Width/2,u)+74*Mathx.Sin(Mathx.Pi*u);
+                            float dy=Mathx.Lerp(fy,r.Floor-model.MouthCenter.Y,u);
+                            pointer=new PointF(anchor.X+dx+(1-reach)*105,floor-dy+(1-reach)*47);
+                            if(frame>=18&&frame<=41)brain.MoveFruit(t,new V(dx/scale,dy/scale,94));
+                            if(frame==41)brain.DropFruit(t,true);
+                            held=frame>=18&&frame<41;click=held?t-.9f:t-2.05f;
+                            opacity=Mathx.Smooth(2.52f,2.12f,t);
+                        }
+                        else if(part==1)
+                        {
+                            float wave=-114+42*Mathx.Cos(9*t);
+                            brain.Wave(t,wave,8,true);
+                            float reach=Mathx.Smooth(1.28f,1.95f,t);
+                            pointer=new PointF(Mathx.Lerp(anchor.X+wave*scale,left+model.Palm.X,reach),
+                                Mathx.Lerp(floor-136*scale,top+model.Palm.Y,reach));
+                            if(frame==40)
+                            {
+                                Hit hit=r.At((int)model.Palm.X,(int)model.Palm.Y);
+                                if(hit!=Hit.Palm)throw new Exception("Missed the raised palm.");
+                                brain.Touch(hit,false,t);
+                            }
+                            click=t-2;opacity=Mathx.Smooth(2.4f,2.1f,t);
+                        }
+                        else if(part==2)
+                        {
+                            pointer=new PointF(anchor.X+40+88*Mathx.Smooth(.48f,0,t),floor-113*scale);
+                            if(frame==21)brain.Perform(Act.Cuddle,t);
+                            if(frame==49)brain.Perform(Act.Heart,t);
+                            held=frame>=10&&frame<49;click=held?t-.5f:t-2.45f;
+                            opacity=Mathx.Smooth(2.93f,2.5f,t);
+                        }
+                        else
+                        {
+                            pointer=new PointF(440-408*Mathx.Smooth(0,2.2f,t),204+19*Mathx.Sin(3*t));
+                            if(frame==16)path=Stroll.Toward(anchor,area,scale,Point.Round(pointer));
+                            if(path!=null)
+                            {
+                                path.Follow(t-.8f,Point.Round(pointer),false);
+                                anchor=path.Position(t-.8f);
+                            }
+                        }
+                        Pose p=brain.Tick(t,0,0,(pointer.X-anchor.X)/scale,(floor-pointer.Y)/scale-(female?128:138),0);
+                        if(path!=null)path.Apply(ref p,t-.8f,female);
+                        model.Render(r,p);
+                        g.FillRectangle(background,area);
+                        Paint.Oval(g,Paint.C(0xfff9eb,180),321,474,580,195);
+                        int line=part==3?16:100;
+                        Paint.Text(g,titles[part],31,line,220,54,34,ink[part],true,false);
+                        Paint.Text(g,tips[part],34,line+53,255,32,18,0x623f2e,false,false);
+                        for(int j=0;j<4;j++)Paint.Fill(g,Paint.C(ink[part],j==part?238:47),37+33*j,line+104,25,5,3);
+                        Paint.Oval(g,Paint.C(0x9c6345,41),anchor.X,floor,scale*(61-14*p.Stride.Stand),8);
+                        Paint.Effects(g,anchor.X,floor,scale,brain.Action,brain.Elapsed,p);
+                        Paint.PlayCue(g,anchor.X,floor,r,model,brain.Action,brain.Elapsed,p);
+                        g.DrawImageUnscaled(r.Image,anchor.X-r.Width/2,floor-(int)r.Floor);
+                        Pointer(g,pointer,opacity*Mathx.Smooth(0,.14f,t),click,held);
+                        Pixels(scene,output,rgb);
+                    }
+                }
+            }
+        }
         private static void Main(string[] args)
         {
             var boy=new Model(false);var girl=new Model(true);
             if(args.Length==1 && args[0]=="visits"){Visits(boy,girl);return;}
             if(args.Length==1 && args[0]=="walk"){Walk(boy,girl);return;}
+            if(args.Length==1 && args[0]=="play"){Play(boy,girl);return;}
             if(args.Length==1 && args[0]=="expressions"){Expressions(boy);return;}
             if(args.Length==1 && args[0]=="reminder"){Reminder(girl);return;}
             if(args.Length==1 && args[0]=="switch"){Switch(boy,girl);return;}

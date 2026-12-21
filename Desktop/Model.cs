@@ -12,6 +12,8 @@ namespace Lulu
         public float Heart,ExtraFruit,Orbit,Cup,Nest;
         public float Sad,CryTime,CryClock;
         public float Perch,Smirk,Chew;
+        public float Palm;
+        public Treat Treat;
         public Climb Climb;
         public Stride Stride;
         public bool Dizzy;
@@ -29,7 +31,7 @@ namespace Lulu
         }
         private readonly PawRig[] paws;
         private Raster r;
-        public PointF Fruit,FaceCenter,MouthCenter;
+        public PointF Fruit,FaceCenter,MouthCenter,Palm;
         public Model(bool girl,int skin=Outfit.Classic)
         {
             s=new Sculpt(girl);clothes=new Wardrobe(girl,skin);eyes=new Eyes(girl);
@@ -105,7 +107,11 @@ namespace Lulu
             }
             if(Skin!=Outfit.Classic)Headwear(head);
             float lip=Sculpt.SmileY(s.Girl);
-            MouthCenter=r.Project(head.Point(new V(0,lip,Sculpt.Face(0,lip))));
+            V mouth=head.Point(new V(0,lip,Sculpt.Face(0,lip)));
+            MouthCenter=r.Project(mouth);
+            if(p.Treat.Loose==1&&p.Treat.ToMouth==0&&
+                Treat.InReach(p.Treat.From.X-mouth.X,p.Treat.From.Y-mouth.Y))
+                p.Smile=.98f;
             Expression(head,p);
             if(p.Glasses>0) Shades(head,p.Glasses);
 
@@ -118,10 +124,19 @@ namespace Lulu
             }
             if(s.Girl)
             {
-                Part(clothes.Brim,hat.Move(0,-.8f,0).RX(4).Size(1.09f,1.08f,1.03f),0xffffff);
+                float off=Math.Max(p.Treat.Loose,p.Treat.Hidden);
+                if(off>.01f)r.Target=Hit.Cheek;
+                Part(clothes.Brim,hat.Move(0,-.8f-5.5f*off,0).RX(4).Size(1.09f,1.08f,1.03f),0xffffff);
+                r.Target=Hit.Orange;
                 hat=hat.Size(1.05f,.795f,1);
             }
-            Orange(hat,p.Flop);
+            if(p.Treat.Loose>0)
+            {
+                V targetFruit=V.Mix(p.Treat.From,new V(mouth.X,mouth.Y,94),p.Treat.ToMouth);
+                hat.O=V.Mix(hat.O,targetFruit,p.Treat.Loose);
+                hat=hat.RZ(-targetFruit.X*.24f*p.Treat.Loose);
+            }
+            if(p.Treat.Hidden<.995f)Orange(hat.Size(1-p.Treat.Hidden),p.Flop);
             Fruit=r.Project(hat.O);
             if(p.ExtraFruit>.02f)
             {
@@ -231,7 +246,14 @@ namespace Lulu
                 Part(clothes.Cuff,arm,0xffffff);
                 r.Target=Hit.Hand;
             }
-            if(raise>40)
+            if(p.Palm*side>.2f)
+            {
+                Palm=r.Project(paw.O);
+                r.Target=Hit.Palm;
+                Grip(paw.O,side);
+                r.Target=Hit.Hand;
+            }
+            else if(raise>40)
                 for(int j=-1;j<=1;j++)
                     Dot(paw.Move(4.2f*j,-3-3*Mathx.Smooth(40,80,raise)+.9f*Math.Abs(j),.4f),3.1f,4,4.2f,s.Skin);
         }

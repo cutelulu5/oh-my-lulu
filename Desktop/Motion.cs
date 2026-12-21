@@ -5,10 +5,11 @@ namespace Lulu
     internal enum Act
     {
         Watch, Hello, Pat, Laugh, Hop, Heart, Dance, Spin, Toss, Magic, Stretch,
-        Nap, Wake, Peek, Carry, Change, Cry, Walk, Cheer
+        Nap, Wake, Peek, Carry, Change, Cry, Walk, Cheer, Follow,
+        Feed, Offer, Eat, ReturnFruit, HighFive, Clap, Cuddle
     }
 
-    internal static class Motion
+    internal static partial class Motion
     {
         private const float TurnStart=.04f,TurnEnd=1.15f;
         internal const float ChangeAt=(TurnStart+TurnEnd)*.5f;
@@ -17,7 +18,13 @@ namespace Lulu
         {
             switch(a)
             {
-                case Act.Watch: case Act.Walk: case Act.Carry: case Act.Nap: return float.PositiveInfinity;
+                case Act.Watch: case Act.Walk: case Act.Follow: case Act.Carry:
+                case Act.Nap: case Act.Offer: case Act.Cuddle: return float.PositiveInfinity;
+                case Act.Feed: return 8;
+                case Act.Eat: return 2.85f;
+                case Act.ReturnFruit: return .65f;
+                case Act.HighFive: return 6;
+                case Act.Clap: return 1.9f;
                 case Act.Cheer: return 4.05f;
                 case Act.Hello: return 2.35f;
                 case Act.Pat: return 2.52f;
@@ -60,10 +67,12 @@ namespace Lulu
         }
 
         public static Pose Sample(Act action,float clock,float t,float gazeX,float gazeY,
-            float eyesX,float eyesY,float blink,float swing)
+            float eyesX,float eyesY,float blink,float swing,int side=1)
         {
             float duration=Duration(action);
-            float k=action==Act.Watch||action==Act.Walk?0:Pulse(t,0,.31f,duration-.43f,duration);
+            float k=float.IsInfinity(duration)?0:Pulse(t,0,.31f,duration-.43f,duration);
+            if(action==Act.Cuddle)k=Ease(t,0,.4f);
+            if(action==Act.Feed||action==Act.Offer)k=0;
             if(action==Act.Nap) k=Ease(t,0,1.7f);
             if(action==Act.Carry) k=Ease(t,0,.16f);
             float watch=1-k*(action==Act.Hello?.74f:action==Act.Carry?.42f:1);
@@ -81,6 +90,7 @@ namespace Lulu
             {
                 case Act.Watch:
                 case Act.Walk:
+                case Act.Follow:
                     // A small delayed lift as the gaze settles on the pointer.
                     float interest=Mathx.Sat(Math.Abs(gazeX)*.85f+Math.Abs(gazeY)*.4f);
                     p.Smile+=.077f*interest;
@@ -240,6 +250,10 @@ namespace Lulu
                     // Keep the lips together as the face passes through profile.
                     p.Smile=Mathx.Lerp(p.Smile,.22f,k);
                     Bounce(ref p,t,.21f,.78f,23);
+                    break;
+                case Act.Feed: case Act.Offer: case Act.Eat: case Act.ReturnFruit:
+                case Act.HighFive: case Act.Clap: case Act.Cuddle:
+                    PlayPose(ref p,action,t,k,side);
                     break;
             }
             return p;

@@ -116,7 +116,8 @@ namespace Lulu
         }
         public static void Effects(Graphics g,float x,float y,float scale,Act action,float t,Pose pose)
         {
-            if(action==Act.Watch||action==Act.Walk||action==Act.Carry||action==Act.Wake||action==Act.Cry) return;
+            if(action==Act.Watch||action==Act.Walk||action==Act.Follow||action==Act.Carry||action==Act.Wake||
+               action==Act.Cry||action==Act.HighFive||action==Act.Feed||action==Act.Offer||action==Act.ReturnFruit)return;
             GraphicsState state=g.Save();
             g.TranslateTransform(x,y);g.ScaleTransform(scale,scale);
             if(action==Act.Nap)
@@ -140,12 +141,72 @@ namespace Lulu
                     float cx=(i%2==0?-1:1)*(70+(i%3)*12+6*Mathx.Sin(6*f+i));
                     float cy=-80-f*109-pose.Y*.36f;
                     int opacity=(int)(u*255);
-                    if(action==Act.Pat || action==Act.Heart || action==Act.Laugh || action==Act.Cheer)
+                    if(action==Act.Pat||action==Act.Heart||action==Act.Laugh||action==Act.Cheer||
+                        action==Act.Cuddle||action==Act.Eat)
                         Heart(g,cx,cy,(9+3*(i%2))*u,C(i%3==0?0xff6d82:0xff93a1,opacity));
                     else if(action==Act.Dance)
                         Note(g,cx,cy,12*u,C(i%3==0?0x9773ed:0xff9057,opacity));
                     else
                         Star(g,cx,cy,10*u,C(i%3==0?0xff993d:0xffca42,opacity));
+                }
+            }
+            g.Restore(state);
+        }
+        // These hints are painted behind the live model on the click-through
+        // effects layer. They follow the projected target, even with bubbles off.
+        public static void PlayCue(Graphics g,float x,float y,Raster raster,Model model,Act action,float t,Pose pose)
+        {
+            float size=raster.Scale;
+            if(action==Act.Offer&&Treat.InReach((model.Fruit.X-model.MouthCenter.X)/size,
+                (model.Fruit.Y-model.MouthCenter.Y)/size))
+            {
+                for(int i=-1;i<=1;i+=2)
+                    Heart(g,x+i*72*size,y-(121+4*Mathx.Sin(8*t+i))*size,10*size,C(0xff7087));
+                return;
+            }
+            bool feeding=action==Act.Feed,clap=action==Act.Clap;
+            if(!feeding&&!clap&&action!=Act.HighFive)return;
+            if(!feeding&&Math.Abs(pose.Palm)<.25f)return;
+            float amount=clap?Mathx.Smooth(.56f,0,t):
+                Mathx.Smooth(.15f,.43f,t)*Mathx.Smooth(0,.4f,Motion.Duration(action)-t);
+            if(amount<.01f)return;
+            PointF target=feeding?model.Fruit:model.Palm;
+            var state=g.Save();
+            g.TranslateTransform(x+target.X-raster.Width*.5f,y+target.Y-raster.Floor);
+            g.ScaleTransform(size,size);
+            float phase=clap?t/.56f:(t*.9f)%1;
+            float ring=(feeding?21:16)+phase*(clap?30:9);
+            int ink=feeding?0xff9721:0xff617b;
+            int a=(int)(220*amount*(1-phase));
+            using(var white=Stroke(C(0xfff8e9,a),4))
+            using(var pen=Stroke(C(ink,a),1.9f))
+            {
+                g.DrawEllipse(white,-ring,-ring,2*ring,2*ring);
+                g.DrawEllipse(pen,-ring,-ring,2*ring,2*ring);
+            }
+            if(feeding)
+            {
+                float length=(model.MouthCenter.Y-target.Y)/size;
+                for(int i=0;i<9;i++)
+                {
+                    float u=(i+phase)/9;
+                    float dx=Mathx.Lerp(25,68,u)+30*Mathx.Sin(Mathx.Pi*u);
+                    float dy=-3+(length-2)*u*u;
+                    Oval(g,C(0xfff9e5,(int)(235*amount)),dx,dy,3,3);
+                    Oval(g,C(ink,(int)(240*amount)),dx,dy,2,2);
+                }
+                using(var b=new SolidBrush(C(ink,(int)(255*amount))))
+                    g.FillPolygon(b,new[]{new PointF(60,length+4),new PointF(72,length),new PointF(63,length-8)});
+            }
+            else
+            {
+                int count=clap?8:3;
+                for(int j=0;j<count;j++)
+                {
+                    float angle=clap?j*Mathx.Tau/8:(j-1)*.85f;
+                    float d=clap?ring:23+2*Mathx.Sin(t*6+2*j);
+                    Star(g,Math.Sign(pose.Palm)*Mathx.Cos(angle)*d,Mathx.Sin(angle)*d,
+                        (clap?8:4)*amount,C(j%2==0?0xffb838:ink,(int)(255*amount)));
                 }
             }
             g.Restore(state);
@@ -181,8 +242,10 @@ namespace Lulu
             switch(a)
             {
                 case Act.Toss:return 273;
+                case Act.Follow:return 240;
                 case Act.Hop:case Act.Peek:case Act.Spin:case Act.Change:return 252;
-                case Act.Stretch:case Act.Dance:return 226;
+                case Act.Clap:return 238;
+                case Act.Feed:case Act.Stretch:case Act.Dance:return 226;
                 default:return 210;
             }
         }

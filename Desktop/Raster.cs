@@ -4,7 +4,7 @@ using System.Drawing.Imaging;
 
 namespace Lulu
 {
-    internal enum Hit : byte { None, Belly, Foot, Cheek, Orange, Hand }
+    internal enum Hit : byte { None, Belly, Foot, Cheek, Orange, Hand, Palm }
 
     internal sealed class Print
     {

@@ -6,7 +6,7 @@ namespace Lulu
 {
     internal static partial class PanelArt
     {
-        private static readonly string[] pages={"陪伴","换肤","设置"};
+        private static readonly string[] pages={"陪伴","玩耍","换肤","设置"};
         private static readonly string[] rates=Array.ConvertAll(Options.CheerMinutes,delegate(int n){return n+" 分";});
         private static void Tabs(Graphics g,Choice page,Choice hover)
         {
@@ -22,7 +22,7 @@ namespace Lulu
                     Paint.Outline(g,Paint.C(0xeadfd4),r.X+.5f,r.Y+.5f,r.Width-1,r.Height-1,10,1);
                 }
                 int color=on||hover==tab?0xc45410:Soft;
-                float x=r.X+27,y=r.Y+17;
+                float x=r.X+17,y=r.Y+17;
                 using(var pen=Paint.Stroke(Paint.C(color),1.5f))
                 {
                     if(tab==Choice.Companion)
@@ -30,6 +30,12 @@ namespace Lulu
                         Paint.Oval(g,pen.Color,x,y+2.6f,5.3f,4.3f);
                         for(int j=-1;j<=1;j++)
                             Paint.Oval(g,pen.Color,x+5.2f*j,y-5.5f+j*j*1.8f,1.9f,2.4f);
+                    }
+                    else if(tab==Choice.Play)
+                    {
+                        g.DrawEllipse(pen,x-7,y-7,14,14);
+                        g.DrawBezier(pen,x-6,y-3,x-1,y-3,x+1,y+1,x-1,y+6.5f);
+                        g.DrawBezier(pen,x+6,y+3,x+1,y+3,x-1,y-1,x+1,y-6.5f);
                     }
                     else if(tab==Choice.Skins)
                     {
@@ -49,8 +55,55 @@ namespace Lulu
                         g.DrawEllipse(pen,knob-1.8f,y+5*j-1.8f,3.6f,3.6f);
                     }
                 }
-                Paint.Text(g,pages[i],r.X+37,r.Y,38,r.Height,13,color,on,true);
+                Paint.Text(g,pages[i],r.X+26,r.Y,36,r.Height,13,color,on,true);
             }
+        }
+        private static void PlayRow(Graphics g,Choice choice,Choice hover,int paper,int ink,
+            string title,string detail,bool enabled)
+        {
+            Rectangle r=Areas[choice];
+            bool hot=enabled&&choice==hover;
+            if(!enabled){paper=0xf5f2ee;ink=Soft;}
+            Paint.Fill(g,Paint.C(paper),r.X,r.Y,r.Width,r.Height,15);
+            if(hot)Paint.Outline(g,Paint.C(ink,140),r.X+.6f,r.Y+.6f,r.Width-1.2f,r.Height-1.2f,15,1.2f);
+            float x=r.X+34,y=r.Y+34;
+            Paint.Oval(g,Color.White,x,y,22,22);
+            if(choice==Choice.Feed)
+            {
+                Paint.Orange(g,x-1,y+2,12.3f);
+                Paint.Star(g,x+10,y-9,4.3f,Paint.C(0xffb732));
+            }
+            else if(choice==Choice.HighFive)
+            {
+                Paint.Oval(g,Paint.C(0xf88d96),x,y+5,9,7.5f);
+                for(int j=-1;j<=1;j++)Paint.Oval(g,Paint.C(0xee748b),x+8*j,y-7+j*j*3,3.2f,4.2f);
+                Paint.Heart(g,x,y+4.5f,5.3f,Color.White);
+            }
+            else
+            {
+                var state=g.Save();g.TranslateTransform(x,y);Stamp(g,Choice.Walk);g.Restore(state);
+            }
+            Paint.Text(g,title,r.X+67,r.Y+9,174,26,15,enabled?ink:Soft,true,false);
+            Paint.Text(g,detail,r.X+67,r.Y+34,185,23,12,Soft,false,false);
+            if(!enabled)return;
+            x=r.Right-24;
+            Paint.Oval(g,hot?Paint.C(ink):Color.White,x,y,12,12);
+            using(var p=Paint.Stroke(hot?Color.White:Paint.C(ink),1.9f))
+                g.DrawLines(p,new[]{new PointF(x-1.6f,y-4),new PointF(x+2.4f,y),new PointF(x-1.6f,y+4)});
+        }
+        private static string PlayPage(Graphics g,Options prefs,Choice hover)
+        {
+            PlayRow(g,Choice.Feed,hover,0xffefd9,0xaf4d0c,"喂橘子","把头顶的橘子拖到嘴边",!prefs.Pass);
+            PlayRow(g,Choice.HighFive,hover,0xffe9ed,0xbf405c,"击个掌","等它举起爪爪，点一下掌心",!prefs.Pass);
+            PlayRow(g,Choice.Follow,hover,0xe1f5ee,0x1b7368,"跟我走","左右移动鼠标，带它走 15 秒",true);
+            Paint.Heart(g,35,500,8,Paint.C(0xf37989));
+            Paint.Text(g,"按住脸颊贴贴，松手收一颗心",50,487,250,25,12,Ink,false,false);
+            Paint.Star(g,35,525,8,Paint.C(0xf4a034));
+            Paint.Text(g,"在它身旁来回挥动鼠标，邀请它击掌",50,512,250,25,12,Ink,false,false);
+            if(prefs.Pass)return "在「设置」关闭鼠标穿透，就能喂食和击掌";
+            if(hover==Choice.Follow)return "它会留在当前屏幕  ·  点它就能停下";
+            if(hover==Choice.Feed)return "橘子发光时，轻点一下也能喂给它";
+            return "点一项开始玩  ·  右键打开面板即可结束";
         }
         private static void Stamp(Graphics g,Choice toggle)
         {

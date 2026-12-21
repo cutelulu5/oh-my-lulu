@@ -74,6 +74,9 @@ namespace Lulu
         private bool spontaneous;
         private float affection;
         private double nextPat;
+        private readonly WaveGesture wave=new WaveGesture();
+        private int pawSide=1;
+        private V fruit=new V(0,160,94);
         private int lastIdle=-1;
         public Act Action { get; private set; }
         public string Words { get; private set; }
@@ -81,6 +84,7 @@ namespace Lulu
         public float Elapsed { get; private set; }
         public bool Following { get; private set; }
         public bool IsNapping { get {return Action==Act.Nap;} }
+        public bool Inviting {get{return Action==Act.Feed||Action==Act.HighFive;}}
         public bool IdleAction { get { return spontaneous; } }
         public Behavior(int seed)
         {
@@ -90,6 +94,8 @@ namespace Lulu
         }
         public void Play(Act action,double now,string line)
         {
+            wave.Reset();
+            affection=0;
             Action=action;
             started=now;
             spontaneous=false;
@@ -98,6 +104,7 @@ namespace Lulu
             captionEnd=now+Math.Min(3.75,Math.Max(2.15,1.1+Words.Length*.21));
             captionEnd=Math.Min(captionEnd,now+Motion.Duration(action));
             if(action==Act.Toss) captionEnd=now+2;
+            if(Inviting)captionEnd=now+4.5;
             if(action==Act.Cheer)captionEnd=now+3.94;
             quietUntil=now+6;
         }
@@ -105,6 +112,16 @@ namespace Lulu
         public void Touch(Hit hit,bool twice,double now)
         {
             if(hit==Hit.None) return;
+            if(hit==Hit.Palm&&Action==Act.HighFive)
+            {
+                Play(Act.Clap,now,One("啪！配合得真好！","击掌成功！","默契满分！"));
+                return;
+            }
+            if(hit==Hit.Orange&&Action==Act.Feed)
+            {
+                DropFruit(now,true);
+                return;
+            }
             if(Action==Act.Cry)
             {
                 Play(Act.Heart,now,"抱一下，好多啦！");
@@ -128,10 +145,27 @@ namespace Lulu
             switch(hit)
             {
                 case Hit.Orange: Play(Act.Toss,now,"点一下，接住它！"); break;
-                case Hit.Hand: Play(Act.Heart,now,One("击个掌，送颗心。","这颗心给你。","今天也喜欢你！"));break;
+                case Hit.Palm: case Hit.Hand: Play(Act.Heart,now,One("击个掌，送颗心。","这颗心给你。","今天也喜欢你！"));break;
                 case Hit.Foot: Play(Act.Hop,now,One("哎呀，有点痒！","再蹦高一点！","起飞咯！")); break;
                 case Hit.Cheek: Play(Act.Pat,now,One("再摸一下嘛。","嘿嘿，暖乎乎的。","呼噜呼噜……","脸都要揉圆啦！"));break;
                 default: Play(Act.Laugh,now,One("哈哈哈，好痒！","肚子里全是橘子。","被你抓到啦！"));break;
+            }
+        }
+        public void MoveFruit(double now,V point)
+        {
+            fruit=point;
+            if(Action!=Act.Offer)Play(Act.Offer,now,"放到嘴边，啊——");
+        }
+        public void DropFruit(double now,bool ate)
+        {
+            Play(ate?Act.Eat:Act.ReturnFruit,now,ate?One("好甜呀！","啊呜，谢谢你！","再分你一瓣。"):"");
+        }
+        public void Wave(double now,float dx,float dy,bool free)
+        {
+            if(wave.Update(now,dx,dy,free&&Action==Act.Watch))
+            {
+                pawSide=Math.Sign(dx);
+                Play(Act.HighFive,now,"看到你啦，击个掌！");
             }
         }
         public void StartCarry(double now) { Play(Act.Carry,now,""); }
@@ -141,6 +175,9 @@ namespace Lulu
             string line="";
             switch(act)
             {
+                case Act.Feed: line="把橘子拖到我嘴边吧！";fruit=new V(0,168,94);break;
+                case Act.HighFive: pawSide=rng.Next(2)==0?-1:1;line="来，点点我的掌心！";break;
+                case Act.Cuddle: line=One("贴贴……","呼噜噜……","再抱一会儿嘛。");break;
                 case Act.Laugh: line=One("嘿嘿，给你看我的小门牙！","哈哈哈，笑出声啦！");break;
                 case Act.Cry: line=One("呜……橘子滚走了。","要摸摸才能好！","我的小纸巾呢？");break;
                 case Act.Heart: line=One("给你一颗小心心。","辛苦啦，抱一下！","给今天的你比心。"); break;
@@ -154,16 +191,16 @@ namespace Lulu
             }
             Play(act,now,line);
         }
-        private static readonly Act[] IdleActs={Act.Hello,Act.Stretch,Act.Peek,Act.Toss,Act.Dance,Act.Heart,Act.Magic,Act.Spin};
-        private void Idle(double now,double idle,int threshold)
+        private static readonly Act[] IdleActs={Act.Hello,Act.Stretch,Act.Peek,Act.Toss,Act.Dance,
+            Act.Heart,Act.Magic,Act.Spin,Act.Feed,Act.HighFive};
+        private void Idle(double now,double idle,int threshold,bool interactive)
         {
             if(threshold<=0 || idle<threshold)
             {
                 if(spontaneous)
                 {
-                    // An airborne fruit must stay clickable when the user moves
-                    // the mouse to catch it. Other idle actions end on input.
-                    if(threshold>0 && (Action==Act.Magic||Action==Act.Toss))
+                    // Give the user time to approach a clickable target.
+                    if(threshold>0&&(Action==Act.Magic||Action==Act.Toss||Inviting&&interactive))
                         spontaneous=false;
                     else
                         Play(IsNapping?Act.Wake:Act.Watch,now,"");
@@ -180,7 +217,8 @@ namespace Lulu
             }
             if(now<wasIdleUntil) return;
             int a;
-            do {a=rng.Next(IdleActs.Length);} while(a==lastIdle);
+            do {a=rng.Next(IdleActs.Length);}
+            while(a==lastIdle||!interactive&&(IdleActs[a]==Act.Feed||IdleActs[a]==Act.HighFive));
             lastIdle=a;
             Perform(IdleActs[a],now);
             spontaneous=true;
@@ -204,7 +242,7 @@ namespace Lulu
         }
 
         // Delta is in model units so that gaze sensitivity is DPI-independent.
-        public Pose Tick(double now,double idle,int threshold,float dx,float dy,float dragSpeed)
+        public Pose Tick(double now,double idle,int threshold,float dx,float dy,float dragSpeed,bool interactive=true)
         {
             float dt=(float)Math.Max(0,Math.Min(.18,now-previous));
             previous=now;
@@ -213,7 +251,7 @@ namespace Lulu
                 Action=Act.Watch;
                 spontaneous=false;
             }
-            Idle(now,idle,threshold);
+            Idle(now,idle,threshold,interactive);
             Elapsed=(float)(now-started);
             // Both eyes follow the same radial target. A nearby cursor
             // moves the pupils first, and only a wider sweep turns the neck.
@@ -236,7 +274,8 @@ namespace Lulu
             float blink=Mathx.Smooth(0,.105f,b)*Mathx.Smooth(.31f,.18f,b);
             if(b>-.12f && b<.36f) Following=true;
             Fade=Words.Length==0?0:Mathx.Smooth(0,.16f,Elapsed)*Mathx.Smooth(0,.22f,(float)(captionEnd-now));
-            Pose pose=Motion.Sample(Action,(float)now,Elapsed,x,y,eyeX,eyeY,blink,swing);
+            Pose pose=Motion.Sample(Action,(float)now,Elapsed,x,y,eyeX,eyeY,blink,swing,pawSide);
+            pose.Treat.From=fruit;
             float atRest=Action==Act.Watch?Mathx.Smooth(11,14,(float)idle):0;
             settle+=(atRest-settle)*gain;
             pose.Settle=settle;

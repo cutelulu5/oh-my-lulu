@@ -13,9 +13,11 @@ namespace Lulu
 
     internal sealed class Stroll
     {
-        internal const float Rise=.84f,Beat=.32f,Sit=.79f;
-        public readonly Point Start,End;
-        public readonly int Steps;
+        internal const float Rise=.84f,Beat=.28f,Sit=.79f;
+        private const int StepLength=28;
+        public readonly Point Start;
+        public Point End {get;private set;}
+        public int Steps {get;private set;}
         public float Duration {get{return Rise+Steps*Beat+Sit;}}
         private readonly Point first;
         private readonly float scale,dx,dy;
@@ -26,37 +28,67 @@ namespace Lulu
             Start=seat;first=from;End=to;scale=size;
             direction=to.X>=from.X?1:-1;
             float x=(to.X-from.X)/size,y=(to.Y-from.Y)/size;
-            Steps=Math.Max(2,(int)Math.Ceiling(Math.Sqrt(x*x+y*y)/32));
+            Steps=Math.Max(2,(int)Math.Ceiling(Math.Sqrt(x*x+y*y)/StepLength));
             dx=x/Steps;dy=y/Steps;
+        }
+
+        private static Rectangle Room(Rectangle area,float size)
+        {
+            int margin=(int)Math.Ceiling(96*size);
+            return Rectangle.FromLTRB(area.Left+margin,area.Top+(int)Math.Ceiling(240*size),
+                area.Right-margin,area.Bottom-(int)Math.Ceiling(8*size));
+        }
+
+        // A guided walk stays on one floor. Leave space around the pointer
+        // so the pet never needs to stand on the thing the user is pointing at.
+        internal static Stroll Toward(Point seat,Rectangle area,float size,Point cursor)
+        {
+            if(!area.Contains(cursor)||Math.Abs(cursor.X-seat.X)<180*size)return null;
+            Rectangle room=Room(area,size);
+            int x=cursor.X>seat.X?room.Right:room.Left;
+            if(room.Height<0||Math.Abs(x-seat.X)<2)return null;
+            Point from=new Point(seat.X,Math.Max(seat.Y,room.Top));
+            return new Stroll(seat,from,new Point(x,from.Y),size);
+        }
+
+        internal void Follow(float t,Point cursor,bool stop)
+        {
+            if(!stop&&direction*(cursor.X-Position(t).X)>155*scale)return;
+            // Finish the current swing and bring the trailing paw alongside.
+            // Shortening the route any earlier would move a foot in mid-step.
+            int count=(int)Phase(t)+2;
+            if(count>=Steps)return;
+            End=Position(Rise+count*Beat);
+            Steps=count;
         }
 
         public static Stroll Pick(Random rng,Point seat,Rectangle area,float size,Point cursor,bool automatic=false)
         {
             // Select a path wholly inside this monitor's working area. Pull
             // the feet under the chin when standing up against the top edge.
-            int margin=(int)Math.Ceiling(96*size);
-            int top=area.Top+(int)Math.Ceiling(246*size);
-            int bottom=area.Bottom-(int)Math.Ceiling(8*size);
-            Point from=new Point(seat.X,Math.Max(seat.Y,top));
-            int left=from.X-area.Left-margin,right=area.Right-margin-from.X;
-            if(bottom<top||Math.Max(left,right)<2)return null;
+            Rectangle bounds=Room(area,size);
+            Point from=new Point(seat.X,Math.Max(seat.Y,bounds.Top));
+            int left=from.X-bounds.Left,right=bounds.Right-from.X;
+            if(bounds.Height<0||Math.Max(left,right)<2)return null;
             Point target=from;
             for(int i=0;i<12;i++)
             {
-                int sign=Math.Min(left,right)<110*size?(left>right?-1:1):(rng.Next(2)==0?-1:1);
+                // Take more short steps. Prefer the open side to a tiny
+                // shuffle into the nearest edge, even on a narrow monitor.
+                int sign=Math.Min(left,right)<320*size?(left>right?-1:1):(rng.Next(2)==0?-1:1);
                 int room=sign<0?left:right;
-                int span=Math.Min(room,(int)(size*(158+rng.Next(230))));
-                if(span==room)span=Math.Max(2,(int)(span*(.72+.28*rng.NextDouble())));
-                int slope=(int)Math.Round(span*(rng.NextDouble()*.68-.32));
-                int y=Math.Max(top,Math.Min(bottom,from.Y+slope));
+                int span=Math.Min(room,(int)(size*(320+rng.Next(225))));
+                if(span==room)span=Math.Max(2,(int)(span*(.84+.16*rng.NextDouble())));
+                int slope=(int)Math.Round(span*(rng.NextDouble()*.46-.22));
+                int y=Math.Max(bounds.Top,Math.Min(bounds.Bottom,from.Y+slope));
                 target=new Point(from.X+span*sign,y);
                 // For automatic walks reject the whole corridor occupied by
                 // the pet, not just the end point. A preview can still play
                 // on a tiny display where no unobstructed route is possible.
-                float ratio=Mathx.Sat((cursor.X-from.X)/(float)(target.X-from.X));
-                float nearX=Mathx.Lerp(from.X,target.X,ratio);
-                float nearY=Mathx.Lerp(from.Y,y,ratio)-115*size;
-                if(Math.Abs(nearX-cursor.X)>92*size||Math.Abs(nearY-cursor.Y)>144*size)
+                float along=sign*(cursor.X-from.X),pad=92*size;
+                float enter=Mathx.Sat((along-pad)/span),leave=Mathx.Sat((along+pad)/span);
+                float a=Mathx.Lerp(from.Y,y,enter),b=Mathx.Lerp(from.Y,y,leave);
+                if(along < -pad||along>span+pad||cursor.Y<Math.Min(a,b)-259*size||cursor.Y>Math.Max(a,b)+29*size)
                     return new Stroll(seat,from,target,size);
             }
             return automatic?null:new Stroll(seat,from,target,size);
@@ -99,7 +131,7 @@ namespace Lulu
             float planted=i,landing=Mathx.Lerp(Math.Max(0,i-1),Math.Min(Steps,i+1),Mathx.Smooth(0,1,part));
             float amount=Mathx.Smooth(0,.72f,phase)*Mathx.Smooth(Steps,Steps-.72f,phase);
             float rhythm=swing*Mathx.Cos(part*Mathx.Pi)*amount;
-            float lift=arc*(girl?12:14),toe=arc*(14-36*part);
+            float lift=arc*(girl?10:11.5f),toe=arc*(12-31*part);
             Point origin=t<Rise?first:Position(t);
             p.Stride=new Stride{Stand=stand,
                 Left=Foot(-1,girl,swing<0?landing:planted,origin,swing<0?lift:0),
@@ -112,7 +144,8 @@ namespace Lulu
             p.LookX=Mathx.Lerp(p.LookX,.4f*direction+.39f*p.LookX,stand);
             p.LookY*=1-.58f*stand;
             p.X+=stand*(rock*3.4f-direction*1.7f);
-            p.Y+=stand*((girl?29:32)+3.1f*arc);
+            // Lower the hips, leaving the planted soles and seated rig alone.
+            p.Y+=stand*((girl?24:26)+2.6f*arc);
             p.Stretch-=.049f*squat;
             p.Lean+=stand*(1.8f*rock-1.35f*direction);
             p.Tilt+=stand*(-2.7f*rock+1.1f*rhythm);

@@ -846,6 +846,7 @@ namespace Lulu
                 LiveExpressions(app,face,delegate(Point point){simulated=point;});
                 LiveVisits(app,o,face);
                 LiveCompanions(app,o);
+                LivePlay(app,o,delegate(Point point){simulated=point;});
             }
         }
         [STAThread]
@@ -856,13 +857,21 @@ namespace Lulu
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
                 if(args.Length==1&&args[0]=="desktop") Desktop();
+                else if(args.Length==1&&args[0]=="play-desktop")
+                {
+                    Point pointer=Point.Empty;
+                    var o=new Options{Girl=true,GirlSkin=Outfit.Picnic,SizeIndex=0,Talk=false,Walk=false,IdleIndex=3};
+                    using(var app=new DesktopPet(null,o,true,delegate{return pointer;}))
+                        LivePlay(app,o,delegate(Point p){pointer=p;});
+                }
                 else if(args.Length==1&&args[0]=="face"){CheckRoundness(false);CheckRoundness(true);}
                 else if(args.Length==1&&args[0]=="reminders")CheckReminders();
                 else if(args.Length==1&&args[0]=="expressions")CheckExpressions();
                 else if(args.Length==1&&args[0]=="planner")CheckPlannerPainting();
                 else if(args.Length==1&&args[0]=="visits")CheckVisits();
                 else if(args.Length==1&&args[0]=="companions")CheckCompanions();
-                else {CheckSettings();CheckVisits();CheckCompanions();CheckBehavior();CheckReminders();CheckExpressions();CheckPlannerPainting();CheckRoundness(false);CheckRoundness(true);CheckMesh(false);CheckMesh(true);}
+                else if(args.Length==1&&args[0]=="play")CheckPlay();
+                else {CheckSettings();CheckVisits();CheckCompanions();CheckPlay();CheckBehavior();CheckReminders();CheckExpressions();CheckPlannerPainting();CheckRoundness(false);CheckRoundness(true);CheckMesh(false);CheckMesh(true);}
                 Console.WriteLine("PASS: "+count+" checks");
                 return 0;
             }

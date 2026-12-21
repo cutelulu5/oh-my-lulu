@@ -29,7 +29,8 @@ namespace Lulu
         private readonly WorkCheers cheers=new WorkCheers(Environment.TickCount^0x1c85);
         private readonly Random routes=new Random(Environment.TickCount^0x527b);
         private Stroll stroll;
-        private double walkStart;
+        private double walkStart,followStart;
+        private const double FollowSeconds=15;
         private bool sampleCheer,autoWalk;
         private readonly IconRequest icons=new IconRequest();
         private VisitWindow visit;
@@ -40,8 +41,8 @@ namespace Lulu
         private Rectangle workingArea;
         private int foot,decorFoot;
         private Hit pressed;
-        private bool dragging,hidden,needsLayout,disposed,reported,visibleGirl;
-        private double clicked=-10,lastPoll=-1,lastFrame=-1,lastMove;
+        private bool dragging,canFeed,hidden,needsLayout,disposed,reported,visibleGirl;
+        private double clicked=-10,lastPoll=-1,lastFrame=-1,lastMove,pressedAt;
         private double Now {get {return clock.Elapsed.TotalSeconds;}}
         internal IntPtr Handle {get {return pet.Handle;}}
         internal IntPtr EffectsHandle {get {return decor.Handle;}}
@@ -84,7 +85,7 @@ namespace Lulu
             };
             UpdateSettings();
             tray.Visible=!testing;
-            brain.Play(Act.Hello,Now,settings.Pass?"点托盘图标找我玩。":"右键点我，换个搭档！");
+            brain.Play(Act.Hello,Now,settings.Pass?"点托盘图标找我玩。":"右键点我，一起玩吧！");
             FrameStep();
             if(popup==null){decor.Visible(true);pet.Visible(true);}
             timer.Interval=25;
@@ -223,13 +224,38 @@ namespace Lulu
         }
         private void StopWalk(double now)
         {
-            if(stroll==null)return;
+            if(stroll==null&&brain.Action!=Act.Follow)return;
             stroll=null;autoWalk=false;
             visits.Pause(now);
             brain.Play(Act.Watch,now,"");
             // Move the real HWND every frame, but write preferences just
             // once, at the final step or the point where the user stopped us.
             Store();
+        }
+        private float UpdateWalk(double now,Point cursor)
+        {
+            bool following=brain.Action==Act.Follow;
+            double remaining=FollowSeconds-(now-followStart);
+            const double finish=Stroll.Sit+2*Stroll.Beat;
+            // Give the user time to move away from the panel button.
+            if(following&&stroll==null&&now>=followStart+.5&&remaining>Stroll.Rise+finish)
+            {
+                stroll=Stroll.Toward(anchor,workingArea,scale,cursor);
+                walkStart=now;
+            }
+            float t=(float)(now-walkStart);
+            if(stroll!=null)
+            {
+                if(following)stroll.Follow(t,cursor,remaining<=finish||!workingArea.Contains(cursor));
+                anchor=stroll.Position(t);
+                if(t>=stroll.Duration)
+                {
+                    if(following)stroll=null;
+                    else StopWalk(now);
+                }
+            }
+            if(following&&stroll==null&&remaining<=0)StopWalk(now);
+            return t;
         }
         private void Encourage(double now,bool sample)
         {
@@ -254,6 +280,7 @@ namespace Lulu
         private void EndVisit(bool restore)
         {
             StopWalk(Now);
+            if(brain.Inviting)brain.Play(Act.Watch,Now,"");
             CancelLookup();
             if(visit==null)return;
             visit.Dispose();visit=null;
@@ -267,7 +294,7 @@ namespace Lulu
             bool free=pressed==Hit.None&&!dragging&&!PanelVisible&&
                 (settings.Pass||raster.At(cursor.X-anchor.X+raster.Width/2,cursor.Y-anchor.Y+foot)==Hit.None)&&
                 (planner==null||planner.IsDisposed||!planner.Visible||planner.WindowState==FormWindowState.Minimized)&&
-                (brain.Action==Act.Watch||brain.IdleAction);
+                (brain.Action==Act.Watch||brain.IdleAction&&!brain.Inviting);
             if(requestedAt>=0)
             {
                 IconSpot spot;
@@ -352,12 +379,7 @@ namespace Lulu
                 if(visit==null)PollVisits(now,idle,cursor);
                 else cheers.Observe(settings,now,idle,visit.Working);
             }
-            float walking=(float)(now-walkStart);
-            if(stroll!=null)
-            {
-                anchor=stroll.Position(walking);
-                if(walking>=stroll.Duration)StopWalk(now);
-            }
+            float walking=UpdateWalk(now,cursor);
             float dx=(cursor.X-anchor.X)/scale,dy=(anchor.Y-cursor.Y)/scale-(visibleGirl?128:138);
             if(visit!=null)
             {
@@ -373,10 +395,18 @@ namespace Lulu
                 if(pat)brain.Touch(Hit.Cheek,false,now);
             }
             Hit hover=raster.At(cursor.X-anchor.X+raster.Width/2,cursor.Y-anchor.Y+foot);
-            bool overHead=!settings.Pass&&!PanelVisible&&pressed==Hit.None&&hover==Hit.Cheek;
+            bool gestures=!settings.Pass&&!PanelVisible&&pressed==Hit.None;
+            bool overHead=gestures&&hover==Hit.Cheek;
+            if(pressed==Hit.Cheek&&!dragging&&now-pressedAt>=.55&&brain.Action!=Act.Cuddle)
+            {
+                brain.Perform(Act.Cuddle,now);
+                clicked=-10;
+            }
+            brain.Wave(now,dx,dy,gestures&&hover==Hit.None&&workingArea.Contains(cursor));
             brain.Stroke(now,Math.Abs(cursor.X-previousCursor.X)/scale,(float)(now-lastFrame),overHead);
             previousCursor=cursor;lastFrame=now;
-            Pose pose=brain.Tick(now,idle,PanelVisible||dragging?0:settings.Threshold,dx,dy,swing);
+            Pose pose=brain.Tick(now,idle,PanelVisible||dragging?0:settings.Threshold,dx,dy,swing,
+                !settings.Pass&&requestedAt<0);
             visibility.Update(now,hover!=Hit.None,brain.Action,brain.Elapsed,pressed!=Hit.None);
             visibility.Greet(ref pose,now);
             if(stroll!=null)stroll.Apply(ref pose,walking,settings.Girl);
@@ -406,6 +436,7 @@ namespace Lulu
                 Paint.Smooth(g);
                 float mid=decor.Canvas.Width*.5f;
                 Paint.Effects(g,mid,baseline,scale,brain.Action,brain.Elapsed,pose);
+                Paint.PlayCue(g,mid,baseline,raster,model,brain.Action,brain.Elapsed,pose);
                 if(spot.Scale>0)Paint.Bubble(g,brain.Words,brain.Fade,mid+spot.X-anchor.X,
                     baseline+spot.Y-anchor.Y,spot.Scale,settings.Girl,spot.Tail,spot.Below);
             }
@@ -420,6 +451,22 @@ namespace Lulu
         private void Mouse(int msg)
         {
             HandleMouse(msg,Win.CursorPoint());
+        }
+        private V FruitAt(Point cursor)
+        {
+            // A captured pointer can travel beyond the layered window. Keep
+            // the whole fruit, leaves included, on this monitor and canvas.
+            float left=Math.Max(-93,(workingArea.Left-anchor.X)/scale+20);
+            float right=Math.Min(93,(workingArea.Right-anchor.X)/scale-20);
+            float top=Math.Min(245,(anchor.Y-workingArea.Top)/scale-27);
+            return new V(Math.Max(left,Math.Min(right,(cursor.X-anchor.X)/scale)),
+                Math.Max(18,Math.Min(top,(anchor.Y-cursor.Y)/scale)),94);
+        }
+        private bool NearMouth(Point cursor)
+        {
+            PointF mouth=Actor.MouthCenter;
+            return Treat.InReach((cursor.X-anchor.X+raster.Width/2-mouth.X)/scale,
+                (cursor.Y-anchor.Y+foot-mouth.Y)/scale);
         }
         internal void HandleMouse(int msg,Point cursor)
         {
@@ -436,6 +483,9 @@ namespace Lulu
                 pressed=raster.At(cursor.X-anchor.X+raster.Width/2,cursor.Y-anchor.Y+foot);
                 if(pressed==Hit.None)return;
                 StopWalk(now);
+                pressedAt=now;
+                canFeed=pressed==Hit.Orange&&brain.Action!=Act.Toss&&brain.Action!=Act.Magic&&
+                    brain.Action!=Act.Change&&brain.Action!=Act.Cry&&!brain.IsNapping;
                 initial=anchor;down=cursor;dragging=false;
                 Win.SetCapture(pet.Handle);
                 return;
@@ -444,7 +494,13 @@ namespace Lulu
             if(msg==0x0200)
             {
                 int x=cursor.X-down.X,y=cursor.Y-down.Y;
-                if(!dragging && (Math.Abs(x)>4*density||Math.Abs(y)>4*density))
+                bool moved=Math.Abs(x)>4*density||Math.Abs(y)>4*density;
+                if(canFeed&&(moved||brain.Action==Act.Offer))
+                {
+                    brain.MoveFruit(now,FruitAt(cursor));clicked=-10;
+                    return;
+                }
+                if(!dragging&&moved)
                 {
                     dragging=true;brain.StartCarry(now);clicked=-10;
                 }
@@ -463,7 +519,17 @@ namespace Lulu
             Hit hit=pressed;
             pressed=Hit.None;
             if(Win.GetCapture()==pet.Handle) Win.ReleaseCapture();
-            if(dragging)
+            if(brain.Action==Act.Offer)
+            {
+                if(msg==0x0202)brain.MoveFruit(now,FruitAt(cursor));
+                brain.DropFruit(now,msg==0x0202&&NearMouth(cursor));
+            }
+            else if(brain.Action==Act.Cuddle)
+            {
+                if(msg==0x0202)brain.Play(Act.Heart,now,"抱够啦，送你一颗心！");
+                else brain.Play(Act.Watch,now,"");
+            }
+            else if(dragging)
             {
                 dragging=false;
                 needsLayout=true;
@@ -516,6 +582,22 @@ namespace Lulu
             if(PanelArt.IsSlider(c)){Store();return;}
             EndVisit(true);
             EndNotice();
+            if(c==Choice.Follow||c==Choice.Feed||c==Choice.HighFive)
+            {
+                if(settings.Pass&&c!=Choice.Follow)return;
+                if(hidden)ShowPet();
+                if(needsLayout)Layout();
+                double now=Now;
+                clicked=-10;
+                if(c==Choice.Follow)
+                {
+                    followStart=now;
+                    brain.Play(Act.Follow,now,"左右动一动，我跟你走！");
+                }
+                else brain.Perform(c==Choice.Feed?Act.Feed:Act.HighFive,now);
+                timer.Interval=24;
+                return;
+            }
             if(c==Choice.TryWalk||c==Choice.TryCheer)
             {
                 if(hidden)ShowPet();

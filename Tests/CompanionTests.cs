@@ -21,7 +21,8 @@ namespace Lulu
             o=Options.Read(path);
             Check(o.Walk&&o.Cheer&&o.Girl&&o.BoySkin==0&&o.GirlSkin==0&&o.CheerIndex==2,"upgrade and invalid values");
             Check(Outfit.All.Length==Options.SkinCount,"all looks have cards");
-            Check(PanelArt.Pick(160,218)==Choice.Skins&&PanelArt.Pick(270,218)==Choice.Settings,"page buttons");
+            Check(PanelArt.Pick(125,218)==Choice.Play&&PanelArt.Pick(191,218)==Choice.Skins&&
+                PanelArt.Pick(270,218)==Choice.Settings,"page buttons");
             Check(PanelArt.Pick(121,270)==Choice.Walk&&PanelArt.Pick(121,270,Choice.Skins)==Choice.Skin0&&
                 PanelArt.Pick(121,270,Choice.Settings)==Choice.Size0,"only visible page can be clicked");
             Check(PanelArt.Pick(80,345)==Choice.TryWalk&&PanelArt.Pick(80,465)==Choice.TryCheer&&
@@ -129,6 +130,12 @@ namespace Lulu
                 "pause automatic walk when every candidate would cross the cursor");
             Check(Stroll.Pick(rng,startLeft,areaOnlyRight,1,blocked)!=null,
                 "explicit preview is available near the pointer");
+            for(int n=0;n<300;n++)
+            {
+                var walk=Stroll.Pick(rng,new Point(683,550),areaOnlyRight,1,Point.Empty);
+                int span=Math.Abs(walk.End.X-walk.Start.X);
+                Check(span>=320&&span<=544&&span<=28*walk.Steps,"long walk with short steps");
+            }
             foreach(var area in new[]{new Rectangle(0,0,1366,720),new Rectangle(-1390,-150,1280,950),
                 new Rectangle(1920,-560,850,1560),new Rectangle(0,0,800,540)})
             foreach(float dpi in new[]{1,1.5f,2.5f})
@@ -140,7 +147,7 @@ namespace Lulu
                 var start=DesktopPet.LimitToArea(new Point(x,y),area,scale);
                 var walk=Stroll.Pick(rng,start,area,scale,Point.Empty);
                 Check(walk!=null&&walk.Position(0)==start&&walk.Position(walk.Duration)==walk.End&&
-                    walk.End!=start&&walk.Duration<=6,"safe endpoints "+start+" / "+area);
+                    walk.End!=start&&walk.Duration<=7.25f,"safe endpoints "+start+" / "+area);
                 Check(DesktopPet.LimitToArea(walk.End,area,scale)==walk.End,"no restart drift "+walk.End);
                 var bubble=BubbleSpot.Place(area,start,scale,dpi,Act.Cheer);
                 float s=bubble.Scale;
@@ -174,7 +181,7 @@ namespace Lulu
             Point origin=app.Position;
             Point menuPoint=new Point(origin.X,origin.Y-(int)(110*app.Image.Scale));
             app.ShowPanel(menuPoint);Pump(95);
-            ClickPanel(156,217);ClickPanel(240,301);
+            ClickPanel(191,217);ClickPanel(240,301);
             Check(app.PanelVisible&&!prefs.Girl&&prefs.Skin==Outfit.Sailor,"wardrobe dresses boy");
             ClickPanel(224,82);ClickPanel(236,461);
             Check(app.PanelVisible&&prefs.Girl&&prefs.Skin==Outfit.Night&&prefs.BoySkin==Outfit.Sailor,
@@ -209,7 +216,7 @@ namespace Lulu
             Check(app.PanelVisible&&app.Position==interrupted&&prefs.Position==interrupted&&app.State!=Act.Walk,
                 "opening settings stops and saves the current step");
             ClickPanel(79,345);
-            for(int i=0;app.State==Act.Walk&&i<70;i++)Pump(100);
+            for(int i=0;app.State==Act.Walk&&i<80;i++)Pump(100);
             Point arrived=app.Position;
             Check(app.State==Act.Watch&&arrived!=interrupted&&prefs.Position==arrived&&
                 Win.IsWindowVisible(app.Handle),"sit at the new saved location");

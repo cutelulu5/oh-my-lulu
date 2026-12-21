@@ -45,8 +45,8 @@ namespace Lulu
         }
         private static void Panel(Portraits faces)
         {
-            string[] names={"Panel","Skins","Settings"};
-            for(int page=0;page<3;page++)
+            string[] names={"Panel","Play","Skins","Settings"};
+            for(int page=0;page<names.Length;page++)
             using(var image=new Bitmap(PanelArt.W*2,PanelArt.H*2))
             using(var g=Graphics.FromImage(image))
             {
@@ -377,7 +377,9 @@ namespace Lulu
                 Icon(faces);
                 if(args.Length>0&&args[0]=="icon")return;
                 Directory.CreateDirectory("Preview");
-                Panel(faces);Outfits();
+                Panel(faces);
+                if(args.Length>0&&args[0]=="panel")return;
+                Outfits();
                 if(args.Length>0&&args[0]=="outfits")return;
                 ExpressionStudy();
                 if(args.Length>0&&args[0]=="expressions")return;

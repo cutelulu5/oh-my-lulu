@@ -10,8 +10,9 @@ namespace Lulu
     {
         None,Close,Reminders,Boy,Girl,Laugh,Cry,Heart,Magic,Dance,Spin,Size0,Size1,Size2,Size3,
         Idle0,Idle1,Idle2,Idle3,Top,Talk,Pass,Login,AutoFade,Transparency,FadeDelay,
-        Companion,Skins,Settings,Skin0,Skin1,Skin2,Skin3,
-        Perch,Snack,Walk,Cheer,Rate0,Rate1,Rate2,Rate3,TryPerch,TrySnack,TryWalk,TryCheer,Home,Hide,Exit
+        Companion,Play,Skins,Settings,Skin0,Skin1,Skin2,Skin3,
+        Perch,Snack,Walk,Cheer,Rate0,Rate1,Rate2,Rate3,TryPerch,TrySnack,TryWalk,TryCheer,
+        Feed,HighFive,Follow,Home,Hide,Exit
     }
 
     internal sealed class Portraits : IDisposable
@@ -75,8 +76,10 @@ namespace Lulu
             Areas.Add(Choice.Girl,new Rectangle(166,54,138,66));
             for(int i=0;i<6;i++)
                 Areas.Add(Choice.Laugh+i,new Rectangle(18+i*48,131,46,61));
+            for(int i=0;i<4;i++)
+                Areas.Add(Choice.Companion+i,new Rectangle(21+i*70,201,70,34));
             for(int i=0;i<3;i++)
-                Areas.Add(Choice.Companion+i,new Rectangle(20+i*94,201,94,34));
+                Areas.Add(Choice.Feed+i,new Rectangle(18,249+i*77,286,68));
             for(int i=0;i<4;i++)
             {
                 Areas.Add(Choice.Size0+i,new Rectangle(101+i*50,260,50,30));
@@ -109,6 +112,7 @@ namespace Lulu
             if(c>=Choice.Size0&&c<=Choice.FadeDelay)return page==Choice.Settings;
             if(c>=Choice.Skin0&&c<=Choice.Skin3)return page==Choice.Skins;
             if(c>=Choice.Perch&&c<=Choice.TryCheer)return page==Choice.Companion;
+            if(c>=Choice.Feed&&c<=Choice.Follow)return page==Choice.Play;
             return true;
         }
         public static Choice Pick(float x,float y,Choice page=Choice.Companion)
@@ -315,6 +319,7 @@ namespace Lulu
                 if(IsSlider(hover))tip=!prefs.AutoFade?"打开「空闲时半透明」后即可调节":
                     hover==Choice.Transparency?"越高越透明  ·  点数值输入 10～90%":"动作结束后变淡  ·  点数值输入 0～300 秒";
             }
+            else if(page==Choice.Play)tip=PlayPage(g,prefs,hover);
             else if(page==Choice.Skins)tip=WardrobePage(g,prefs,faces,hover);
             else tip=CompanionPage(g,prefs,hover);
             if(prefs.Pass&&hover==Choice.None)tip="点托盘头像 → 设置，可关闭鼠标穿透";
@@ -502,6 +507,10 @@ namespace Lulu
             int current=c==Choice.Transparency?prefs.Transparency:prefs.FadeDelay;
             SetSlider(c,current+steps,true);
         }
+        private bool NeedsTouch(Choice c)
+        {
+            return prefs.Pass&&(c==Choice.Feed||c==Choice.HighFive);
+        }
         protected override void OnMouseWheel(MouseEventArgs e)
         {
             Choice c=PanelArt.Pick(e.X/dpi,e.Y/dpi,page);
@@ -527,7 +536,7 @@ namespace Lulu
                 return;
             }
             Choice c=PanelArt.Pick(e.X/dpi,e.Y/dpi,page);
-            Cursor=PanelArt.IsSlider(c)?(!prefs.AutoFade?Cursors.Default:
+            Cursor=NeedsTouch(c)?Cursors.Default:PanelArt.IsSlider(c)?(!prefs.AutoFade?Cursors.Default:
                 e.X/dpi>=PanelArt.ValueBox(c).Left?Cursors.IBeam:Cursors.SizeWE)
                 :c==Choice.None?Cursors.SizeAll:Cursors.Hand;
             if(c!=hover){hover=c;Invalidate();}
@@ -602,6 +611,7 @@ namespace Lulu
         private void SelectItem(Choice c)
         {
             if(PanelArt.IsSlider(c))return;
+            if(NeedsTouch(c))return;
             if(c>=Choice.Companion&&c<=Choice.Settings)
             {
                 page=c;hover=c;Invalidate();

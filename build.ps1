@@ -31,7 +31,7 @@ try {
         if ($LASTEXITCODE) { throw 'Could not build the optional animation exporter.' }
     }
     if ($Verify -or $DesktopTest) {
-        & $compiler @common /target:exe /main:Lulu.Verification /out:build\Verify.exe @sources Tests\Verification.cs Tests\ReminderTests.cs Tests\ExpressionTests.cs Tests\PanelTests.cs Tests\VisitTests.cs Tests\CompanionTests.cs
+        & $compiler @common /target:exe /main:Lulu.Verification /out:build\Verify.exe @sources Tests\Verification.cs Tests\ReminderTests.cs Tests\ExpressionTests.cs Tests\PanelTests.cs Tests\VisitTests.cs Tests\CompanionTests.cs Tests\PlayTests.cs
         if ($LASTEXITCODE) { throw 'Could not build tests.' }
         & .\build\Verify.exe
         if ($LASTEXITCODE) { throw 'Verification failed.' }

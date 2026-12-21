@@ -1,6 +1,6 @@
 # Oh My Lulu · 噜噜桌宠
 
-两只会陪你工作、也会催你下班的 **Windows 3D 桌宠**。噜噜和噜妹会跟着光标转头，起身散步，偶尔挥挥手夸夸你。点一下肚子，它就会笑出两颗小门牙。把日程交给它，开会前 3 分钟，它会放大、挥手，偶尔还会跳一段舞。
+两只会陪你工作、也会催你下班的 **Windows 3D 桌宠**。把头顶的橘子拖到嘴边，噜噜会捧着脸嚼起来。在噜妹身旁挥挥鼠标，她会举起爪子等你击掌。还可以带它们散步、换衣服，或把日程交给它们，开会前 3 分钟就能收到提醒。
 
 <p align="center">
   <a href="https://github.com/cutelulu5/oh-my-lulu/releases/latest/download/OhMyLulu-Setup.exe"><strong>下载 Windows 安装包</strong></a> ·
@@ -25,7 +25,7 @@
 
 1. [下载 OhMyLulu-Setup.exe](https://github.com/cutelulu5/oh-my-lulu/releases/latest/download/OhMyLulu-Setup.exe)。在 [发行版页面](https://github.com/cutelulu5/oh-my-lulu/releases) 也可以展开 **Assets**，选择同名的 `.exe` 文件。
 2. 双击下载好的文件，点 **「安装并启动」**。如果希望每天开电脑就见到它，安装时勾选 **「开机自启」**。
-3. 噜噜会在桌面右下角向你招手。**按住它拖动**可以换位置，**右键点它**可以换成噜妹、调整大小或添加日程。
+3. 噜噜会在桌面右下角向你招手。**按住身体拖动**可以换位置，**右键点它**可以选择玩法、换成噜妹、调整大小或添加日程。
 
 <details>
 <summary>看看安装界面</summary>
@@ -68,6 +68,26 @@
 
 ## 和它玩
 
+从 **1.13.0** 起，右键点桌宠 → **「玩耍」**，可以喂橘子、击掌，或让它跟着你走。两位角色穿哪套衣服都能玩。
+
+<table>
+  <tr>
+    <td width="28%" align="center"><a href="Preview/Play.png"><img src="Preview/Play.png" width="100%" alt="玩耍页里的喂橘子、击个掌和跟我走"></a></td>
+    <td width="72%" align="center"><a href="Preview/web/Play.webp"><img src="Preview/web/Play.webp" width="100%" alt="把橘子拖到嘴边，在身旁挥手后点掌心，按住脸颊贴贴，让桌宠跟着鼠标走"></a></td>
+  </tr>
+</table>
+
+| 玩法 | 怎么玩 |
+| --- | --- |
+| 喂橘子 | 直接拖动头顶的橘子，看到嘴边冒出爱心就松手。它会嚼几口，再长出一颗新橘子。没送到嘴边，橘子会弹回去。选了「喂橘子」或它主动讨吃的时，也可以轻点发光的橘子。 |
+| 击个掌 | 在它安静坐着时，在脸旁的空白处左右挥动鼠标几次，或选「击个掌」。点一下亮起的掌心，它会眨眼蹦起来。 |
+| 贴贴 | 按住脸颊约半秒，它会闭眼依偎。松手送你一颗心，按住再移动仍能把它抱走。 |
+| 跟我走 | 选「跟我走」，在当前屏幕上左右移动鼠标。它会迈着小短腿跟上，靠近就停，换边又会跟过来。约 15 秒后坐下，点它也能提前停下。 |
+
+开启「空闲互动」后，桌宠偶尔也会主动伸爪或讨橘子。**关掉对话气泡仍能看着光圈玩**。开启「鼠标穿透」时，它不会发起这两种邀请。要恢复触摸，点托盘头像 →「设置」→ 关闭「鼠标穿透」。
+
+### 还有这些小动作
+
 <table>
   <tr>
     <td width="29%" align="center"><a href="Preview/Panel.png"><img src="Preview/Panel.png" width="100%" alt="右键点桌宠，在陪伴页试试散步、趴窗、工作鼓励和偷吃图标"></a></td>
@@ -109,7 +129,7 @@
   散步和鼓励演示，背景是示例壁纸
 </p>
 
-- **随机散步**　在同一窗口工作约 10 秒后，桌宠有机会起身散步或趴窗。两项都开着时随机选择，在桌面上也能散步。点 **「走一走」** 可以立刻出发。它会在当前屏幕内迈步、摆手，走到哪儿就坐在哪儿。点它可以中途叫停，重启后也会记住新位置。想让它固定在一处，关掉随机散步即可。
+- **随机散步**　在同一窗口工作约 10 秒后，桌宠有机会起身散步或趴窗。两项都开着时随机选择，在桌面上也能散步。点 **「走一走」** 可以立刻出发。现在它会迈更小的步子，走得更远。在标准大小、100% 显示缩放且空间充足时，一次横向走约 290～490 像素。自动散步会避开出发时的鼠标位置。点它可以中途叫停，重启后也会记住新位置。想让它固定在一处，关掉随机散步即可。
 - **趴窗陪伴**　它会搭着窗沿探出头，跟着光标转动眼睛。窗口最大化或上方空间不足时，它会头朝上扒着窗面，交替伸爪、蹬脚。鼠标仍能点到下面的标签页和按钮。切换应用或结束趴窗后，它会回到最近一次停留的位置。点「试一试」可以先看爬窗，再看探头。
 - **工作鼓励**　累计活跃工作约 1 分钟后，它会挥手送来第一句鼓励，比如「你负责发光，我负责鼓掌！」之后默认每隔 **5 分钟** 说一句，也可以改成 1、3 或 10 分钟。20 句鼓励语随机轮换，以文字气泡显示。点 **「夸夸我」** 可以马上看一句。关掉「工作鼓励」或「设置」里的「对话气泡」就会暂停自动鼓励。
 - **偷吃图标**　把桌宠所在屏幕上的桌面图标露出来，等到「空闲互动」设定的时间（默认 30 秒）。它会偷瞄两眼，吸走一枚图标，捧着脸嚼几口。你再移动鼠标或敲键盘，它就会先坏笑、眨眼，再把图标吐回去。每次离开最多偷吃一次。关闭「空闲互动」也会暂停自动偷吃。
@@ -192,7 +212,7 @@ Set-Location .\oh-my-lulu
 <details>
 <summary>源码结构和预览图导出</summary>
 
-[Desktop/](Desktop/) 包含 Windows 客户端。[Model.cs](Desktop/Model.cs) 组装角色，[Raster.cs](Desktop/Raster.cs) 负责渲染，[Behavior.cs](Desktop/Behavior.cs) 和 [Motion.cs](Desktop/Motion.cs) 处理互动与动作。[PerchScene.cs](Desktop/PerchScene.cs) 和 [SnackScene.cs](Desktop/SnackScene.cs) 分别绘制趴窗和图标互动。[Stroll.cs](Desktop/Stroll.cs) 生成路线和步态，[Outfit.cs](Desktop/Outfit.cs) 与 [Accessories.cs](Desktop/Accessories.cs) 绘制服装和配饰，[WorkCheers.cs](Desktop/WorkCheers.cs) 管理鼓励语及间隔。[Panel.cs](Desktop/Panel.cs) 管理设置面板。日程的计时、编辑和展示分别在 [Reminders.cs](Desktop/Reminders.cs)、[PlannerForm.cs](Desktop/PlannerForm.cs) 和 [ReminderView.cs](Desktop/ReminderView.cs) 中。
+[Desktop/](Desktop/) 包含 Windows 客户端。[Model.cs](Desktop/Model.cs) 组装角色，[Raster.cs](Desktop/Raster.cs) 负责渲染，[Behavior.cs](Desktop/Behavior.cs) 和 [Motion.cs](Desktop/Motion.cs) 处理互动与动作。[Play.cs](Desktop/Play.cs) 负责挥手识别、击掌、贴贴和喂食动作。[PerchScene.cs](Desktop/PerchScene.cs) 和 [SnackScene.cs](Desktop/SnackScene.cs) 分别绘制趴窗和图标互动。[Stroll.cs](Desktop/Stroll.cs) 生成路线和步态，[Outfit.cs](Desktop/Outfit.cs) 与 [Accessories.cs](Desktop/Accessories.cs) 绘制服装和配饰，[WorkCheers.cs](Desktop/WorkCheers.cs) 管理鼓励语及间隔。[Panel.cs](Desktop/Panel.cs) 管理设置面板。日程的计时、编辑和展示分别在 [Reminders.cs](Desktop/Reminders.cs)、[PlannerForm.cs](Desktop/PlannerForm.cs) 和 [ReminderView.cs](Desktop/ReminderView.cs) 中。
 
 [Preview/](Preview/) 中的角色图和动图由同一套模型和渲染器生成，日程界面使用示例数据。安装测试还会将安装窗口截图保存为 `build\test-setup.png`。
 
@@ -202,7 +222,7 @@ npm install --no-save --package-lock=false sharp@0.35.6
 node Tests/encode.cjs --readme
 ```
 
-Node.js 和 sharp 只用于导出动画。已用 Node.js 24 和 sharp 0.35.6 验证。`--readme` 输出三段适合网页的动图到 [Preview/web/](Preview/web/)。追加 `--walk` 只更新散步和鼓励演示。使用 `node Tests/encode.cjs --visits` 可单独生成趴窗和偷吃图标的本地演示 `build/Interactions.webp`。省略参数可在本地导出原有的无损动画。
+Node.js 和 sharp 只用于导出动画。已用 Node.js 24 和 sharp 0.35.6 验证。`--readme` 输出四段适合网页的动图到 [Preview/web/](Preview/web/)。追加 `--walk` 只更新散步和鼓励演示，追加 `--play` 只更新玩耍演示。使用 `node Tests/encode.cjs --visits` 可单独生成趴窗和偷吃图标的本地演示 `build/Interactions.webp`。省略参数可在本地导出原有的无损动画。
 
 </details>
 
