@@ -21,6 +21,7 @@ namespace XDesktop {
     void stop();
     bool compositing();
     bool hasIdleClock();
+    void skipTaskbar(xcb_window_t window);
     void applyShape(xcb_window_t window, const QImage &image, bool passive);
     QScreen *screenAt(QPoint native);
     QRect toLogical(const QRect &native);

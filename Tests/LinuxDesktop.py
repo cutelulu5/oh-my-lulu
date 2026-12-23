@@ -12,6 +12,7 @@ import time
 import xml.etree.ElementTree as ET
 
 PET = "噜噜桌宠"
+DECOR = "LuluDesk • 光影"
 PANEL = PET + " · 面板"
 PLANNER = "日程与提醒 · " + PET
 NOTICE = "噜噜提醒"
@@ -70,6 +71,13 @@ def window(title):
     handles = wait_for(lambda: visible(title), "Missing window " + title)
     assert len(handles) == 1, (title, handles)
     return handles[0]
+
+
+def check_taskbar(*titles):
+    for title in titles:
+        state = tool("xprop", "-id", window(title), "_NET_WM_STATE")
+        assert "_NET_WM_STATE_SKIP_TASKBAR" in state, (title, state)
+        assert "_NET_WM_STATE_SKIP_PAGER" in state, (title, state)
 
 
 def bounds(title):
@@ -146,6 +154,7 @@ def exercise(binary, home):
     try:
         window(PET)
         time.sleep(.55)
+        check_taskbar(PET, DECOR)
         assert not login.exists()
         assert mouse("getactivewindow")==background, "Pet took focus"
         original = bounds(PET)
@@ -163,7 +172,18 @@ def exercise(binary, home):
         assert abs((moved[1]-original[1])/scale+92)<3, (original,moved)
         assert "x=" in prefs.read_text() and "y=" in prefs.read_text()
         print("  transparent corners, no focus theft, hit testing and drag", flush=True)
+        for title in (PET, DECOR):
+            # Ask the WM to close the window. xdotool windowclose destroys it.
+            tool("wmctrl", "-ic", window(title))
+            closed(PET)
+            closed(DECOR)
+            assert pet.poll() is None, "Window close exited the app"
+            recall()
+            check_taskbar(PET, DECOR)
+            assert bounds(PET) == moved, "Position changed on restore"
+        print("  no taskbar entry, close to tray and restore the same process", flush=True)
         menu()
+        check_taskbar(PANEL)
         mouse("key","Escape")
         closed(PANEL)
         menu()
@@ -210,9 +230,11 @@ def exercise(binary, home):
         click(PANEL,127,365)
         saved("top",0)
         wait_for(lambda: not top(),"Could not turn off topmost")
+        check_taskbar(PET, DECOR)
         click(PANEL,127,365)
         saved("top",1)
         wait_for(top,"Could not turn on topmost")
+        check_taskbar(PET, DECOR)
         print("  panel, outfits, scale, numeric input, XDG autostart and topmost",flush=True)
         click(PANEL,128,398)
         saved("pass",1)
@@ -228,7 +250,7 @@ def exercise(binary, home):
         for y, name in [(344,"趴窗陪伴"), (470,"偷吃图标")]:
             menu()
             click(PANEL,232,y)
-            window(PET+" · "+name)
+            check_taskbar(PET+" · "+name)
             closed(PET)
             recall()
             closed(PET+" · "+name)
@@ -237,6 +259,7 @@ def exercise(binary, home):
         click(PANEL,225,26)
         window(PLANNER)
         time.sleep(.33)
+        check_taskbar(PLANNER)
         editor = bounds(PLANNER)
         assert editor[0]+editor[2] < bounds(PET)[0], "Planner overlaps the pet"
         click(PLANNER,138,182)
@@ -258,13 +281,19 @@ def exercise(binary, home):
         click(PLANNER,745,155)
         assert ET.parse(book).getroot().get("breakOn")=="0"
         click(PLANNER,397,111)
-        window(NOTICE)
+        check_taskbar(NOTICE)
         time.sleep(.67)
         assert mouse("getactivewindow")==window(PLANNER), "Preview stole keyboard focus"
         click(NOTICE,.5,.64)
         closed(NOTICE)
         mouse("key","Escape")
         closed(PLANNER)
+        menu()
+        click(PANEL,225,26)
+        check_taskbar(PLANNER)
+        tool("wmctrl", "-ic", window(PLANNER))
+        closed(PLANNER)
+        check_taskbar(PET, DECOR)
         position = bounds(PET)
         exit_app()
         print("  add, edit, delete, undo, daily settings, reminder preview and clean exit", flush=True)
@@ -302,6 +331,14 @@ def child(binary, composite):
             or os.environ.get("XDG_RUNTIME_DIR")!=str(home/"run")):
         raise RuntimeError("Refusing to send input outside the private test display")
     w, h = map(int,mouse("getdisplaygeometry").split())
+    # Xfwm adds these hints to tool windows itself. Check what the app sets
+    # before starting a WM, so a missing hint on UKUI/KWin cannot go unnoticed.
+    probe = sp.Popen([binary, "--check"])
+    try:
+        check_taskbar(PET, DECOR)
+        assert probe.wait(timeout=6) == 0
+    finally:
+        stop(probe)
     wm = sp.Popen(["xfwm4","--compositor="+composite])
     try:
         wait_for(lambda: "window id" in tool("xprop","-root","_NET_SUPPORTING_WM_CHECK"),"No window manager")
@@ -325,7 +362,7 @@ if __name__=="__main__":
         child(executable,sys.argv[3])
     else:
         for program in ("xvfb-run","Xvfb","xauth","xdotool","xmessage","xwininfo","xprop",
-                        "xfwm4","dbus-run-session","desktop-file-validate"):
+                        "wmctrl","xfwm4","dbus-run-session","desktop-file-validate"):
             if not shutil.which(program):
                 raise RuntimeError("Missing desktop test dependency "+program)
         for factor, mode in [(1,"off"),(1.75,"on")]:

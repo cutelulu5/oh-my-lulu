@@ -69,7 +69,11 @@ namespace Lulu
             decor=new Layer("LuluDesk • 光影",IntPtr.Zero,true);
             pet=new Layer("噜噜桌宠",decor.Handle,false);
             pet.Input=Mouse;
+#if LULU_LINUX
+            pet.Quit=decor.Quit=HideToTray;
+#else
             pet.Quit=ExitThread;
+#endif
             pet.LayoutChanged=delegate{needsLayout=true;};
             if(settings.Position.HasValue)anchor=settings.Position.Value;
             else Home();

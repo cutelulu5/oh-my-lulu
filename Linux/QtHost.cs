@@ -24,6 +24,14 @@ internal sealed partial class DesktopPet : IDisposable
     private void StartTimer() => Interval = 25;
     private void StopTimer() => Interval = 0;
     private void ExitThread() => Program.Quit();
+    private void HideToTray()
+    {
+        // A window manager can close both the pet and its effects layer.
+        if (hidden) return;
+        if (PanelVisible) panel.Close();
+        if (pressed != Hit.None) Mouse((int)QtEvent.Ungrab);
+        Choose(Choice.Hide);
+    }
     private void CreateTray() { if (!test) trayCreate(); }
     private void RefreshIcon() => planner?.UpdatePortraits(faces, settings.Girl);
     private void UpdateTray()

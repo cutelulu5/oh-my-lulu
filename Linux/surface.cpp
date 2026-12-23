@@ -109,6 +109,7 @@ public:
     }
 protected:
     void showEvent(QShowEvent *e) override {
+        if (!e->spontaneous()) XDesktop::skipTaskbar(winId());
         QWidget::showEvent(e);
         QTimer::singleShot(0,this,[this]{refreshShape();});
     }

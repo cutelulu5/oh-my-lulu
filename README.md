@@ -4,8 +4,8 @@
 
 <p align="center">
   <a href="https://github.com/cutelulu5/oh-my-lulu/releases/latest/download/OhMyLulu-Setup.exe"><strong>下载 Windows 安装包</strong></a> ·
-  <a href="https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.14.0/oh-my-lulu_1.14.0-1_amd64.deb"><strong>下载 Linux 安装包</strong></a> ·
-  <a href="https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.14.0/oh-my-lulu-1.14.0-linux-x86_64.tar.gz"><strong>下载 Linux 便携包</strong></a>
+  <a href="https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.14.1/oh-my-lulu_1.14.1-1_amd64.deb"><strong>下载 Linux 安装包</strong></a> ·
+  <a href="https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.14.1/oh-my-lulu-1.14.1-linux-x86_64.tar.gz"><strong>下载 Linux 便携包</strong></a>
 </p>
 
 <p align="center">
@@ -52,14 +52,15 @@
 
 | 选择一个版本 | 如何启动 |
 | --- | --- |
-| [安装包（.deb）](https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.14.0/oh-my-lulu_1.14.0-1_amd64.deb) | 推荐 openKylin 3.0 用户选择。用系统软件包安装器打开文件，安装后在应用菜单里搜索「噜噜桌宠」。 |
-| [便携包（.tar.gz）](https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.14.0/oh-my-lulu-1.14.0-linux-x86_64.tar.gz) | 解压，在解压出的文件夹中打开终端，运行 `./oh-my-lulu`。 |
+| [安装包（.deb）](https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.14.1/oh-my-lulu_1.14.1-1_amd64.deb) | 推荐 openKylin 3.0 用户选择。用系统软件包安装器打开文件，安装后在应用菜单里搜索「噜噜桌宠」。 |
+| [便携包（.tar.gz）](https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.14.1/oh-my-lulu-1.14.1-linux-x86_64.tar.gz) | 解压，在解压出的文件夹中打开终端，运行 `./oh-my-lulu`。 |
 | [从源码构建](#linux-build) | 在项目目录中执行 `./build-linux.sh`，然后运行 `./dist/oh-my-lulu`。 |
 
 发布的两个包都使用系统的 Qt 5、X11 和 glibc 2.38 及以上版本，无需另装 .NET 运行时或 Wine。其他发行版请先检查依赖，必要时在本机构建。
 
 - **试运行**　安装版执行 `oh-my-lulu --check`，便携版执行 `./oh-my-lulu --check`。桌宠会显示约 3 秒，输出缩放、合成器及托盘状态，然后退出。检查模式不会读写个人偏好和日程。
-- **操作**　按住身体拖动，右键打开面板。按 Esc 收起面板。隐藏桌宠或开启鼠标穿透后，再次启动同一程序即可显示桌宠并关闭穿透。托盘头像也能打开面板。
+- **托盘**　从 v1.14.1 起，桌宠启动后照常显示，任务栏只保留右侧系统托盘里的头像。按住身体可以拖动，右键点桌宠或单击托盘头像打开面板，按 Esc 收起面板。
+- **隐藏和退出**　关闭桌宠窗口会暂时隐藏桌宠，提醒继续运行。单击托盘头像可恢复显示。没有系统托盘或开启了鼠标穿透时，再次启动同一程序就能显示桌宠并关闭穿透。要完全退出，请右键点托盘头像或打开面板，选择「退出」。
 - **登录时启动**　默认关闭。打开「设置 → 登录时启动」才会写入当前用户的 `~/.config/autostart/oh-my-lulu.desktop`。移动可执行文件后请重新开启。卸载前请先关闭此项。
 - **本地数据**　偏好和日程位于 `~/.config/oh-my-lulu/`。设置过绝对路径 `XDG_CONFIG_HOME` 时，用该路径替代 `~/.config`。退出桌宠后可以备份或迁移 `preferences.ini` 和 `reminders.xml`。
 
@@ -232,10 +233,10 @@ sudo apt install build-essential clang zlib1g-dev pkg-config qtbase5-dev libx11-
 | 命令 | 用途 |
 | --- | --- |
 | `./build-linux.sh --verify` | 离屏运行共用的模型、动作、换肤、面板、提醒等测试，以及 Linux 配置和自启测试 |
-| `./build-linux.sh --desktop-test` | 加跑独立 Xvfb 桌面测试，覆盖 100% 和 175% 缩放、穿透、拖动、面板、日程、退出和再次启动 |
+| `./build-linux.sh --desktop-test` | 加跑独立 Xvfb 桌面测试，覆盖 100% 和 175% 缩放、任务栏隐藏、关闭与恢复、穿透、拖动、面板、日程、退出和再次启动 |
 | `./build-linux.sh --package` | 在 `dist/` 生成 amd64 安装包（.deb）、便携包（.tar.gz）和各自的 SHA-256 校验文件，自动解包核对程序内容 |
 
-桌面测试另需 `python3 xvfb xauth xdotool x11-utils xfwm4 dbus-daemon desktop-file-utils`，打包另需 `dpkg-dev desktop-file-utils tar gzip`。各选项可以组合。测试使用独立用户目录和虚拟显示器，不会向当前桌面发送模拟输入。
+桌面测试另需 `python3 xvfb xauth xdotool x11-utils wmctrl xfwm4 dbus-daemon desktop-file-utils`，打包另需 `dpkg-dev desktop-file-utils tar gzip`。各选项可以组合。测试使用独立用户目录和虚拟显示器，不会向当前桌面发送模拟输入。
 
 ### 构建 Windows 版
 

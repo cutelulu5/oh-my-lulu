@@ -14,6 +14,7 @@ namespace {
 xcb_connection_t *connection = nullptr;
 xcb_window_t root;
 xcb_atom_t compositeManager, activeWindow, processId, windowType, desktopType, normalType, extents, states, fullScreen;
+xcb_atom_t skipTaskbarState, skipPagerState;
 Display *clockDisplay = nullptr;
 XSyncCounter idleCounter = 0;
 QElapsedTimer compositionCheck;
@@ -73,6 +74,8 @@ bool start() {
     extents=atom("_NET_FRAME_EXTENTS");
     states=atom("_NET_WM_STATE");
     fullScreen=atom("_NET_WM_STATE_FULLSCREEN");
+    skipTaskbarState=atom("_NET_WM_STATE_SKIP_TASKBAR");
+    skipPagerState=atom("_NET_WM_STATE_SKIP_PAGER");
     openClock();
     return true;
 }
@@ -92,6 +95,22 @@ bool compositing() {
         compositionCheck.start();
     }
     return composed;
+}
+
+void skipTaskbar(xcb_window_t window) {
+    if (!connection || !window) return;
+    // KWin can list even Qt::Tool windows. Set the hints before each map,
+    // preserving Qt's other states (in particular, always-on-top).
+    auto current=property(window,states,XCB_ATOM_ATOM);
+    QVector<xcb_atom_t> missing;
+    for (auto id : {skipTaskbarState,skipPagerState})
+        if (!current.contains(id)) missing.append(id);
+    if (missing.isEmpty()) return;
+    auto cookie=xcb_change_property_checked(connection,XCB_PROP_MODE_APPEND,window,
+        states,XCB_ATOM_ATOM,32,missing.size(),missing.constData());
+    // Qt maps the window on a different X connection.
+    if (auto error=own(xcb_request_check(connection,cookie)))
+        qWarning("Could not set taskbar hints (X11 error %d)",error->error_code);
 }
 
 void applyShape(xcb_window_t window, const QImage &image, bool passive) {

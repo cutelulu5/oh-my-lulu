@@ -17,6 +17,7 @@
 #include <QScreen>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QShowEvent>
 #include <QSpinBox>
 #include <QStyledItemDelegate>
 #include <QTimer>
@@ -348,6 +349,10 @@ class Planner final : public QDialog {
         eventToPet(Daily,0,data);
     }
 protected:
+    void showEvent(QShowEvent *e) override {
+        if (!e->spontaneous()) XDesktop::skipTaskbar(winId());
+        QDialog::showEvent(e);
+    }
     void resizeEvent(QResizeEvent *e) override {
         const bool narrow=width()<740;
         columns->setDirection(narrow ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);

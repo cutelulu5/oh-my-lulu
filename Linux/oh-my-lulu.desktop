@@ -7,6 +7,7 @@ Comment[zh_CN]=在桌面陪伴你，提醒你休息和查看日程
 Exec=oh-my-lulu
 TryExec=oh-my-lulu
 Icon=oh-my-lulu
+StartupNotify=false
 StartupWMClass=oh-my-lulu
 Terminal=false
 Categories=Utility;Amusement;
