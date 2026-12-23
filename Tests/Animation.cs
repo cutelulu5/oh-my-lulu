@@ -276,7 +276,7 @@ namespace Lulu
             using(var output=Console.OpenStandardOutput())
             using(var writer=new BinaryWriter(output))
             using(var perch=new PerchScene(boy,edge,new Options{AutoFade=false},false))
-            using(var snack=new SnackScene(girl,spot,new Options{Girl=true,SizeIndex=2}))
+            using(var snack=new SnackScene(girl,spot,new Options{Girl=true,Height=230}))
             using(var image=new Bitmap(w,h,PixelFormat.Format32bppPArgb))
             using(var left=new Bitmap(perch.Size.Width,perch.Size.Height,PixelFormat.Format32bppPArgb))
             using(var right=new Bitmap(snack.Size.Width,snack.Size.Height,PixelFormat.Format32bppPArgb))

@@ -828,7 +828,7 @@ namespace Lulu
                 Check(WindowFromPoint(newPos)!=app.Handle,"pass through");
                 app.Choose(Choice.Pass);
                 app.Choose(Choice.Girl);Pump(180);Check(o.Girl&&app.State==Act.Change,"switch");
-                app.Choose(Choice.Home);app.Choose(Choice.Size2);Pump(100);Check(app.Image.Width>img.Width,"resize");
+                app.Choose(Choice.Home);o.Height=230;app.Choose(Choice.Size);Pump(100);Check(app.Image.Width>img.Width,"resize");
                 app.Choose(Choice.Top);Check((Win.GetWindowLong(app.Handle,-20)&8)==0,"unset topmost");
                 app.Choose(Choice.Hide);Check(!Win.IsWindowVisible(app.Handle),"hide");
                 app.Choose(Choice.Hide);Pump(80);Check(Win.IsWindowVisible(app.Handle),"restore");
