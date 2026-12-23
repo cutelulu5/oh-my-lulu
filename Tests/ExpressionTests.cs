@@ -72,7 +72,7 @@ namespace Lulu
                 }
                 Check(r.Image.GetPixel(147,69).G<218,"visible incisor seam");
                 Color muzzle=r.Image.GetPixel(248,114);
-                Check(muzzle.G>=(female?148:123)&&muzzle.B>=(female?27:17),"lighter orange around lips "+muzzle);
+                Check(muzzle.G>=123&&muzzle.B>=17,"unified orange around lips "+muzzle);
                 r.Clear();r.Draw(skull.Head,head,0xffffff);
                 r.Mouth(head,female,new Pose{Sad=1,CryTime=1});r.Resolve();
                 Check(r.Image.GetPixel(165,69).R<150,"teeth retract when crying");

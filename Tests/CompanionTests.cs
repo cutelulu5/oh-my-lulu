@@ -19,14 +19,15 @@ namespace Lulu
             Check(!o.Walk&&!o.Cheer&&o.CheerIndex==3&&o.Skin==Outfit.Night,"restore boy look and switches");
             o.Girl=true;
             Check(o.Skin==Outfit.Sailor,"girl look independent");
-            File.WriteAllText(path,"boySkin=4\ngirlSkin=-1\ncheerRate=77\ngirl=1\n");
+            File.WriteAllText(path,"boySkin="+Options.SkinCount+"\ngirlSkin=-1\ncheerRate=77\ngirl=1\n");
             o=Options.Read(path);
             Check(o.Walk&&o.Cheer&&o.Girl&&o.BoySkin==0&&o.GirlSkin==0&&o.CheerIndex==2,"upgrade and invalid values");
             Check(Outfit.All.Length==Options.SkinCount,"all looks have cards");
             Check(PanelArt.Pick(125,218)==Choice.Play&&PanelArt.Pick(191,218)==Choice.Skins&&
                 PanelArt.Pick(270,218)==Choice.Settings,"page buttons");
-            Check(PanelArt.Pick(121,270)==Choice.Walk&&PanelArt.Pick(121,270,Choice.Skins)==Choice.Skin0&&
-                PanelArt.Pick(121,270,Choice.Settings)==Choice.Size0,"only visible page can be clicked");
+            Check(PanelArt.Pick(121,270)==Choice.Walk&&PanelArt.Pick(60,270,Choice.Skins)==Choice.Skin0&&
+                PanelArt.Pick(250,460,Choice.Skins)==Choice.Skin5&&
+                PanelArt.Pick(121,270,Choice.Settings)==Choice.Size,"only visible page can be clicked");
             Check(PanelArt.Pick(80,345)==Choice.TryWalk&&PanelArt.Pick(80,465)==Choice.TryCheer&&
                 PanelArt.Pick(75,396)==Choice.Cheer&&PanelArt.Pick(270,520)==Choice.Rate3,"activity preview and timing");
             CheckScheduling(o);
@@ -184,14 +185,14 @@ namespace Lulu
             Point origin=app.Position;
             Point menuPoint=new Point(origin.X,origin.Y-(int)(110*app.Image.Scale));
             app.ShowPanel(menuPoint);Pump(95);
-            ClickPanel(191,217);ClickPanel(240,301);
+            ClickPanel(191,217);ClickPanel(60,460);
             Check(app.PanelVisible&&!prefs.Girl&&prefs.Skin==Outfit.Sailor,"wardrobe dresses boy");
-            ClickPanel(224,82);ClickPanel(236,461);
+            ClickPanel(224,82);ClickPanel(250,301);
             Check(app.PanelVisible&&prefs.Girl&&prefs.Skin==Outfit.Night&&prefs.BoySkin==Outfit.Sailor,
                 "switching role preserves both choices without closing wardrobe");
-            ClickPanel(86,303);
+            ClickPanel(60,303);
             Check(prefs.GirlSkin==Outfit.Classic&&app.PanelVisible,"return to classic");
-            ClickPanel(84,461);
+            ClickPanel(160,303);
             Check(prefs.GirlSkin==Outfit.Picnic&&prefs.BoySkin==Outfit.Sailor,"dress girl");
             ClickPanel(58,218);ClickPanel(271,521);
             Check(app.PanelVisible&&prefs.CheerIndex==3,"ten minute setting");

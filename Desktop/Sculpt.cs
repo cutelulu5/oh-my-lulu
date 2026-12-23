@@ -84,13 +84,13 @@ namespace Lulu
         private V FaceColor(V p)
         {
             float x=Math.Abs(p.X),y=p.Y,front=Mathx.Smooth(13,35,p.Z);
-            float d=Muzzle(Girl?1.05f*x:x,y);
-            float snout=Mathx.Smooth(Girl?1.13f:1.07f,Girl?.66f:.81f,d)*front;
+            float d=Muzzle(x,y);
+            float snout=Mathx.Smooth(1.07f,.81f,d)*front;
             // Honey yellow on the forehead, deeper gold around the cheeks.
             float cap=Mathx.Bell(x/51,(y-24)/44);
-            V fur=V.Mix(Tint(Girl?0xf7ac33:0xf9af34),Tint(Girl?0xffc655:0xffcc60),cap);
+            V fur=V.Mix(Tint(0xf9af34),Tint(0xffcc60),cap);
             float sides=Mathx.Smooth(28,55,x)*Mathx.Smooth(-36,-4,y);
-            fur=V.Mix(fur,Tint(Girl?0xffc85a:0xffce64),.72f*sides);
+            fur=V.Mix(fur,Tint(0xffce64),.72f*sides);
             float high=Math.Max(0,y);
             float edge=Mathx.Smooth(.63f,1.06f,x*x/(57*57)+high*high/(50*50));
             fur=V.Mix(fur,Tint(0xe89c2a),.32f*edge);
@@ -98,16 +98,13 @@ namespace Lulu
             fur=V.Mix(fur,Tint(0xd68221),.26f*front*brow);
             float chin=Mathx.Smooth(-19,-50,y);
             fur=V.Mix(fur,Tint(0xe48819),.63f*chin);
-            // The boy has a distinct tangerine muzzle. Lumei's is softer
-            // and blends farther into the peach-coloured cheeks.
+            // Unified face and muzzle palette across Lulu and Lumei.
             float orange=Mathx.Bell(x/51,(y-2)/40);
-            V nose=V.Mix(Tint(Girl?0xf79521:0xf27b16),Tint(Girl?0xffac2d:0xfd9615),orange);
+            V nose=V.Mix(Tint(0xf27b16),Tint(0xfd9615),orange);
             float hem=Mathx.Smooth(-39,-51,y);
-            nose=V.Mix(nose,Tint(Girl?0xed8a1d:0xe67412),.26f*chin+.18f*hem);
-            nose=V.Mix(nose,Tint(Girl?0xffb345:0xffa638),.11f*Mathx.Bell(x/18,(y+25)/10));
-            V c=V.Mix(fur,nose,snout);
-            if(Girl)c=V.Mix(c,Tint(0xff934b),.42f*front*Mathx.Bell((x-34)/12,(y+11)/12));
-            return c;
+            nose=V.Mix(nose,Tint(0xe67412),.26f*chin+.18f*hem);
+            nose=V.Mix(nose,Tint(0xffa638),.11f*Mathx.Bell(x/18,(y+25)/10));
+            return V.Mix(fur,nose,snout);
         }
 
         // A small colour difference marks the hems and sewn sections.
@@ -119,7 +116,7 @@ namespace Lulu
 
         public Sculpt(bool girl)
         {
-            Girl=girl; Skin=girl?0xfbc052:0xfdc454;
+            Girl=girl; Skin=0xfdc454;
             Head=new Mesh(124,76,HeadPoint,FaceColor);
             Torso=Mesh.Lathe(new float[,]{
                 {31,0,0},{42,44,37},{53,49,40.5f},{59,48.5f,39.5f},{68,46.2f,34.5f},
@@ -135,9 +132,9 @@ namespace Lulu
                 return new V(p.X*(1-.105f*y),y<-.68f?-.68f+(y+.68f)*.50f:y,p.Z);
             },delegate(V p){
                 float f=Mathx.Smooth(.60f,.10f,p.Z)+Mathx.Smooth(-.42f,-.82f,p.Y);
-                V c=V.Mix(Tint(girl?0xf29920:0xf18e14),Tint(0xe2740b),.6f*Mathx.Sat(f));
+                V c=V.Mix(Tint(0xf18e14),Tint(0xe2740b),.6f*Mathx.Sat(f));
                 float pad=Mathx.Bell(p.X/.84f,(p.Y-.18f)/.96f);
-                return V.Mix(c,Tint(girl?0xfec049:0xffb536),pad*(1-.43f*Mathx.Sat(f)));
+                return V.Mix(c,Tint(0xffb536),pad*(1-.43f*Mathx.Sat(f)));
             });
 
             Ear=Mesh.Globe(32,21,delegate(V p){

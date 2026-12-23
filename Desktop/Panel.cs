@@ -10,9 +10,9 @@ namespace Lulu
 {
     internal enum Choice
     {
-        None,Close,Reminders,Boy,Girl,Laugh,Cry,Heart,Magic,Dance,Spin,Size0,Size1,Size2,Size3,
+        None,Close,Reminders,Boy,Girl,Laugh,Cry,Heart,Magic,Dance,Spin,Size,
         Idle0,Idle1,Idle2,Idle3,Top,Talk,Pass,Login,AutoFade,Transparency,FadeDelay,
-        Companion,Play,Skins,Settings,Skin0,Skin1,Skin2,Skin3,
+        Companion,Play,Skins,Settings,Skin0,Skin1,Skin2,Skin3,Skin4,Skin5,
         Perch,Snack,Walk,Cheer,Rate0,Rate1,Rate2,Rate3,TryPerch,TrySnack,TryWalk,TryCheer,
         Feed,HighFive,Follow,Home,Hide,Exit
     }
@@ -68,7 +68,6 @@ namespace Lulu
         public const int W=322,H=622;
         private const int Ink=0x382c25,Soft=0x75685f,Accent=0xd45b13;
         private static readonly Dictionary<Choice,Rectangle> Areas=new Dictionary<Choice,Rectangle>();
-        public static readonly string[] Sizes={"小巧","标准","大号","超大"};
         public static readonly string[] Delays={"30 秒","1 分","3 分","关闭"};
         static PanelArt()
         {
@@ -82,13 +81,14 @@ namespace Lulu
                 Areas.Add(Choice.Companion+i,new Rectangle(21+i*70,201,70,34));
             for(int i=0;i<3;i++)
                 Areas.Add(Choice.Feed+i,new Rectangle(18,249+i*77,286,68));
+            Areas.Add(Choice.Size,new Rectangle(90,260,214,31));
             for(int i=0;i<4;i++)
             {
-                Areas.Add(Choice.Size0+i,new Rectangle(101+i*50,260,50,30));
                 Areas.Add(Choice.Idle0+i,new Rectangle(101+i*50,302,50,30));
                 Areas.Add(Choice.Rate0+i,new Rectangle(101+i*50,506,50,30));
-                Areas.Add(Choice.Skin0+i,new Rectangle(18+(i%2)*148,248+(i/2)*151,138,142));
             }
+            for(int i=0;i<Options.SkinCount;i++)
+                Areas.Add(Choice.Skin0+i,new Rectangle(18+(i%3)*98,248+(i/3)*151,90,142));
             Areas.Add(Choice.Top,new Rectangle(18,349,132,31));
             Areas.Add(Choice.Talk,new Rectangle(171,349,132,31));
             Areas.Add(Choice.Pass,new Rectangle(18,384,132,31));
@@ -111,8 +111,8 @@ namespace Lulu
         }
         internal static bool OnPage(Choice c,Choice page)
         {
-            if(c>=Choice.Size0&&c<=Choice.FadeDelay)return page==Choice.Settings;
-            if(c>=Choice.Skin0&&c<=Choice.Skin3)return page==Choice.Skins;
+            if(c>=Choice.Size&&c<=Choice.FadeDelay)return page==Choice.Settings;
+            if(c>=Choice.Skin0&&c<=Choice.Skin5)return page==Choice.Skins;
             if(c>=Choice.Perch&&c<=Choice.TryCheer)return page==Choice.Companion;
             if(c>=Choice.Feed&&c<=Choice.Follow)return page==Choice.Play;
             return true;
@@ -230,10 +230,13 @@ namespace Lulu
         // Give short waits more room on the track. The wheel and arrow
         // keys can still select any whole second from zero to five minutes.
         internal const int TrackX=100,TrackWidth=136,FooterY=574;
-        internal static bool IsSlider(Choice c) { return c==Choice.Transparency||c==Choice.FadeDelay; }
+        internal static bool IsSlider(Choice c) { return c==Choice.Size||c==Choice.Transparency||c==Choice.FadeDelay; }
+        internal static bool SliderEnabled(Choice c,Options prefs) { return c==Choice.Size||prefs.AutoFade; }
         internal static int SliderValue(Choice c,float x)
         {
             float t=Mathx.Sat((x-TrackX)/TrackWidth);
+            if(c==Choice.Size)
+                return Options.MinHeight+(int)Math.Round(t*(Options.MaxHeight-Options.MinHeight));
             if(c==Choice.Transparency)
                 return Options.MinTransparency+(int)Math.Round(t*(Options.MaxTransparency-Options.MinTransparency));
             if(t<=.4f)return (int)Math.Round(t*25);
@@ -242,7 +245,8 @@ namespace Lulu
         }
         internal static float SliderPosition(Choice c,int value)
         {
-            float t=c==Choice.Transparency?(float)(value-Options.MinTransparency)/(Options.MaxTransparency-Options.MinTransparency)
+            float t=c==Choice.Size?(float)(value-Options.MinHeight)/(Options.MaxHeight-Options.MinHeight)
+                   :c==Choice.Transparency?(float)(value-Options.MinTransparency)/(Options.MaxTransparency-Options.MinTransparency)
                    :value<=10?value*.04f:value<=60?.4f+(value-10)*.35f/50
                    :.75f+(value-60)*.25f/(Options.MaxFadeDelay-60);
             return TrackX+TrackWidth*t;
@@ -257,7 +261,7 @@ namespace Lulu
             bool hot=enabled&&hover==c;
             int accent=enabled?Accent:0xa69c94;
             float x=SliderPosition(c,value),y=r.Y+r.Height/2f;
-            string text=c==Choice.Transparency?value+"%":value==0?"立即":value+" 秒";
+            string text=c==Choice.Size?value+"px":c==Choice.Transparency?value+"%":value==0?"立即":value+" 秒";
             Paint.Text(g,title,20,r.Y,73,r.Height,12.5f,enabled?Ink:0xa69c94,false,false);
             Paint.Fill(g,Paint.C(0xeee9e4),TrackX,y-2.5f,TrackWidth,5,2.5f);
             if(x>TrackX)Paint.Fill(g,Paint.C(enabled?0xf69739:0xd9d2cc),TrackX,y-2.5f,x-TrackX,5,2.5f);
@@ -306,7 +310,7 @@ namespace Lulu
             string tip;
             if(page==Choice.Settings)
             {
-                Selector(g,"桌宠大小",Choice.Size0,Sizes,prefs.SizeIndex,hover);
+                Slider(g,Choice.Size,"桌宠大小",prefs.Height,true,hover);
                 Selector(g,"空闲互动",Choice.Idle0,Delays,prefs.IdleIndex,hover);
                 Toggle(g,Choice.Top,"保持置顶",prefs.OnTop,hover);
                 Toggle(g,Choice.Talk,"对话气泡",prefs.Talk,hover);
@@ -318,8 +322,9 @@ namespace Lulu
                 Slider(g,Choice.Transparency,"透明度",prefs.Transparency,prefs.AutoFade,hover);
                 Slider(g,Choice.FadeDelay,"等待时间",prefs.FadeDelay,prefs.AutoFade,hover);
                 tip="按住拖动  ·  双击看表演  ·  点击面板外收起";
-                if(IsSlider(hover))tip=!prefs.AutoFade?"打开「空闲时半透明」后即可调节":
-                    hover==Choice.Transparency?"越高越透明  ·  点数值输入 10～90%":"动作结束后变淡  ·  点数值输入 0～300 秒";
+                if(IsSlider(hover))tip=hover==Choice.Size?"拖动调节大小  ·  点数值输入 60～480px"
+                    :!prefs.AutoFade?"打开「空闲时半透明」后即可调节"
+                    :hover==Choice.Transparency?"越高越透明  ·  点数值输入 0～99%":"动作结束后变淡  ·  点数值输入 0～300 秒";
             }
             else if(page==Choice.Play)tip=PlayPage(g,prefs,hover);
             else if(page==Choice.Skins)tip=WardrobePage(g,prefs,faces,hover);
@@ -474,7 +479,7 @@ namespace Lulu
             var field=new TextBox {Name=c.ToString(),BorderStyle=BorderStyle.None,
                 TextAlign=HorizontalAlignment.Center,MaxLength=3,BackColor=Lulu.Paint.C(0xffe8c8),
                 ForeColor=Lulu.Paint.C(0xad4309),Font=Lulu.Paint.FontOf(12*dpi,true),
-                Text=(c==Choice.Transparency?prefs.Transparency:prefs.FadeDelay).ToString()};
+                Text=(c==Choice.Size?prefs.Height:c==Choice.Transparency?prefs.Transparency:prefs.FadeDelay).ToString()};
             number=field;
             Controls.Add(field);
             field.Width=(int)Math.Round((box.Width-8)*dpi);
@@ -507,8 +512,10 @@ namespace Lulu
         }
         private void SetSlider(Choice c,int value,bool commit)
         {
-            if(!prefs.AutoFade)return;
-            if(c==Choice.Transparency)
+            if(!PanelArt.SliderEnabled(c,prefs))return;
+            if(c==Choice.Size)
+                prefs.Height=Math.Max(Options.MinHeight,Math.Min(Options.MaxHeight,value));
+            else if(c==Choice.Transparency)
                 prefs.Transparency=Math.Max(Options.MinTransparency,Math.Min(Options.MaxTransparency,value));
             else prefs.FadeDelay=Math.Max(0,Math.Min(Options.MaxFadeDelay,value));
             Invalidate();
@@ -518,7 +525,7 @@ namespace Lulu
         }
         private void Nudge(Choice c,int steps)
         {
-            int current=c==Choice.Transparency?prefs.Transparency:prefs.FadeDelay;
+            int current=c==Choice.Size?prefs.Height:c==Choice.Transparency?prefs.Transparency:prefs.FadeDelay;
             SetSlider(c,current+steps,true);
         }
         private bool NeedsTouch(Choice c)
@@ -550,7 +557,7 @@ namespace Lulu
                 return;
             }
             Choice c=PanelArt.Pick(e.X/dpi,e.Y/dpi,page);
-            Cursor=NeedsTouch(c)?Cursors.Default:PanelArt.IsSlider(c)?(!prefs.AutoFade?Cursors.Default:
+            Cursor=NeedsTouch(c)?Cursors.Default:PanelArt.IsSlider(c)?(!PanelArt.SliderEnabled(c,prefs)?Cursors.Default:
                 e.X/dpi>=PanelArt.ValueBox(c).Left?Cursors.IBeam:Cursors.SizeWE)
                 :c==Choice.None?Cursors.SizeAll:Cursors.Hand;
             if(c!=hover){hover=c;Invalidate();}
@@ -563,7 +570,7 @@ namespace Lulu
             down=PanelArt.Pick(e.X/dpi,e.Y/dpi,page);
             if(PanelArt.IsSlider(down))
             {
-                if(!prefs.AutoFade){down=Choice.None;return;}
+                if(!PanelArt.SliderEnabled(down,prefs)){down=Choice.None;return;}
                 hover=down;
                 if(e.X/dpi>=PanelArt.ValueBox(down).Left)
                 {

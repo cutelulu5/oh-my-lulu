@@ -20,14 +20,14 @@ namespace Lulu
         }
         private static void CheckSettings()
         {
-            Options o=new Options{Girl=true,IdleIndex=2,Talk=false,SizeIndex=3,Pass=true,OnTop=false,Position=new Point(-481,905)};
+            Options o=new Options{Girl=true,IdleIndex=2,Talk=false,Height=282,Pass=true,OnTop=false,Position=new Point(-481,905)};
             string path=Path.GetFullPath("build/test.ini");
             Check(o.Save(path)&&o.Save(path),"save and overwrite");
             Options r=Options.Read(path);
             Check(r.Position==o.Position&&r.Girl&&r.Pass&&!r.OnTop&&!r.Talk&&r.Threshold==180&&r.Height==282,"prefs roundtrip");
             File.WriteAllText(path,"size=99\nidle=-23\nx=99999999\ny=1000\nbroken");
             r=Options.Read(path);
-            Check(r.Position==null&&r.SizeIndex==1&&r.Threshold==30,"invalid prefs");
+            Check(r.Position==null&&r.Height==Options.DefaultHeight&&r.Threshold==30,"invalid prefs");
             var work=new Rectangle(-1920,-50,1920,1032);
             var p=DesktopPet.LimitToArea(new Point(89,1456),work,1.5f);
             Check(p.X<=-133&&p.Y<=972,"monitor clamp");
@@ -271,10 +271,9 @@ namespace Lulu
                         Color pixel=r.Image.GetPixel((int)p.X,(int)p.Y);
                         int i=y<0?0:1;
                         if(yaw==0)reference[i]=pixel;
-                        // Keep the forehead close to the warmer video frames.
-                        // The two oranges remain distinct from the yellow fur.
-                        int green=y<0?(s.Girl?164:140):(s.Girl?197:203);
-                        int blue=y<0?(s.Girl?37:13):(s.Girl?84:95);
+                        // Unified warm forehead and muzzle palette for Lulu and Lumei.
+                        int green=y<0?140:203;
+                        int blue=y<0?13:95;
                         Check(pixel.A==255 && pixel.R>=245 &&
                               Math.Abs(pixel.G-green)<=8 && Math.Abs(pixel.B-blue)<=9,
                             "warm material at "+yaw+" / "+y+" "+pixel);
@@ -643,7 +642,7 @@ namespace Lulu
                 Color hand=r.Image.GetPixel(118+(girl?47:55),231);
                 Color foot=r.Image.GetPixel(118+(girl?26:33),258);
                 Check(hand.R>=247 && hand.G>=183 && hand.B>=70,"warm paw "+hand);
-                Check(foot.R>=248 && foot.G>=(girl?184:173) && foot.B>=(girl?60:45),"warm foot "+foot);
+                Check(foot.R>=248 && foot.G>=173 && foot.B>=45,"warm foot "+foot);
                 if(!girl)
                 {
                     Color chest=r.Image.GetPixel(118,210);
@@ -840,7 +839,7 @@ namespace Lulu
                 ClickPanel(256,218);
                 ClickPanel(245,364);Check(!o.Talk&&app.PanelVisible,"toggle captions");
                 ClickPanel(272,315);Check(o.Threshold==0,"disable idle");
-                ClickPanel(122,277);Check(o.SizeIndex==0&&app.PanelVisible,"select small");
+                ClickPanel(100,275);Check(o.Height==Options.MinHeight&&app.PanelVisible,"select small");
                 ClickPanel(70,84);Check(!o.Girl&&!app.PanelVisible&&app.State==Act.Change,"panel -> Lulu");
                 app.HandleMouse(0x205,face);Pump(100);ClickPanel(271,157);
                 Check(app.State==Act.Spin&&!app.PanelVisible,"panel -> spin");
@@ -867,7 +866,7 @@ namespace Lulu
                 else if(args.Length==1&&args[0]=="play-desktop")
                 {
                     Point pointer=Point.Empty;
-                    var o=new Options{Girl=true,GirlSkin=Outfit.Picnic,SizeIndex=0,Talk=false,Walk=false,IdleIndex=3};
+                    var o=new Options{Girl=true,GirlSkin=Outfit.Picnic,Height=132,Talk=false,Walk=false,IdleIndex=3};
                     using(var app=new DesktopPet(null,o,true,delegate{return pointer;}))
                         LivePlay(app,o,delegate(Point p){pointer=p;});
                 }

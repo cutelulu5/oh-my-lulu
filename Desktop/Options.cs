@@ -13,7 +13,7 @@ namespace Lulu
     {
         public bool Girl,Pass;
         public bool OnTop=true,Talk=true,AutoFade=true,Perch=true,Snack=true,Walk=true,Cheer=true;
-        public const int SkinCount=4;
+        public const int SkinCount=6;
         public int BoySkin,GirlSkin,CheerIndex=2;
         public static readonly int[] CheerMinutes={1,3,5,10};
         public int Skin
@@ -21,13 +21,13 @@ namespace Lulu
             get{return Girl?GirlSkin:BoySkin;}
             set{if(Girl)GirlSkin=value;else BoySkin=value;}
         }
-        public const int MinTransparency=10,MaxTransparency=90,MaxFadeDelay=300;
+        public const int MinTransparency=0,MaxTransparency=99,MaxFadeDelay=300;
         public int Transparency=50,FadeDelay;
+        public const int MinHeight=60,MaxHeight=480,DefaultHeight=180;
         public static readonly int[] Heights={132,180,230,282};
         public static readonly int[] Intervals={30,60,180,0};
-        public int SizeIndex=1,IdleIndex=0;
+        public int Height=DefaultHeight,IdleIndex=0;
         public Point? Position;
-        public int Height { get {return Heights[SizeIndex];} }
         public int Threshold { get {return Intervals[IdleIndex];} }
         public static string DirectoryPath
         {
@@ -66,7 +66,8 @@ namespace Lulu
                         case "girlSkin":if(n>=0&&n<SkinCount)o.GirlSkin=n;break;
                         case "transparency":if(n>=MinTransparency&&n<=MaxTransparency)o.Transparency=n;break;
                         case "fadeDelay":if(n>=0&&n<=MaxFadeDelay)o.FadeDelay=n;break;
-                        case "size": if(n>=0&&n<Heights.Length)o.SizeIndex=n;break;
+                        case "height": if(n>=MinHeight&&n<=MaxHeight)o.Height=n;break;
+                        case "size": if(n>=0&&n<Heights.Length)o.Height=Heights[n];break;
                         case "idle": if(n>=0&&n<Intervals.Length)o.IdleIndex=n;break;
                         case "x":if(n>=-100000&&n<=100000)x=n;break;
                         case "y":if(n>=-100000&&n<=100000)y=n;break;
@@ -88,7 +89,7 @@ namespace Lulu
                     +"\r\nperch="+(Perch?1:0)+"\r\nsnack="+(Snack?1:0)
                     +"\r\nwalk="+(Walk?1:0)+"\r\ncheer="+(Cheer?1:0)+"\r\ncheerRate="+CheerIndex
                     +"\r\nboySkin="+BoySkin+"\r\ngirlSkin="+GirlSkin
-                    +"\r\ntransparency="+Transparency+"\r\nfadeDelay="+FadeDelay+"\r\nsize="+SizeIndex+"\r\nidle="+IdleIndex+"\r\n";
+                    +"\r\ntransparency="+Transparency+"\r\nfadeDelay="+FadeDelay+"\r\nheight="+Height+"\r\nidle="+IdleIndex+"\r\n";
                 if(Position.HasValue) data+="x="+Position.Value.X+"\r\ny="+Position.Value.Y+"\r\n";
                 File.WriteAllText(path+".tmp",data,new UTF8Encoding(false));
                 if(File.Exists(path))File.Replace(path+".tmp",path,null);

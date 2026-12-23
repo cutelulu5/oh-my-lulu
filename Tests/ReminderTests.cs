@@ -325,7 +325,7 @@ namespace Lulu
             }
             Check(engine.Book.Items.Count==1&&engine.Book.Items[0].Notified==DateTime.MinValue,"preview is separate");
             SendMessage(app.ReminderHandle,0x202,IntPtr.Zero,IntPtr.Zero);Pump(165);
-            Check(app.ReminderHandle==IntPtr.Zero&&Win.IsWindowVisible(app.Handle)&&app.Position==anchor&&o.SizeIndex==0,
+            Check(app.ReminderHandle==IntPtr.Zero&&Win.IsWindowVisible(app.Handle)&&app.Position==anchor&&o.Height==Options.MinHeight,
                 "click to dismiss and restore");
             window.Close();Pump(110);
             app.Choose(Choice.Pass);app.Choose(Choice.Hide);

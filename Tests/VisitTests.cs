@@ -177,7 +177,7 @@ namespace Lulu
             {
                 int x=side<0?area.Left+64:area.Right-64;
                 var center=new Point(x,area.Top+area.Height/2);
-                prefs.SizeIndex=side<0?0:3;
+                prefs.Height=side<0?Options.MinHeight:Options.MaxHeight;
                 int size=(int)(48*dpi);
                 using(var scene=new SnackScene(model,new IconSpot(center,size,new IntPtr(7),new Bitmap(size,size),area,dpi),prefs))
                 using(var img=new Bitmap(scene.Size.Width,scene.Size.Height,PixelFormat.Format32bppPArgb))

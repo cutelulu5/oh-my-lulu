@@ -8,14 +8,31 @@ namespace Lulu
     // and the background of the corresponding fitting-room card.
     internal sealed class Outfit
     {
-        public const int Classic=0,Sailor=1,Picnic=2,Night=3;
-        public const int SailorNavy=0x2f5790;
+        // 0..2: original kept skins (old unisex Sailor removed); 3..5: new gender-specific skins.
+        public const int Classic=0,Picnic=1,Night=2,Sailor=3,Forest=4,Starry=5;
+        public const int SailorNavy=0x23477a,ForestGreen=0x4d8053,NightBlue=0x3b5187;
+        public static bool IsNew(int style) { return style>=Sailor; }
+
         public static readonly Outfit[] All={
             new Outfit("经典原款",0xfff1da,0xb45813,0xeea0a6,0xffe0da,0xf38690,0xe8b09b),
-            new Outfit("晴空水手",0xe6f3ff,0x29558e,0x91bcec,0xfffef9,0xe95450,0x6da3df),
             new Outfit("草莓野餐",0xffe8e8,0xc63f57,0xf48a94,0xffe4de,0xe84257,0xf57780),
-            new Outfit("星月晚安",0xeeeaff,0x6551aa,0x8078c9,0xceceff,0x6754b0,0x8d83d0)
+            new Outfit("星月晚安",0xeeeaff,0x6551aa,0x8078c9,0xceceff,0x6754b0,0x8d83d0),
+            new Outfit("海风小水手",0xe6f3ff,0x244b82,0x2e5b99,0xfffdf5,0xe64f4a,0x23477a),
+            new Outfit("森林小探险",0xeaf5eb,0x2d603b,0x4d8053,0xfff8eb,0xf26b3a,0xd5bc91),
+            new Outfit("星夜小睡衣",0xeaeffa,0x354980,0x3b5187,0x6c87be,0x2a3b69,0x3d548c)
         };
+        public static readonly Outfit[] GirlAll={
+            new Outfit("经典原款",0xfff1da,0xb45813,0xeea0a6,0xffe0da,0xf38690,0xe8b09b),
+            new Outfit("草莓野餐",0xffe8e8,0xc63f57,0xf48a94,0xffe4de,0xe84257,0xf57780),
+            new Outfit("星月晚安",0xeeeaff,0x6551aa,0x8078c9,0xceceff,0x6754b0,0x8d83d0),
+            new Outfit("海盐水手裙",0xeaf6ff,0x296094,0x6eb2eb,0xfffdf8,0xf26d7d,0x6eb2eb),
+            new Outfit("草莓甜心裙",0xffecef,0xb83b55,0xf48998,0xfff9f5,0xe64b64,0xf0687b),
+            new Outfit("月光晚安裙",0xf2ecff,0x5e479e,0xa390e0,0xeae3ff,0x7c65c4,0xa390e0)
+        };
+        public static Outfit For(bool girl,int style)
+        {
+            return (girl?GirlAll:All)[style];
+        }
         public readonly string Name;
         public readonly int Paper,Ink,Shade,Light,Accent,Cap;
         private Outfit(string name,int paper,int ink,int shade,int light,int accent,int cap)
@@ -23,19 +40,15 @@ namespace Lulu
             Name=name;Paper=paper;Ink=ink;Shade=shade;Light=light;Accent=accent;Cap=cap;
         }
 
-        private static void Stitch(Graphics g,int style,int row,int col)
+        private static void Crescent(Graphics g,float x,float y,float r,int moonColor,int bgColor)
         {
-            if(style==Sailor)
-            {
-                using(var pen=Paint.Stroke(Paint.C(0xfffdf4),3.1f))
-                {
-                    g.DrawEllipse(pen,-3.5f,5,7,7);
-                    g.DrawLine(pen,0,6,0,-10);
-                    g.DrawLine(pen,-6,1,6,1);
-                    g.DrawArc(pen,-10,-10,20,14,187,166);
-                }
-            }
-            else if(style==Picnic)
+            Paint.Oval(g,Paint.C(moonColor),x,y,r,r);
+            Paint.Oval(g,Paint.C(bgColor),x+r*.38f,y+r*.28f,r*.8f,r*.8f);
+        }
+
+        private static void OriginalStitch(Graphics g,int style,int row,int col)
+        {
+            if(style==Picnic)
             {
                 for(int i=0;i<5;i++)
                 {
@@ -54,42 +67,177 @@ namespace Lulu
 
         // Sew the same repeat into the curved seat and both trouser legs.
         // The leg panel is cut across the grain and has a different UV scale.
-        public static Print Weave(int style,bool leg)
+        public static Print Weave(bool girl,int style,bool leg)
         {
             const int width=768,height=256;
             using(var cloth=new Bitmap(width,height,PixelFormat.Format32bppArgb))
             using(var g=Graphics.FromImage(cloth))
             {
                 Paint.Smooth(g);
-                g.Clear(Paint.C(style==Sailor?0x599ce2:style==Picnic?0xffeee1:0x9991e6));
-                if(style==Picnic)
+                if(style==Picnic||style==Night)
                 {
-                    using(var yarn=new SolidBrush(Paint.C(0xf34654,103)))
+                    g.Clear(Paint.C(style==Picnic?0xffeee1:0x9991e6));
+                    if(style==Picnic)
                     {
-                        for(int x=0;x<width;x+=leg?96:48)g.FillRectangle(yarn,x,0,leg?48:24,height);
-                        for(int y=0;y<height;y+=leg?64:32)g.FillRectangle(yarn,0,y,width,leg?32:16);
+                        using(var yarn=new SolidBrush(Paint.C(0xf34654,103)))
+                        {
+                            for(int x=0;x<width;x+=leg?96:48)g.FillRectangle(yarn,x,0,leg?48:24,height);
+                            for(int y=0;y<height;y+=leg?64:32)g.FillRectangle(yarn,0,y,width,leg?32:16);
+                        }
+                    }
+                    int count=leg?6:12;
+                    for(int row=0;row<(leg?1:3);row++)
+                    for(int col=-1;col<=count;col++)
+                    {
+                        var state=g.Save();
+                        float x=(col+.5f*(row%2))*width/count;
+                        g.TranslateTransform(x,leg?121:178-39*row);
+                        g.ScaleTransform(leg?2.48f:.94f,leg?1.54f:1.08f);
+                        g.RotateTransform(13*Mathx.Cos(4*row+2.43f*col));
+                        OriginalStitch(g,style,row,col);
+                        g.Restore(state);
                     }
                 }
-                if(style==Sailor)
+                else if(!girl)
                 {
-                    using(var yarn=new SolidBrush(Color.White))
+                    if(style==Sailor)
                     {
-                        int y=leg?199:206;
-                        g.FillRectangle(yarn,0,y,width,leg?11:6);
-                        g.FillRectangle(yarn,0,y+(leg?20:11),width,leg?11:6);
+                        g.Clear(Paint.C(0x2c5794));
+                        using(var seam=new SolidBrush(Paint.C(0x23477a,110)))
+                        for(int x=0;x<width;x+=leg?64:32)
+                            g.FillRectangle(seam,x,0,leg?4:2,height);
+                        using(var stripe=new SolidBrush(Paint.C(0xfffdf6)))
+                        {
+                            int y=leg?195:205;
+                            g.FillRectangle(stripe,0,y,width,leg?10:6);
+                            g.FillRectangle(stripe,0,y+(leg?19:11),width,leg?10:6);
+                        }
+                    }
+                    else if(style==Forest)
+                    {
+                        g.Clear(Paint.C(0x4d8053));
+                        using(var rib=new SolidBrush(Paint.C(0x3d6a43,95)))
+                        for(int x=0;x<width;x+=leg?36:18)
+                            g.FillRectangle(rib,x,0,leg?5:3,height);
+                        using(var stitch=new SolidBrush(Paint.C(0xd9c394,155)))
+                        {
+                            int y=leg?204:210;
+                            for(int x=0;x<width;x+=leg?28:16)
+                                g.FillRectangle(stitch,x,y,leg?14:8,leg?5:3);
+                        }
+                        if(!leg)
+                        {
+                            using(var pocket=new SolidBrush(Paint.C(0x3e6b44,185)))
+                            {
+                                foreach(int px in new[]{140,width-230})
+                                {
+                                    g.FillRectangle(pocket,px,108,88,68);
+                                    Paint.Outline(g,Paint.C(0xd9c394,190),px,108,88,68,8,3f);
+                                }
+                            }
+                        }
+                    }
+                    else
+                    {
+                        g.Clear(Paint.C(NightBlue));
+                        int count=leg?5:10;
+                        for(int row=0;row<(leg?1:3);row++)
+                        for(int col=-1;col<=count;col++)
+                        {
+                            var state=g.Save();
+                            float x=(col+.5f*(row%2))*width/count;
+                            g.TranslateTransform(x,leg?124:176-40*row);
+                            g.ScaleTransform(leg?2.2f:.92f,leg?1.35f:1.0f);
+                            g.RotateTransform(14*Mathx.Cos(3*row+2.1f*col));
+                            if((row+col)%3==0)Crescent(g,0,0,9.5f,0xffe07a,NightBlue);
+                            else Paint.Star(g,0,0,(row+col)%2==0?8.5f:6.2f,Paint.C((row+col)%2==0?0xfff6cf:0xffe07a));
+                            g.Restore(state);
+                        }
                     }
                 }
-                int count=leg?6:12;
-                for(int row=0;row<(leg?1:3);row++)
-                for(int col=-1;col<=count;col++)
+                else
                 {
-                    var state=g.Save();
-                    float x=(col+.5f*(row%2))*width/count;
-                    g.TranslateTransform(x,leg?121:178-39*row);
-                    g.ScaleTransform(leg?2.48f:.94f,leg?1.54f:1.08f);
-                    g.RotateTransform(13*Mathx.Cos(4*row+2.43f*col));
-                    Stitch(g,style,row,col);
-                    g.Restore(state);
+                    if(style==Sailor)
+                    {
+                        g.Clear(Paint.C(0x74b5ec));
+                        using(var pleat=new SolidBrush(Paint.C(0x5a9ed9,82)))
+                        for(int x=0;x<width;x+=leg?64:32)
+                            g.FillRectangle(pleat,x,0,leg?22:11,height);
+                        using(var stripe=new SolidBrush(Paint.C(0xfffdf8)))
+                        {
+                            int y=leg?196:206;
+                            g.FillRectangle(stripe,0,y,width,leg?10:6);
+                            g.FillRectangle(stripe,0,y+(leg?19:11),width,leg?8:5);
+                        }
+                        int count=leg?5:10;
+                        for(int col=0;col<count;col++)
+                        {
+                            float x=(col+.5f)*width/count;
+                            Paint.Oval(g,Paint.C(0xfffdf8,225),x,leg?126:152,leg?8.5f:4.5f,leg?5.5f:4.5f);
+                        }
+                    }
+                    else if(style==Forest)
+                    {
+                        g.Clear(Paint.C(0xfff3ee));
+                        using(var yarn=new SolidBrush(Paint.C(0xf58d9b,94)))
+                        {
+                            for(int x=0;x<width;x+=leg?64:32)g.FillRectangle(yarn,x,0,leg?32:16,height);
+                            for(int y=0;y<height;y+=leg?48:24)g.FillRectangle(yarn,0,y,width,leg?24:12);
+                        }
+                        int count=leg?5:10;
+                        for(int row=0;row<(leg?1:2);row++)
+                        for(int col=0;col<count;col++)
+                        {
+                            var state=g.Save();
+                            float x=(col+.5f*(row%2))*width/count;
+                            g.TranslateTransform(x,leg?124:162-44*row);
+                            g.ScaleTransform(leg?1.9f:.78f,leg?1.2f:.88f);
+                            for(int i=0;i<5;i++)
+                            {
+                                Paint.Oval(g,Color.White,0,5.4f,3.6f,5.2f);
+                                g.RotateTransform(72);
+                            }
+                            Paint.Oval(g,Paint.C(0xffc947),0,0,3.8f,3.8f);
+                            g.Restore(state);
+                        }
+                    }
+                    else
+                    {
+                        g.Clear(Paint.C(0xa390e0));
+                        int count=leg?5:10;
+                        for(int row=0;row<(leg?1:3);row++)
+                        for(int col=-1;col<=count;col++)
+                        {
+                            var state=g.Save();
+                            float x=(col+.5f*(row%2))*width/count;
+                            g.TranslateTransform(x,leg?122:174-38*row);
+                            g.ScaleTransform(leg?2.1f:.88f,leg?1.3f:.95f);
+                            g.RotateTransform(11*Mathx.Cos(3.2f*row+2.4f*col));
+                            if((row+col)%4==0)Crescent(g,0,0,9f,0xffe588,0xa390e0);
+                            else Paint.Star(g,0,0,(row+col)%2==0?8.5f:5.8f,(row+col)%2==0?Color.White:Paint.C(0xffe588));
+                            g.Restore(state);
+                        }
+                    }
+                }
+                g.Flush();
+                return new Print(cloth);
+            }
+        }
+
+        // Crisp vertical-striped pajama fabric for Lulu's starry night top.
+        public static Print BoyPajamaShirt()
+        {
+            const int width=512,height=256;
+            using(var cloth=new Bitmap(width,height,PixelFormat.Format32bppArgb))
+            using(var g=Graphics.FromImage(cloth))
+            {
+                g.Clear(Paint.C(0x5a75b0));
+                using(var stripe=new SolidBrush(Paint.C(0x88a2d6)))
+                using(var thin=new SolidBrush(Paint.C(0xfff9ea,150)))
+                for(int x=0;x<width;x+=24)
+                {
+                    g.FillRectangle(stripe,x,0,10,height);
+                    g.FillRectangle(thin,x+11,0,2,height);
                 }
                 g.Flush();
                 return new Print(cloth);

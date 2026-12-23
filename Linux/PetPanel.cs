@@ -64,7 +64,7 @@ internal sealed partial class PetPanel : IDisposable
         view.Present(bounds.Left,bounds.Top);
     }
     private bool Blocked(Choice c) => prefs.Pass && (c == Choice.Feed || c == Choice.HighFive)
-        || !prefs.AutoFade && PanelArt.IsSlider(c);
+        || PanelArt.IsSlider(c) && !PanelArt.SliderEnabled(c, prefs);
     private void Select(Choice c)
     {
         if (Blocked(c) || c == Choice.None || PanelArt.IsSlider(c)) return;
@@ -79,11 +79,13 @@ internal sealed partial class PetPanel : IDisposable
         if (c != Choice.Close) choose(c);
         if (!IsDisposed) { login = Login.Enabled(); Draw(); }
     }
-    private int Value(Choice c) => c == Choice.Transparency ? prefs.Transparency : prefs.FadeDelay;
+    private int Value(Choice c) => c == Choice.Size ? prefs.Height : c == Choice.Transparency ? prefs.Transparency : prefs.FadeDelay;
     private void Adjust(Choice c, int value, bool commit)
     {
-        if (!prefs.AutoFade || !PanelArt.IsSlider(c)) return;
-        if (c == Choice.Transparency)
+        if (!PanelArt.IsSlider(c) || !PanelArt.SliderEnabled(c, prefs)) return;
+        if (c == Choice.Size)
+            prefs.Height = Math.Clamp(value, Options.MinHeight, Options.MaxHeight);
+        else if (c == Choice.Transparency)
             prefs.Transparency = Math.Clamp(value, Options.MinTransparency, Options.MaxTransparency);
         else prefs.FadeDelay = Math.Clamp(value, 0, Options.MaxFadeDelay);
         Draw();
@@ -99,7 +101,8 @@ internal sealed partial class PetPanel : IDisposable
         else if (key is Return or Enter or 32) Select(hover);
         else if (PanelArt.IsSlider(hover) && key is Left or Right or Up or Down or Home or End)
             Adjust(hover, key switch {
-                Home => 0, End => Options.MaxFadeDelay,
+                Home => hover == Choice.Size ? Options.MinHeight : 0,
+                End => hover == Choice.Size ? Options.MaxHeight : hover == Choice.Transparency ? Options.MaxTransparency : Options.MaxFadeDelay,
                 Left or Down => Value(hover)-1, _ => Value(hover)+1
             }, true);
         else if (key is Tab or BackTab or Left or Right or Up or Down)

@@ -190,22 +190,22 @@ namespace Lulu
             {
                 Choice slot=Choice.Skin0+i;
                 Rectangle r=Areas[slot];
-                Outfit outfit=Outfit.All[i];
+                Outfit outfit=Outfit.For(prefs.Girl,i);
                 bool on=prefs.Skin==i;
-                Paint.Fill(g,Paint.C(outfit.Paper),r.X,r.Y,r.Width,r.Height,15);
+                Paint.Fill(g,Paint.C(outfit.Paper),r.X,r.Y,r.Width,r.Height,13);
                 if(on||slot==hover)Paint.Outline(g,Paint.C(outfit.Ink,on?228:120),
-                    r.X+1,r.Y+1,r.Width-2,r.Height-2,14,on?1.8f:1.2f);
+                    r.X+1,r.Y+1,r.Width-2,r.Height-2,12,on?1.7f:1.2f);
                 int x=r.X+r.Width/2;
-                Paint.Oval(g,Paint.C(outfit.Ink,28),x,r.Y+108,31,4);
-                g.DrawImage(faces.Look(prefs.Girl,i),new Rectangle(x-39,r.Y+6,78,104));
+                Paint.Oval(g,Paint.C(outfit.Ink,28),x,r.Y+107,26,3.5f);
+                g.DrawImage(faces.Look(prefs.Girl,i),new Rectangle(x-36,r.Y+10,72,96));
                 if(on)
                 {
-                    int cx=r.Right-17,cy=r.Top+17;
-                    Paint.Oval(g,Paint.C(outfit.Ink),cx,cy,9,9);
-                    using(var p=Paint.Stroke(Color.White,1.9f))
-                        g.DrawLines(p,new[]{new PointF(cx-4,cy),new PointF(cx-1,cy+3),new PointF(cx+4,cy-3)});
+                    int cx=r.Right-13,cy=r.Top+13;
+                    Paint.Oval(g,Paint.C(outfit.Ink),cx,cy,7.5f,7.5f);
+                    using(var p=Paint.Stroke(Color.White,1.7f))
+                        g.DrawLines(p,new[]{new PointF(cx-3.2f,cy),new PointF(cx-.8f,cy+2.5f),new PointF(cx+3.4f,cy-2.4f)});
                 }
-                Paint.Text(g,outfit.Name,r.Left,r.Y+111,r.Width,25,12.7f,outfit.Ink,true,true);
+                Paint.Text(g,outfit.Name,r.Left+2,r.Y+112,r.Width-4,24,11.5f,outfit.Ink,true,true);
             }
             return (prefs.Girl?"噜妹":"噜噜")+"的衣橱  ·  点选换装，两位角色各自保存";
         }

@@ -19,16 +19,18 @@ namespace Lulu
             Check(!restored.AutoFade&&restored.Transparency==67&&restored.FadeDelay==37,"idle transparency persistence");
             File.WriteAllText(path,"girl=1\nsize=2\nidle=1\n");
             restored=Options.Read(path);
-            Check(restored.Girl&&restored.SizeIndex==2&&restored.Threshold==60&&restored.AutoFade
+            Check(restored.Girl&&restored.Height==230&&restored.Threshold==60&&restored.AutoFade
                 &&restored.Transparency==50&&restored.FadeDelay==0,"legacy settings keep original opacity");
-            File.WriteAllText(path,"fade=0\ntransparency=100\nfadeDelay=-1\n");
+            File.WriteAllText(path,"fade=0\ntransparency=100\nfadeDelay=-1\nheight=999\n");
             restored=Options.Read(path);
-            Check(!restored.AutoFade&&restored.Transparency==50&&restored.FadeDelay==0,"invalid fade values");
-            Check(PanelArt.Pick(280,442,Choice.Settings)==Choice.AutoFade&&PanelArt.Pick(125,469,Choice.Settings)==Choice.Transparency
-                  &&PanelArt.Pick(287,504,Choice.Settings)==Choice.FadeDelay,"opacity controls");
-            foreach(Choice c in new[]{Choice.Transparency,Choice.FadeDelay})
+            Check(!restored.AutoFade&&restored.Transparency==50&&restored.FadeDelay==0&&restored.Height==Options.DefaultHeight,"invalid fade and height values");
+            Check(PanelArt.Pick(125,275,Choice.Settings)==Choice.Size
+                  &&PanelArt.Pick(280,442,Choice.Settings)==Choice.AutoFade&&PanelArt.Pick(125,469,Choice.Settings)==Choice.Transparency
+                  &&PanelArt.Pick(287,504,Choice.Settings)==Choice.FadeDelay,"slider controls");
+            foreach(Choice c in new[]{Choice.Size,Choice.Transparency,Choice.FadeDelay})
             {
-                int lo=c==Choice.Transparency?10:0,hi=c==Choice.Transparency?90:300;
+                int lo=c==Choice.Size?Options.MinHeight:0;
+                int hi=c==Choice.Size?Options.MaxHeight:c==Choice.Transparency?Options.MaxTransparency:Options.MaxFadeDelay;
                 Check(PanelArt.SliderValue(c,-30)==lo&&PanelArt.SliderValue(c,340)==hi,"clamped track "+c);
                 int previous=lo;
                 for(int x=PanelArt.TrackX;x<=PanelArt.TrackX+PanelArt.TrackWidth;x++)
@@ -47,6 +49,10 @@ namespace Lulu
             Check(vfx.Alpha==255,"no early fade");
             for(int i=81;i<=94;i++)vfx.Update(i*.05,false,Act.Watch,0,false);
             Check(vfx.Alpha==77,"70 percent transparent preserves 30 percent opacity");
+            options.Transparency=99;
+            Check(vfx.Alpha==3,"99 percent transparent remains slightly visible");
+            options.Transparency=0;
+            Check(vfx.Alpha==255,"0 percent transparent is fully opaque");
             options.Transparency=90;
             Check(vfx.Alpha==26,"live adjustment remains visible");
             vfx.Update(4.8,false,Act.Dance,.5f,false);
@@ -119,8 +125,8 @@ namespace Lulu
             panel.CheckOutside(panel.PointToScreen(PanelPoint(panel,130,430)),false);
             Check(app.PanelVisible,"inside press stays open");
             ClickPanel(256,218);
-            ClickPanel(277,275);
-            Check(options.SizeIndex==3&&!panel.Bounds.IntersectsWith(app.PetBounds),"resizing makes room "+options.SizeIndex+" "+panel.Bounds+" pet "+app.PetBounds);
+            ClickPanel(236,275);
+            Check(options.Height==Options.MaxHeight&&!panel.Bounds.IntersectsWith(app.PetBounds),"resizing makes room "+options.Height+" "+panel.Bounds+" pet "+app.PetBounds);
             ClickPanel(277,442);
             Check(!options.AutoFade&&app.Opacity==255&&app.PanelVisible,"disable automatic transparency");
             ClickPanel(236,470);
@@ -129,10 +135,10 @@ namespace Lulu
             Check(options.AutoFade,"enable again");
             Point left=PanelPoint(panel,100,469),right=PanelPoint(panel,236,469);
             PanelMouse(panel,0x201,left,true);
-            Check(panel.Capture&&options.Transparency==10,"minimum transparency");
+            Check(panel.Capture&&options.Transparency==0,"minimum transparency");
             panel.CheckOutside(new Point(panel.Right+20,panel.Bottom+20),false);
             PanelMouse(panel,0x200,right+new Size(200,0),true);
-            Check(options.Transparency==90&&app.PanelVisible,"dragging outside does not dismiss");
+            Check(options.Transparency==99&&app.PanelVisible,"dragging outside does not dismiss");
             PanelMouse(panel,0x202,right,false);
             Check(!panel.Capture&&app.PanelVisible,"release slider");
             ClickPanel(236,503);

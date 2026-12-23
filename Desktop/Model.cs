@@ -116,7 +116,7 @@ namespace Lulu
             if(p.Glasses>0) Shades(head,p.Glasses);
 
             r.Target=Hit.Orange;
-            Frame hat=head.Move(0,s.Girl?59.4f:55.5f,1);
+            Frame hat=head.Move(0,s.Girl?(Outfit.IsNew(Skin)?57.6f:59.4f):55.5f,1);
             if(p.HatY!=0 || p.HatX!=0)
             {
                 hat.O+=new V(p.HatX,p.HatY,0);
@@ -126,7 +126,8 @@ namespace Lulu
             {
                 float off=Math.Max(p.Treat.Loose,p.Treat.Hidden);
                 if(off>.01f)r.Target=Hit.Cheek;
-                Part(clothes.Brim,hat.Move(0,-.8f-5.5f*off,0).RX(4).Size(1.09f,1.08f,1.03f),0xffffff);
+                if(!Outfit.IsNew(Skin))
+                    Part(clothes.Brim,hat.Move(0,-.8f-5.5f*off,0).RX(4).Size(1.09f,1.08f,1.03f),0xffffff);
                 r.Target=Hit.Orange;
                 hat=hat.Size(1.05f,.795f,1);
             }
@@ -273,7 +274,12 @@ namespace Lulu
             Dot(body.Move(0,55,35.2f),1.43f,1.43f,.84f,0xfff6e3);
             // Two tiny feet, folded wings, beak and the little embroidered crest.
             Frame bird=body.Move(-19.5f,55.3f,30.1f).RY(-29);
-            if(Skin!=Outfit.Classic){Badge(bird.Move(0,1,2));return;}
+            if(Skin!=Outfit.Classic)
+            {
+                GirlDetail(body);
+                if(Skin!=Outfit.Starry)Badge(bird.Move(0,1,2));
+                return;
+            }
             Ball(bird.Move(0,-1,1),6.15f,5.8f,1.65f,0xffad30);
             Ball(bird.Move(0,2.5f,1.41f),5.2f,4.8f,1.5f,0xffc43b);
             for(int i=-1;i<=1;i+=2)

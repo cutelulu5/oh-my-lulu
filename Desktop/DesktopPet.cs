@@ -38,7 +38,7 @@ namespace Lulu
         private Point anchor,down,initial,lastClickPoint,previousCursor;
         private float density,scale,swing;
         private Rectangle workingArea;
-        private int foot,decorFoot;
+        private int foot,decorFoot,laidHeight;
         private Hit pressed;
         private bool dragging,canFeed,hidden,needsLayout,disposed,reported,visibleGirl;
         private double clicked=-10,lastPoll=-1,lastFrame=-1,lastMove,pressedAt;
@@ -120,6 +120,7 @@ namespace Lulu
             density=Win.Density(anchor);
             Rectangle area=workingArea=Screen.FromPoint(anchor).WorkingArea;
             scale=Math.Min(settings.Height*density/200,Math.Min(area.Width/239f,area.Height/296f));
+            laidHeight=settings.Height;
             anchor=LimitToArea(anchor,area,scale);
             settings.Position=anchor;
             int w=2*(int)Math.Ceiling(118*scale),h=(int)Math.Ceiling(288*scale);
@@ -296,6 +297,7 @@ namespace Lulu
                 EndNotice();
             }
             if(hidden){Interval=250;return;}
+            if(laidHeight!=settings.Height)needsLayout=true;
             if(needsLayout&&!dragging)
             {
                 StopWalk(now);
@@ -572,7 +574,7 @@ namespace Lulu
                 settings.Girl=c==Choice.Girl;
                 brain.Play(different?Act.Change:Act.Hello,Now,settings.Girl?"噜妹来啦！":"噜噜来啦！");
             }
-            else if(c>=Choice.Skin0&&c<=Choice.Skin3)
+            else if(c>=Choice.Skin0&&c<=Choice.Skin5)
             {
                 Dress(c-Choice.Skin0);
             }
@@ -582,9 +584,9 @@ namespace Lulu
                 Act[] plays={Act.Laugh,Act.Cry,Act.Heart,Act.Magic,Act.Dance,Act.Spin};
                 brain.Perform(plays[c-Choice.Laugh],Now);
             }
-            else if(c>=Choice.Size0&&c<=Choice.Size3)
+            else if(c==Choice.Size)
             {
-                settings.SizeIndex=c-Choice.Size0; needsLayout=true;
+                needsLayout=true;
             }
             else if(c>=Choice.Idle0&&c<=Choice.Idle3)settings.IdleIndex=c-Choice.Idle0;
             else if(c==Choice.AutoFade)settings.AutoFade=!settings.AutoFade;
