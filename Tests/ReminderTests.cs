@@ -2,12 +2,15 @@ using System;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
+#if !LULU_LINUX
 using System.Windows.Forms;
+#endif
 
 namespace Lulu
 {
     internal static partial class Verification
     {
+#if !LULU_LINUX
         // Simulate a WinForms paint buffer reused by another control. A
         // rounded control must replace every pixel, including its corners.
         private sealed class PaintProbe : Control
@@ -66,6 +69,7 @@ namespace Lulu
                 }
             }
         }
+#endif
         private static void CheckReminders()
         {
             DateTime monday=new DateTime(2026,12,14);
@@ -228,13 +232,18 @@ namespace Lulu
                         if(canvas.GetPixel(x,0).A!=0||canvas.GetPixel(x,canvas.Height-1).A!=0)throw new Exception("vertical clipping "+i);
                     for(int y=0;y<canvas.Height;y+=8)
                         if(canvas.GetPixel(0,y).A!=0||canvas.GetPixel(canvas.Width-1,y).A!=0)throw new Exception("horizontal clipping "+i);
+#if LULU_LINUX
+                    if(i==1)canvas.Save("build/test-wide.png");
+#else
                     if(i==1)canvas.Save("build/test-wide.png",ImageFormat.Png);
+#endif
                     scene.Draw(canvas,NoticeScene.Duration);
                     Check(Math.Abs(scene.Scale-scale)<.001f,"restore size");
                 }
             }
         }
 
+#if !LULU_LINUX
         private static void PlannerInteraction(DesktopPet app,Options o,Point face)
         {
             Point anchor=app.Position;
@@ -335,5 +344,6 @@ namespace Lulu
             app.Choose(Choice.Pass);app.Choose(Choice.Hide);
             Check(Win.IsWindowVisible(app.Handle)&&!o.Pass,"restore after hidden reminder");
         }
+#endif
     }
 }

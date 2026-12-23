@@ -2,7 +2,9 @@ using System;
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Threading;
+#if !LULU_LINUX
 using System.Windows.Forms;
+#endif
 
 namespace Lulu
 {
@@ -25,6 +27,7 @@ namespace Lulu
         public void Dispose(){if(Image!=null)Image.Dispose();}
     }
 
+#if !LULU_LINUX
     // IFolderView2 is the Shell's own desktop view. Unused vtable slots
     // are intentionally left as gaps. There is no operation here for
     // selecting, moving, hiding, renaming or deleting an item.
@@ -217,4 +220,5 @@ namespace Lulu
         }
         public void Dispose(){Cancel();}
     }
+#endif
 }

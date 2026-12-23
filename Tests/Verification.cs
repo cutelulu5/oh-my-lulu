@@ -4,7 +4,9 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Runtime.InteropServices;
+#if !LULU_LINUX
 using System.Windows.Forms;
+#endif
 
 namespace Lulu
 {
@@ -470,10 +472,14 @@ namespace Lulu
         private static void Snapshot(Raster r,int[] dst)
         {
             r.Resolve();
+#if LULU_LINUX
+            Marshal.Copy(r.Image.Pixels,dst,0,dst.Length);
+#else
             var bounds=new Rectangle(0,0,r.Width,r.Height);
             var data=r.Image.LockBits(bounds,ImageLockMode.ReadOnly,PixelFormat.Format32bppPArgb);
             try { Marshal.Copy(data.Scan0,dst,0,dst.Length); }
             finally { r.Image.UnlockBits(data); }
+#endif
         }
 
         private static void CheckChange(Sculpt s)
@@ -708,6 +714,7 @@ namespace Lulu
             Console.WriteLine("{0} - {1} action frames checked, {2:F2} ms/frame (including assertions)",girl?"Lumei":"Lulu",frames,watch.Elapsed.TotalMilliseconds/frames);
         }
 
+#if !LULU_LINUX
         [DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(Point p);
         [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd,out Rect r);
         [StructLayout(LayoutKind.Sequential)] private struct Rect {public int X,Y,Right,Bottom;}
@@ -877,5 +884,6 @@ namespace Lulu
             }
             catch(Exception e) {Console.WriteLine(e);return 1;}
         }
+#endif
     }
 }

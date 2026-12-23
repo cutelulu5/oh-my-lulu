@@ -3,7 +3,9 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Text;
+#if !LULU_LINUX
 using System.Windows.Forms;
+#endif
 
 namespace Lulu
 {
@@ -19,6 +21,7 @@ namespace Lulu
         public bool Ready {get{return Scale>0;}}
         public bool Example {get{return Window==IntPtr.Zero;}}
 
+#if !LULU_LINUX
         [StructLayout(LayoutKind.Sequential)]
         private struct Rect {public int X,Y,Right,Bottom;}
         [DllImport("dwmapi.dll")]
@@ -30,6 +33,7 @@ namespace Lulu
         private static extern int GetClassName(IntPtr hwnd,StringBuilder name,int length);
         private static readonly int processId=Process.GetCurrentProcess().Id;
 
+#endif
         internal static WorkEdge Place(IntPtr window,Rectangle bounds,Rectangle area,Rectangle screen,
             float dpi,int height,bool right)
         {
@@ -54,6 +58,9 @@ namespace Lulu
 
         public static WorkEdge Foreground(Point pointer,int height,bool? right)
         {
+#if LULU_LINUX
+            return X11.Foreground(pointer,height,right);
+#else
             var empty=new WorkEdge();
             IntPtr hwnd=Win.GetForegroundWindow();
             if(hwnd==IntPtr.Zero||IsIconic(hwnd)||!Win.IsWindowVisible(hwnd))return empty;
@@ -78,6 +85,7 @@ namespace Lulu
             var centre=new Point(work.Left+work.Width/2,work.Top+work.Height/2);
             bool useRight=right??pointer.X<rect.Left+rect.Width/2;
             return Place(hwnd,rect,work,display.Bounds,Win.Density(centre),height,useRight);
+#endif
         }
         public static WorkEdge Demo(Rectangle area,float dpi,int height,Point origin)
         {

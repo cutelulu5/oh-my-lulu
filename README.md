@@ -1,10 +1,16 @@
 # Oh My Lulu · 噜噜桌宠
 
-两只会陪你工作、也会催你下班的 **Windows 3D 桌宠**。把头顶的橘子拖到嘴边，噜噜会捧着脸嚼起来。在噜妹身旁挥挥鼠标，她会举起爪子等你击掌。还可以带它们散步、换衣服，或把日程交给它们，开会前 3 分钟就能收到提醒。
+噜噜和噜妹是两只会陪你工作、也会催你下班的 **3D 桌宠**，支持 Windows 和 Linux（X11）。把头顶的橘子拖到嘴边，噜噜会捧着脸嚼起来。在噜妹身旁挥挥鼠标，她会举起爪子等你击掌。还可以带它们散步、换衣服，或把日程交给它们，开会前 3 分钟就能收到提醒。
 
 <p align="center">
   <a href="https://github.com/cutelulu5/oh-my-lulu/releases/latest/download/OhMyLulu-Setup.exe"><strong>下载 Windows 安装包</strong></a> ·
-  <a href="#quick-start">安装和开机自启</a> ·
+  <a href="https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.14.0/oh-my-lulu_1.14.0-1_amd64.deb"><strong>下载 Linux 安装包</strong></a> ·
+  <a href="https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.14.0/oh-my-lulu-1.14.0-linux-x86_64.tar.gz"><strong>下载 Linux 便携包</strong></a>
+</p>
+
+<p align="center">
+  <a href="#quick-start">Windows 安装</a> ·
+  <a href="#linux">Linux / UKUI 启动</a> ·
   <a href="#reminders">看日程提醒</a> ·
   <a href="#play">看互动演示</a> ·
   <a href="#wardrobe">挑一套衣服</a> ·
@@ -19,7 +25,7 @@
 
 <a name="quick-start"></a>
 
-## 第一次使用
+## 在 Windows 上第一次使用
 
 适用于 Windows 10 和 Windows 11。只要下载一个安装文件，无需解压、安装开发工具或输入命令。
 
@@ -37,6 +43,37 @@
 </details>
 
 **开机自启默认关闭。** 以后随时可以右键点桌宠，在「设置」中打开或关闭「登录时启动」。它只对当前 Windows 账户生效，在你登录后运行。平时也可以从桌面快捷方式或开始菜单打开 **Oh My Lulu 噜噜桌宠**。
+
+<a name="linux"></a>
+
+## 在 Linux / UKUI 上使用
+
+从 **v1.14.0** 起支持 **x86-64 的 Linux X11 桌面**，已在 openKylin 3.0 的 UKUI 会话上试运行。用 `echo "$XDG_SESSION_TYPE"` 检查当前会话，应显示 `x11`。暂不支持 Wayland。
+
+| 选择一个版本 | 如何启动 |
+| --- | --- |
+| [安装包（.deb）](https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.14.0/oh-my-lulu_1.14.0-1_amd64.deb) | 推荐 openKylin 3.0 用户选择。用系统软件包安装器打开文件，安装后在应用菜单里搜索「噜噜桌宠」。 |
+| [便携包（.tar.gz）](https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.14.0/oh-my-lulu-1.14.0-linux-x86_64.tar.gz) | 解压，在解压出的文件夹中打开终端，运行 `./oh-my-lulu`。 |
+| [从源码构建](#linux-build) | 在项目目录中执行 `./build-linux.sh`，然后运行 `./dist/oh-my-lulu`。 |
+
+发布的两个包都使用系统的 Qt 5、X11 和 glibc 2.38 及以上版本，无需另装 .NET 运行时或 Wine。其他发行版请先检查依赖，必要时在本机构建。
+
+- **试运行**　安装版执行 `oh-my-lulu --check`，便携版执行 `./oh-my-lulu --check`。桌宠会显示约 3 秒，输出缩放、合成器及托盘状态，然后退出。检查模式不会读写个人偏好和日程。
+- **操作**　按住身体拖动，右键打开面板。按 Esc 收起面板。隐藏桌宠或开启鼠标穿透后，再次启动同一程序即可显示桌宠并关闭穿透。托盘头像也能打开面板。
+- **登录时启动**　默认关闭。打开「设置 → 登录时启动」才会写入当前用户的 `~/.config/autostart/oh-my-lulu.desktop`。移动可执行文件后请重新开启。卸载前请先关闭此项。
+- **本地数据**　偏好和日程位于 `~/.config/oh-my-lulu/`。设置过绝对路径 `XDG_CONFIG_HOME` 时，用该路径替代 `~/.config`。退出桌宠后可以备份或迁移 `preferences.ini` 和 `reminders.xml`。
+
+<details>
+<summary>查看 Linux 版的实际运行画面（175% 缩放）</summary>
+
+<p align="center">
+  <a href="Preview/Linux.png"><img src="Preview/Linux.png" width="460" alt="Linux 版的噜噜在桌面挥手，左侧打开了陪伴面板"></a>
+  <a href="Preview/LinuxPlanner.png"><img src="Preview/LinuxPlanner.png" width="500" alt="Linux 版日程窗口，展示两条示例日程和日常提醒"></a>
+</p>
+
+</details>
+
+开启桌面合成可以显示半透明效果。关闭合成时，程序仍按角色轮廓显示和接收点击，但无法渐变透明。Linux 版「偷吃图标」使用自己画的爱心文件夹，不读取桌面文件或真实图标。
 
 <a name="reminders"></a>
 
@@ -132,9 +169,9 @@
 - **随机散步**　在同一窗口工作约 10 秒后，桌宠有机会起身散步或趴窗。两项都开着时随机选择，在桌面上也能散步。点 **「走一走」** 可以立刻出发。现在它会迈更小的步子，走得更远。在标准大小、100% 显示缩放且空间充足时，一次横向走约 290～490 像素。自动散步会避开出发时的鼠标位置。点它可以中途叫停，重启后也会记住新位置。想让它固定在一处，关掉随机散步即可。
 - **趴窗陪伴**　它会搭着窗沿探出头，跟着光标转动眼睛。窗口最大化或上方空间不足时，它会头朝上扒着窗面，交替伸爪、蹬脚。鼠标仍能点到下面的标签页和按钮。切换应用或结束趴窗后，它会回到最近一次停留的位置。点「试一试」可以先看爬窗，再看探头。
 - **工作鼓励**　累计活跃工作约 1 分钟后，它会挥手送来第一句鼓励，比如「你负责发光，我负责鼓掌！」之后默认每隔 **5 分钟** 说一句，也可以改成 1、3 或 10 分钟。20 句鼓励语随机轮换，以文字气泡显示。点 **「夸夸我」** 可以马上看一句。关掉「工作鼓励」或「设置」里的「对话气泡」就会暂停自动鼓励。
-- **偷吃图标**　把桌宠所在屏幕上的桌面图标露出来，等到「空闲互动」设定的时间（默认 30 秒）。它会偷瞄两眼，吸走一枚图标，捧着脸嚼几口。你再移动鼠标或敲键盘，它就会先坏笑、眨眼，再把图标吐回去。每次离开最多偷吃一次。关闭「空闲互动」也会暂停自动偷吃。
+- **偷吃图标**　Windows 上先露出桌面图标，Linux 上会自动出现一个爱心文件夹。等到「空闲互动」设定的时间（默认 30 秒）。它会偷瞄两眼，吸走一枚图标，捧着脸嚼几口。你再移动鼠标或敲键盘，它就会先坏笑、眨眼，再把图标吐回去。每次离开最多偷吃一次。关闭「空闲互动」也会暂停自动偷吃。
 
-**图标一直在原位。** 桌宠用可以点穿的动画盖住图标，再让临时副本飞进嘴里。它不会移动、隐藏或删除真实图标和文件。日程和日常提醒会优先弹出。
+**图标一直在原位。** Windows 版用可以点穿的动画盖住图标，再让临时副本飞进嘴里。它不会移动、隐藏或删除真实图标和文件。日程和日常提醒会优先弹出。
 
 ### 工作时少挡一点
 
@@ -148,24 +185,25 @@
 
 ## 找回桌宠、更新与卸载
 
-- **找回桌宠**　选「暂时隐藏」后，单击任务栏通知区域的水豚头像即可恢复显示。也可以从开始菜单再次打开 Oh My Lulu，唤回桌宠并关闭鼠标穿透。
-- **更新**　右键点桌宠，选择「退出」，再运行新版安装包。安装在当前用户目录，更新时会沿用桌面快捷方式和开机自启的选择。
-- **卸载**　先退出桌宠，在 Windows 设置的「应用」中找到 **Oh My Lulu 噜噜桌宠**，选择「卸载」。程序、快捷方式和对应的自启项会移除，日程和偏好会保留，方便以后重新安装。
+- **找回桌宠**　选「暂时隐藏」后，单击任务栏通知区域的水豚头像即可恢复显示。也可以再次启动 Oh My Lulu，唤回桌宠并关闭鼠标穿透。
+- **Linux 更新和卸载**　先退出桌宠。便携版可以直接替换或移除可执行文件，安装版用系统软件包管理器更新或卸载 `oh-my-lulu`。个人数据会保留。
+- **Windows 更新**　右键点桌宠，选择「退出」，再运行新版安装包。安装在当前用户目录，更新时会沿用桌面快捷方式和开机自启的选择。
+- **Windows 卸载**　先退出桌宠，在 Windows 设置的「应用」中找到 **Oh My Lulu 噜噜桌宠**，选择「卸载」。程序、快捷方式和对应的自启项会移除，日程和偏好会保留，方便以后重新安装。
 
 <details>
 <summary>本地数据、隐私和备份</summary>
 
-光标跟随使用当前指针坐标，连续工作时长根据 Windows 报告的键鼠空闲时间估算。面板打开时会检测鼠标按下，以便在点到面板外时收起。桌宠不读取其他应用里的输入内容，不截屏，也不保存鼠标轨迹。
+光标跟随使用当前指针坐标，连续工作时长根据系统报告的键鼠空闲时间估算。Windows 版面板打开时会检测鼠标按下，以便在点到面板外时收起。桌宠不读取其他应用里的输入内容，不截屏，也不保存鼠标轨迹。
 
-散步、趴窗和工作鼓励根据 Windows 提供的前台窗口类型、位置、尺寸和键鼠空闲时间安排。鼓励语内置在程序中，无需联网。偷吃时，桌宠通过 Windows Shell 获取图标的位置和一张临时图标。程序不收集窗口标题或文件名，也不会把图标存到磁盘。可以在陪伴页分别关闭这些互动。
+散步、趴窗和工作鼓励根据系统提供的前台窗口类型、位置、尺寸和键鼠空闲时间安排。Linux 版从 X11 获取窗口信息，通过 XSync 的 IDLETIME 计数器判断空闲时长。鼓励语内置在程序中，无需联网。Windows 版偷吃时，通过 Windows Shell 获取图标的位置和一张临时图标。程序不收集窗口标题或文件名，也不会把图标存到磁盘。可以在陪伴页分别关闭这些互动。
 
-两位角色共用本机的 `%LOCALAPPDATA%\LuluDesk` 目录。按 `Win + R`，粘贴这个路径并回车即可打开。
+两位角色共用同一份数据。Windows 路径为 `%LOCALAPPDATA%\LuluDesk`，Linux 默认路径为 `~/.config/oh-my-lulu`。
 
 | 文件 | 内容 |
 | --- | --- |
 | `preferences.ini` | 角色、各自的皮肤、大小、最新停留位置、透明度、等待时间和互动偏好 |
 | `reminders.xml` | 日程名称、时间、重复规则、日常提醒设置和最近提醒时间，以明文保存 |
-| `error.log` | 发生未处理异常时生成的诊断信息 |
+| `error.log` | Windows 遇到未处理异常时生成的诊断信息，Linux 版将错误输出到终端 |
 
 备份或迁移时，先退出程序，再复制已有的 `preferences.ini` 和 `reminders.xml`。反馈问题前请隐去日程、用户名和本机路径。
 
@@ -175,7 +213,33 @@
 
 ## 开发与测试
 
-客户端用 C# 和 WinForms 实现，通过软件渲染实时绘制 3D 角色。模型、衣服和动作都在程序里。日常运行只需 `Lulu.exe`，不用带上源码或预览图。
+两个版本共用 C# 实现的软件渲染器、模型、衣服、动作、面板绘制和提醒逻辑。Windows 使用 WinForms，Linux 使用 Qt 5 和 X11。
+
+<a name="linux-build"></a>
+
+### 构建 Linux 版
+
+准备 [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)、C++17、Clang、zlib、Qt 5 及 X11 开发库。在 openKylin / Debian 系统上可用以下命令安装 SDK 之外的构建依赖。另请确保已安装中文字体。
+
+```bash
+sudo apt install build-essential clang zlib1g-dev pkg-config qtbase5-dev libx11-dev libxext-dev libxcb1-dev libxcb-shape0-dev fonts-noto-cjk
+./build-linux.sh
+./dist/oh-my-lulu
+```
+
+[构建脚本](build-linux.sh) 首次需要通过 NuGet 获取依赖，之后可加 `--no-restore` 复用缓存。脚本用 Native AOT 生成本机程序，只写构建产物，不安装软件或开启自启。不同发行版的系统库版本可能不同，建议在目标系统构建。
+
+| 命令 | 用途 |
+| --- | --- |
+| `./build-linux.sh --verify` | 离屏运行共用的模型、动作、换肤、面板、提醒等测试，以及 Linux 配置和自启测试 |
+| `./build-linux.sh --desktop-test` | 加跑独立 Xvfb 桌面测试，覆盖 100% 和 175% 缩放、穿透、拖动、面板、日程、退出和再次启动 |
+| `./build-linux.sh --package` | 在 `dist/` 生成 amd64 安装包（.deb）、便携包（.tar.gz）和各自的 SHA-256 校验文件，自动解包核对程序内容 |
+
+桌面测试另需 `python3 xvfb xauth xdotool x11-utils xfwm4 dbus-daemon desktop-file-utils`，打包另需 `dpkg-dev desktop-file-utils tar gzip`。各选项可以组合。测试使用独立用户目录和虚拟显示器，不会向当前桌面发送模拟输入。
+
+### 构建 Windows 版
+
+日常运行只需 `Lulu.exe`，不用带上源码或预览图。
 
 在 Windows 上使用 PowerShell 和 .NET Framework 4.x 自带的 `csc.exe` 即可构建。已下载源码 ZIP 的开发者，在解压后的项目目录里执行最后两行即可。
 
@@ -212,7 +276,7 @@ Set-Location .\oh-my-lulu
 <details>
 <summary>源码结构和预览图导出</summary>
 
-[Desktop/](Desktop/) 包含 Windows 客户端。[Model.cs](Desktop/Model.cs) 组装角色，[Raster.cs](Desktop/Raster.cs) 负责渲染，[Behavior.cs](Desktop/Behavior.cs) 和 [Motion.cs](Desktop/Motion.cs) 处理互动与动作。[Play.cs](Desktop/Play.cs) 负责挥手识别、击掌、贴贴和喂食动作。[PerchScene.cs](Desktop/PerchScene.cs) 和 [SnackScene.cs](Desktop/SnackScene.cs) 分别绘制趴窗和图标互动。[Stroll.cs](Desktop/Stroll.cs) 生成路线和步态，[Outfit.cs](Desktop/Outfit.cs) 与 [Accessories.cs](Desktop/Accessories.cs) 绘制服装和配饰，[WorkCheers.cs](Desktop/WorkCheers.cs) 管理鼓励语及间隔。[Panel.cs](Desktop/Panel.cs) 管理设置面板。日程的计时、编辑和展示分别在 [Reminders.cs](Desktop/Reminders.cs)、[PlannerForm.cs](Desktop/PlannerForm.cs) 和 [ReminderView.cs](Desktop/ReminderView.cs) 中。
+[Linux/](Linux/) 包含 Qt 绘制、窗口、托盘、日程界面及 X11 适配。[Desktop/](Desktop/) 包含共用逻辑和 Windows 客户端。[Model.cs](Desktop/Model.cs) 组装角色，[Raster.cs](Desktop/Raster.cs) 负责渲染，[Behavior.cs](Desktop/Behavior.cs) 和 [Motion.cs](Desktop/Motion.cs) 处理互动与动作。[Play.cs](Desktop/Play.cs) 负责挥手识别、击掌、贴贴和喂食动作。[PerchScene.cs](Desktop/PerchScene.cs) 和 [SnackScene.cs](Desktop/SnackScene.cs) 分别绘制趴窗和图标互动。[Stroll.cs](Desktop/Stroll.cs) 生成路线和步态，[Outfit.cs](Desktop/Outfit.cs) 与 [Accessories.cs](Desktop/Accessories.cs) 绘制服装和配饰，[WorkCheers.cs](Desktop/WorkCheers.cs) 管理鼓励语及间隔。[Panel.cs](Desktop/Panel.cs) 管理设置面板。日程的计时、编辑和展示分别在 [Reminders.cs](Desktop/Reminders.cs)、[PlannerForm.cs](Desktop/PlannerForm.cs) 和 [ReminderView.cs](Desktop/ReminderView.cs) 中。
 
 [Preview/](Preview/) 中的角色图和动图由同一套模型和渲染器生成，日程界面使用示例数据。安装测试还会将安装窗口截图保存为 `build\test-setup.png`。
 
@@ -226,11 +290,11 @@ Node.js 和 sharp 只用于导出动画。已用 Node.js 24 和 sharp 0.35.6 验
 
 </details>
 
-欢迎提交 Issue 和 Pull Request。报告显示问题时，请附上 Windows 版本、显示缩放比例、桌宠大小和复现步骤。修改交互或渲染后，建议运行对应的 [测试](Tests/)，并附上效果对比。
+欢迎提交 Issue 和 Pull Request。报告显示问题时，请附上系统版本、桌面环境、显示缩放比例、桌宠大小和复现步骤。修改交互或渲染后，建议运行对应的 [测试](Tests/)，并附上效果对比。
 
 ## 致谢
 
-感谢 [水豚噜噜原项目](https://github.com/czy666chen/lulu) 的作者 **czy666chen** 提供噜噜的形象和动画素材。Oh My Lulu 在这些素材的基础上，为 Windows 桌面制作了可实时渲染的噜噜和噜妹。
+感谢 [水豚噜噜原项目](https://github.com/czy666chen/lulu) 的作者 **czy666chen** 提供噜噜的形象和动画素材。Oh My Lulu 在这些素材的基础上，为 Windows 和 Linux 桌面制作了可实时渲染的噜噜和噜妹。
 
 ## 许可证
 

@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>oh-my-lulu</AssemblyName>
+    <TargetFramework>net10.0</TargetFramework>
+    <DefineConstants>$(DefineConstants);LULU_LINUX</DefineConstants>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PublishAot Condition="'$(LinuxTests)' != 'true'">true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <OptimizationPreference>Speed</OptimizationPreference>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(LinuxTests)' == 'true'">
+    <DefineConstants>$(DefineConstants);LULU_TEST</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(LinuxTests)' == 'true'">
+    <Compile Include="../Tests/Verification.cs;../Tests/*Tests.cs" Exclude="../Tests/InstallerTests.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Keep the model, motion, input, panel art and reminder engine in one place. -->
+    <Compile Include="../Desktop/*.cs"
+             Exclude="../Desktop/Program.cs;../Desktop/Windows.cs;../Desktop/PlannerForm.cs;../Desktop/WindowsHost.cs" />
+    <DirectPInvoke Include="luluqt" />
+    <NativeLibrary Include="$(MSBuildThisFileDirectory)../build/linux/libluluqt.a" />
+    <LinkerArg Include="-lQt5Widgets;-lQt5Gui;-lQt5Network;-lQt5Core;-lxcb-shape;-lxcb;-lXext;-lX11;-lstdc++" />
+  </ItemGroup>
+  <Target Name="CopyRuntimeNotices" AfterTargets="Publish" Condition="'$(PublishAot)' == 'true'">
+    <Copy SourceFiles="@(ResolvedTargetILCompilerPack->'%(PackageDirectory)/LICENSE.TXT');@(ResolvedTargetILCompilerPack->'%(PackageDirectory)/THIRD-PARTY-NOTICES.TXT')"
+          DestinationFolder="$(PublishDir)" />
+  </Target>
+</Project>

@@ -7,8 +7,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("噜噜桌宠")]
 [assembly: AssemblyDescription("水豚噜噜和噜妹 · 3D 桌面伙伴")]
 [assembly: AssemblyProduct("Lulu Desk")]
-[assembly: AssemblyVersion("1.13.0.0")]
-[assembly: AssemblyFileVersion("1.13.0.0")]
+[assembly: AssemblyVersion("1.14.0.0")]
+[assembly: AssemblyFileVersion("1.14.0.0")]
 
 namespace Lulu
 {

@@ -40,7 +40,7 @@ namespace Lulu
                     else if(tab==Choice.Skins)
                     {
                         var state=g.Save();
-                        g.TranslateTransform(x,y);pen.LineJoin=LineJoin.Round;
+                        g.TranslateTransform(x,y);
                         g.DrawLines(pen,new[]{new PointF(-3,-6),new PointF(-8,-3),new PointF(-6,1),
                             new PointF(-4.5f,0),new PointF(-4.5f,6.5f),new PointF(4.5f,6.5f),
                             new PointF(4.5f,0),new PointF(6,1),new PointF(8,-3),new PointF(3,-6)});
@@ -162,12 +162,20 @@ namespace Lulu
             Activity(g,Choice.Cheer,Choice.TryCheer,prefs.Cheer,hover,0xffe9ed,0xbf405c,
                 "工作鼓励",prefs.Talk?"给认真的你一句夸夸":"对话气泡已关闭","夸夸我");
             Activity(g,Choice.Snack,Choice.TrySnack,prefs.Snack,hover,0xeeeaff,0x6752a4,
+#if LULU_LINUX
+                "偷吃图标",prefs.Threshold>0?"叼走一枚爱心文件夹":"空闲互动已关闭","试一试");
+#else
                 "偷吃图标",prefs.Threshold>0?"等你回来就还给你":"空闲互动已关闭","试一试");
+#endif
             Selector(g,"鼓励间隔",Choice.Rate0,rates,prefs.CheerIndex,hover);
             if(hover==Choice.Walk||hover==Choice.TryWalk)return "在当前屏幕散步  ·  点一下就停在原地";
             if(hover==Choice.Perch)return "在同一扇窗口工作约 10 秒，就有机会探头";
             if(hover==Choice.Snack)return prefs.Threshold==0?"在「设置」开启空闲互动，即可自动偷吃":
+#if LULU_LINUX
+                "用画出来的文件夹表演，鼠标一动就还你";
+#else
                 "只对可见的桌面图标做动画，不改动文件";
+#endif
             if(hover==Choice.TryPerch)return "先看它爬窗，再动动鼠标逗它";
             if(hover==Choice.TrySnack)return "用小爱心文件夹演示，稍等就会还回来";
             if(hover==Choice.TryCheer)return "现在看一句，不会改变开关设置";

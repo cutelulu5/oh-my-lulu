@@ -2,11 +2,15 @@ using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.Threading;
+#if LULU_LINUX
+using Win = Lulu.X11;
+#else
 using System.Windows.Forms;
+#endif
 
 namespace Lulu
 {
-    internal sealed class DesktopPet : ApplicationContext
+    internal sealed partial class DesktopPet
     {
         private readonly Stopwatch clock=Stopwatch.StartNew();
         private readonly PetVisibility visibility;
@@ -16,10 +20,7 @@ namespace Lulu
         private readonly Behavior brain=new Behavior(Environment.TickCount);
         private readonly Model boy,girl;
         private readonly Portraits faces;
-        private readonly System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer();
         private readonly Layer decor,pet;
-        private readonly NotifyIcon tray;
-        private Icon boyIcon,girlIcon;
         private readonly bool test;
         private PetPanel panel;
         private readonly ReminderEngine reminders;
@@ -32,9 +33,7 @@ namespace Lulu
         private double walkStart,followStart;
         private const double FollowSeconds=15;
         private bool sampleCheer,autoWalk;
-        private readonly IconRequest icons=new IconRequest();
         private VisitWindow visit;
-        private double requestedAt=-1;
         private Raster raster;
         private Point anchor,down,initial,lastClickPoint,previousCursor;
         private float density,scale,swing;
@@ -67,8 +66,6 @@ namespace Lulu
             boy=new Model(false,settings.BoySkin);
             girl=new Model(true,settings.GirlSkin);
             faces=new Portraits(boy,girl);
-            boyIcon=MakeIcon(faces.Boy);
-            girlIcon=MakeIcon(faces.Girl);
             decor=new Layer("LuluDesk • 光影",IntPtr.Zero,true);
             pet=new Layer("噜噜桌宠",decor.Handle,false);
             pet.Input=Mouse;
@@ -77,61 +74,28 @@ namespace Lulu
             if(settings.Position.HasValue)anchor=settings.Position.Value;
             else Home();
             Layout();
-            tray=new NotifyIcon();
-            tray.MouseClick+=delegate(object s,MouseEventArgs e)
-            {
-                if(e.Button==MouseButtons.Left&&hidden){ShowPet();return;}
-                ShowPanel(Win.CursorPoint());
-            };
+            CreateTray();
             UpdateSettings();
-            tray.Visible=!testing;
             brain.Play(Act.Hello,Now,settings.Pass?"点托盘图标找我玩。":"右键点我，一起玩吧！");
             FrameStep();
             if(popup==null){decor.Visible(true);pet.Visible(true);}
-            timer.Interval=25;
-            timer.Tick+=delegate{FrameStep();};
-            timer.Start();
+            StartTimer();
         }
 
-        private static Icon MakeIcon(Bitmap portrait)
-        {
-            using(var small=new Bitmap(48,48))
-            {
-                using(Graphics g=Graphics.FromImage(small))
-                {
-                    Paint.Smooth(g);
-                    g.DrawImage(portrait,new Rectangle(0,1,48,46));
-                }
-                IntPtr h=small.GetHicon();
-                try {using(Icon i=Icon.FromHandle(h))return (Icon)i.Clone();}
-                finally {Win.DestroyIcon(h);}
-            }
-        }
         private void Dress(int skin)
         {
             if(settings.Skin==skin)return;
             settings.Skin=skin;
             Actor.Skin=skin;
             faces.Refresh(Actor,settings.Girl);
-            Icon old=settings.Girl?girlIcon:boyIcon;
-            Icon current=MakeIcon(settings.Girl?faces.Girl:faces.Boy);
-            if(settings.Girl)girlIcon=current;
-            else boyIcon=current;
-            tray.Icon=current;
-            if(planner!=null&&!planner.IsDisposed)
-            {
-                if(planner.Icon==old)planner.Icon=current;
-                planner.Invalidate();
-            }
-            old.Dispose();
+            RefreshIcon();
             brain.Play(Act.Hello,Now,"");
         }
         private void UpdateSettings()
         {
             pet.PassThrough(settings.Pass);
             decor.Top(settings.OnTop);pet.Top(settings.OnTop);
-            tray.Icon=settings.Girl?girlIcon:boyIcon;
-            tray.Text=(settings.Girl?"噜妹":"噜噜")+" · "+(hidden?"单击显示桌宠":settings.Pass?"鼠标穿透中，点击管理":"点击打开桌宠面板");
+            UpdateTray();
         }
         private void Home()
         {
@@ -171,20 +135,8 @@ namespace Lulu
             if(!settings.Save(Options.FilePath)&&!reported)
             {
                 reported=true;
-                tray.ShowBalloonTip(3000,"噜噜桌宠","暂时无法保存设置，本次使用不受影响。",ToolTipIcon.Info);
+                Warn("暂时无法保存设置，本次使用不受影响。",true);
             }
-        }
-        private void ShowPlanner()
-        {
-            if(planner==null||planner.IsDisposed)
-            {
-                planner=new PlannerForm(reminders,faces,settings.Girl,Win.CursorPoint(),PreviewNotice);
-                planner.Icon=settings.Girl?girlIcon:boyIcon;
-                planner.Show();
-            }
-            if(planner.WindowState==FormWindowState.Minimized)planner.WindowState=FormWindowState.Normal;
-            planner.BringToFront();
-            planner.Activate();
         }
         private void PreviewNotice(ReminderKind kind)
         {
@@ -200,7 +152,7 @@ namespace Lulu
                 density,scale,settings.Pass,now);
             pet.Visible(false);decor.Visible(false);
             clicked=-10;
-            timer.Interval=25;
+            Interval=25;
         }
         private void EndNotice()
         {
@@ -220,7 +172,7 @@ namespace Lulu
             walkStart=now;
             clicked=-10;
             brain.Play(Act.Walk,now,"");
-            timer.Interval=24;
+            Interval=24;
         }
         private void StopWalk(double now)
         {
@@ -228,7 +180,7 @@ namespace Lulu
             stroll=null;autoWalk=false;
             visits.Pause(now);
             brain.Play(Act.Watch,now,"");
-            // Move the real HWND every frame, but write preferences just
+            // Move the window every frame, but write preferences just
             // once, at the final step or the point where the user stopped us.
             Store();
         }
@@ -261,7 +213,7 @@ namespace Lulu
         {
             sampleCheer=sample;
             brain.Play(Act.Cheer,now,cheers.Say(sample));
-            timer.Interval=24;
+            Interval=24;
         }
         private void StartVisit(VisitWindow next,double now)
         {
@@ -269,14 +221,11 @@ namespace Lulu
             pet.Visible(false);decor.Visible(false);
             brain.Play(Act.Watch,now,"");
             clicked=-10;
-            timer.Interval=24;
+            Interval=24;
         }
-        private void CancelLookup()
-        {
-            if(requestedAt<0)return;
-            icons.Cancel();
-            requestedAt=-1;
-        }
+        partial void CancelLookup();
+        partial void CloseHost();
+
         private void EndVisit(bool restore)
         {
             StopWalk(Now);
@@ -293,28 +242,9 @@ namespace Lulu
         {
             bool free=pressed==Hit.None&&!dragging&&!PanelVisible&&
                 (settings.Pass||raster.At(cursor.X-anchor.X+raster.Width/2,cursor.Y-anchor.Y+foot)==Hit.None)&&
-                (planner==null||planner.IsDisposed||!planner.Visible||planner.WindowState==FormWindowState.Minimized)&&
+                !PlannerActive&&
                 (brain.Action==Act.Watch||brain.IdleAction&&!brain.Inviting);
-            if(requestedAt>=0)
-            {
-                IconSpot spot;
-                if(!free||!settings.Snack||settings.Threshold==0||idle<settings.Threshold||now-requestedAt>3)
-                    CancelLookup();
-                else if(icons.Take(out spot))
-                {
-                    requestedAt=-1;
-                    if(spot!=null)
-                    {
-                        if(spot.Area==workingArea&&ShellIcons.Exposed(spot.Desktop,spot.Center,spot.Size))
-                        {
-                            visits.UsedIcon();
-                            StartVisit(new VisitWindow(Actor,spot,settings,now),now);
-                            return;
-                        }
-                        spot.Dispose();
-                    }
-                }
-            }
+            if(PollSnack(free,now,idle))return;
             WorkEdge edge=new WorkEdge();
             bool autoCheer=brain.Action==Act.Cheer&&!sampleCheer;
             bool available=settings.Walk&&idle<20||settings.Perch&&idle<5||settings.Cheer&&settings.Talk&&idle<8;
@@ -339,8 +269,7 @@ namespace Lulu
                 visits.UsedMotion(due,now);
                 StartVisit(new VisitWindow(Actor,edge,settings,now),now);
             }
-            else if(due==Visit.Icon&&icons.Start(workingArea,density,Environment.TickCount))
-                requestedAt=now;
+            else if(due==Visit.Icon)RequestSnack(now);
         }
         private void FrameStep()
         {
@@ -350,10 +279,7 @@ namespace Lulu
             if(poll)
             {
                 lastPoll=now;
-                if(bringBack!=null&&bringBack.WaitOne(0))
-                {
-                    settings.Pass=false;ShowPet();Store();
-                }
+                if(bringBack!=null&&bringBack.WaitOne(0))RestorePet();
                 // Observe work even when an animation or a drag temporarily
                 // occupies the pet. Real alarms take priority over previews.
                 bool free=(popup==null||popup.Sample)&&pressed==Hit.None&&!dragging&&(hidden||brain.Action!=Act.Change);
@@ -365,7 +291,7 @@ namespace Lulu
                 if(popup.Frame(now))return;
                 EndNotice();
             }
-            if(hidden){timer.Interval=250;return;}
+            if(hidden){Interval=250;return;}
             if(needsLayout&&!dragging)
             {
                 StopWalk(now);
@@ -385,7 +311,7 @@ namespace Lulu
             {
                 if(visit.Frame(now,idle,cursor))
                 {
-                    if(timer.Interval!=visit.Interval)timer.Interval=visit.Interval;
+                    if(Interval!=visit.Interval)Interval=visit.Interval;
                     return;
                 }
                 bool menu=visit.Menu,pat=visit.Patted;
@@ -406,7 +332,7 @@ namespace Lulu
             brain.Stroke(now,Math.Abs(cursor.X-previousCursor.X)/scale,(float)(now-lastFrame),overHead);
             previousCursor=cursor;lastFrame=now;
             Pose pose=brain.Tick(now,idle,PanelVisible||dragging?0:settings.Threshold,dx,dy,swing,
-                !settings.Pass&&requestedAt<0);
+                !settings.Pass&&!LookingForIcon);
             visibility.Update(now,hover!=Hit.None,brain.Action,brain.Elapsed,pressed!=Hit.None);
             visibility.Greet(ref pose,now);
             if(stroll!=null)stroll.Apply(ref pose,walking,settings.Girl);
@@ -445,7 +371,7 @@ namespace Lulu
             // automatically return to full rate, even during a long idle period.
             int rate=brain.IsNapping&&brain.Elapsed>2?106:
                  (brain.Action!=Act.Watch||brain.Following||overHead||dragging)?24:idle>8?80:48;
-            if(timer.Interval!=rate)timer.Interval=rate;
+            if(Interval!=rate)Interval=rate;
         }
 
         private void Mouse(int msg)
@@ -487,7 +413,7 @@ namespace Lulu
                 canFeed=pressed==Hit.Orange&&brain.Action!=Act.Toss&&brain.Action!=Act.Magic&&
                     brain.Action!=Act.Change&&brain.Action!=Act.Cry&&!brain.IsNapping;
                 initial=anchor;down=cursor;dragging=false;
-                Win.SetCapture(pet.Handle);
+                pet.BeginDrag();
                 return;
             }
             if(pressed==Hit.None)return;
@@ -510,15 +436,15 @@ namespace Lulu
                     swing=Math.Min(1,Math.Max(-1,(anchor.X-target.X)/(24*scale)));
                     lastMove=now;
                     anchor=LimitToArea(target,Screen.FromPoint(cursor).WorkingArea,scale);
-                    Win.SetWindowPos(pet.Handle,IntPtr.Zero,anchor.X-raster.Width/2,anchor.Y-foot,0,0,0x15);
-                    Win.SetWindowPos(decor.Handle,IntPtr.Zero,anchor.X-decor.Canvas.Width/2,anchor.Y-decorFoot,0,0,0x15);
+                    pet.Move(anchor.X-raster.Width/2,anchor.Y-foot);
+                    decor.Move(anchor.X-decor.Canvas.Width/2,anchor.Y-decorFoot);
                 }
                 return;
             }
             if(msg!=0x0202&&msg!=0x0215)return;
             Hit hit=pressed;
             pressed=Hit.None;
-            if(Win.GetCapture()==pet.Handle) Win.ReleaseCapture();
+            pet.EndDrag();
             if(brain.Action==Act.Offer)
             {
                 if(msg==0x0202)brain.MoveFruit(now,FruitAt(cursor));
@@ -538,7 +464,7 @@ namespace Lulu
             }
             else if(msg==0x0202)
             {
-                bool twice=now-clicked<SystemInformation.DoubleClickTime/1000.0 &&
+                bool twice=now-clicked<Win.DoubleClickTime/1000.0 &&
                     Math.Abs(cursor.X-lastClickPoint.X)<16*density&&Math.Abs(cursor.Y-lastClickPoint.Y)<16*density;
                 clicked=twice?-10:now;lastClickPoint=cursor;
                 brain.Touch(hit,twice,now);
@@ -560,9 +486,13 @@ namespace Lulu
             EndNotice();
             if(PanelVisible){panel.Close();return;}
             panel=new PetPanel(origin,settings,faces,hidden,Choose,PetBounds,pet.Handle);
-            panel.Show();
-            Win.SetForegroundWindow(panel.Handle);
-            panel.Activate();
+            panel.Open();
+        }
+        private void RestorePet()
+        {
+            settings.Pass=false;
+            ShowPet();
+            Store();
         }
         private void ShowPet()
         {
@@ -574,7 +504,7 @@ namespace Lulu
             UpdateSettings();
             brain.Play(Act.Hello,Now,"我回来啦！");
             decor.Visible(true);pet.Visible(true);
-            timer.Interval=24;
+            Interval=24;
         }
         internal void Choose(Choice c)
         {
@@ -595,7 +525,7 @@ namespace Lulu
                     brain.Play(Act.Follow,now,"左右动一动，我跟你走！");
                 }
                 else brain.Perform(c==Choice.Feed?Act.Feed:Act.HighFive,now);
-                timer.Interval=24;
+                Interval=24;
                 return;
             }
             if(c==Choice.TryWalk||c==Choice.TryCheer)
@@ -667,7 +597,7 @@ namespace Lulu
                 try {Login.Set(!Login.Enabled());}
                 catch(Exception e)
                 {
-                    MessageBox.Show("启动项未更改。"+e.Message,"噜噜桌宠",MessageBoxButtons.OK,MessageBoxIcon.Information);
+                    Warn("启动项未更改。"+e.Message);
                 }
             }
             UpdateSettings();
@@ -676,24 +606,22 @@ namespace Lulu
             Store();
         }
 
-        protected override void Dispose(bool disposing)
+        private void DisposePet()
         {
-            if(!disposed&&disposing)
+            if(!disposed)
             {
                 StopWalk(Now);
                 disposed=true;
-                timer.Stop();timer.Dispose();
+                StopTimer();
                 if(panel!=null&&!panel.IsDisposed)panel.Dispose();
                 if(planner!=null&&!planner.IsDisposed)planner.Dispose();
                 if(popup!=null)popup.Dispose();
                 if(visit!=null)visit.Dispose();
-                icons.Dispose();
-                tray.Visible=false;tray.Dispose();
+                CloseHost();
                 if(raster!=null)raster.Dispose();
                 pet.Dispose();decor.Dispose();
-                faces.Dispose();boyIcon.Dispose();girlIcon.Dispose();
+                faces.Dispose();
             }
-            base.Dispose(disposing);
         }
     }
 }

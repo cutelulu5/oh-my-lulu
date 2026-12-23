@@ -3,7 +3,7 @@ using System.Drawing;
 
 namespace Lulu
 {
-    // Temporary scenes own their own HWND. They never move the saved pet,
+    // Temporary scenes own their own window. They never move the saved pet,
     // activate the work window or send any input to Explorer.
     internal sealed class VisitWindow : IDisposable
     {
@@ -33,10 +33,10 @@ namespace Lulu
                 if(msg==0x0205)Menu=true;
             };
         }
-        public VisitWindow(Model actor,IconSpot icon,Options settings,double now)
+        public VisitWindow(Model actor,IconSpot icon,Options settings,double now,bool waitForInput=false)
         {
             prefs=settings;started=now;
-            snack=new SnackScene(actor,icon,prefs);
+            snack=new SnackScene(actor,icon,prefs,waitForInput);
             layer=Create("偷吃图标",snack.Size);
         }
         private Layer Create(string title,Size size)

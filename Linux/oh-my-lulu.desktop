@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Oh My Lulu
+Name[zh_CN]=Oh My Lulu 噜噜桌宠
+Comment=Animated desktop companion and local reminders for X11
+Comment[zh_CN]=在桌面陪伴你，提醒你休息和查看日程
+Exec=oh-my-lulu
+TryExec=oh-my-lulu
+Icon=oh-my-lulu
+StartupWMClass=oh-my-lulu
+Terminal=false
+Categories=Utility;Amusement;
+Keywords=Lulu;pet;reminders;
+Keywords[zh_CN]=噜噜;噜妹;桌宠;水豚;提醒;

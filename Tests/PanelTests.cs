@@ -2,7 +2,9 @@ using System;
 using System.Drawing;
 using System.IO;
 using System.Runtime.InteropServices;
+#if !LULU_LINUX
 using System.Windows.Forms;
+#endif
 
 namespace Lulu
 {
@@ -88,6 +90,7 @@ namespace Lulu
             Check(above.Bottom<middle.Top,"use vertical space on a portrait monitor");
         }
 
+#if !LULU_LINUX
         [StructLayout(LayoutKind.Sequential)]
         private struct RegisteredInput
         {
@@ -156,5 +159,6 @@ namespace Lulu
             app.HandleMouse(0x202,onPet);Pump(80);
             app.ShowPanel(face);Pump(90);
         }
+#endif
     }
 }

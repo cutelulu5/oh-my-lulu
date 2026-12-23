@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+#if !LULU_LINUX
 using System.Windows.Forms;
+#endif
 
 namespace Lulu
 {
@@ -330,8 +332,18 @@ namespace Lulu
         }
     }
 
-    internal sealed class PetPanel : Form
+    internal sealed partial class PetPanel
+#if !LULU_LINUX
+        : Form
+#endif
     {
+#if !LULU_LINUX
+        internal void Open()
+        {
+            Show();
+            Win.SetForegroundWindow(Handle);
+            Activate();
+        }
         private readonly Options prefs;
         private readonly Portraits faces;
         private readonly Action<Choice> choose;
@@ -356,6 +368,7 @@ namespace Lulu
             AutoScaleMode=AutoScaleMode.None;
             Place(origin,null,pet);
         }
+#endif
         private static Rectangle Fit(int x,int y,int w,int h,Rectangle area)
         {
             return new Rectangle(Math.Max(area.Left+6,Math.Min(x,area.Right-w-6)),
@@ -401,6 +414,7 @@ namespace Lulu
             }
             return normal;
         }
+#if !LULU_LINUX
         internal void Avoid(Rectangle pet)
         {
             if(Bounds.IntersectsWith(pet)&&!grab.HasValue&&!PanelArt.IsSlider(down))
@@ -661,5 +675,6 @@ namespace Lulu
             base.OnDeactivate(e);
             if(!IsDisposed && Visible) Close();
         }
+#endif
     }
 }

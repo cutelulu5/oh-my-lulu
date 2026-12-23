@@ -2,8 +2,10 @@ using System;
 using System.Drawing;
 using System.IO;
 using System.Text;
+#if !LULU_LINUX
 using System.Windows.Forms;
 using Microsoft.Win32;
+#endif
 
 namespace Lulu
 {
@@ -29,7 +31,11 @@ namespace Lulu
         public int Threshold { get {return Intervals[IdleIndex];} }
         public static string DirectoryPath
         {
+#if LULU_LINUX
+            get {return Path.Combine(Login.ConfigHome,"oh-my-lulu");}
+#else
             get {return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"LuluDesk");}
+#endif
         }
         public static string FilePath { get {return Path.Combine(DirectoryPath,"preferences.ini");} }
         public static Options Read(string path)
@@ -94,6 +100,7 @@ namespace Lulu
         }
     }
 
+#if !LULU_LINUX
     internal static class Login
     {
         private const string Key=@"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -125,4 +132,5 @@ namespace Lulu
             else if(Enabled(key))key.DeleteValue(Name,false);
         }
     }
+#endif
 }

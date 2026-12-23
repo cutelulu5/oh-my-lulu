@@ -86,6 +86,7 @@ namespace Lulu
             return read==MouseSize&&mouse.Type==0?(ushort)(mouse.Buttons&0x155):(ushort)0;
         }
 
+        public static int DoubleClickTime {get{return SystemInformation.DoubleClickTime;}}
         public static Point CursorPoint()
         {
             Point p; GetCursorPos(out p);return p;
@@ -146,6 +147,9 @@ namespace Lulu
             if(buffer!=IntPtr.Zero){Win.DeleteObject(buffer);buffer=IntPtr.Zero;}
             if(dc!=IntPtr.Zero){Win.DeleteDC(dc);dc=IntPtr.Zero;}
         }
+        public void BeginDrag(){Win.SetCapture(Handle);}
+        public void EndDrag(){if(Win.GetCapture()==Handle)Win.ReleaseCapture();}
+        public void Move(int x,int y){Win.SetWindowPos(Handle,IntPtr.Zero,x,y,0,0,0x15);}
         public void PassThrough(bool value)
         {
             int style=Win.GetWindowLong(Handle,-20);

@@ -118,6 +118,7 @@ namespace Lulu
                 }
             }
         }
+#if !LULU_LINUX
         private static void LiveExpressions(DesktopPet app,Point face,Action<Point> move)
         {
             Point away=app.Position+new Size(400,400);
@@ -160,5 +161,6 @@ namespace Lulu
             app.HandleMouse(0x201,over);app.HandleMouse(0x202,over);
             Check(app.State==Act.Heart,"comfort crying pet on desktop");
         }
+#endif
     }
 }

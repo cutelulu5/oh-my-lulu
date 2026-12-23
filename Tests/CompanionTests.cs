@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
+#if !LULU_LINUX
 using System.Windows.Forms;
+#endif
 
 namespace Lulu
 {
@@ -175,6 +177,7 @@ namespace Lulu
             }
         }
 
+#if !LULU_LINUX
         private static void LiveCompanions(DesktopPet app,Options prefs)
         {
             if(!prefs.OnTop)app.Choose(Choice.Top);
@@ -236,6 +239,7 @@ namespace Lulu
             Check(app.Position==alarm&&Win.IsWindowVisible(app.Handle),"no snap back after alarm");
         }
 
+#endif
         private static void CheckOutfits()
         {
             using(var r=new Raster(236,288,1,273,2))

@@ -28,7 +28,11 @@ namespace Lulu
         public Pose Current {get;private set;}
         public bool VisibleIcon()
         {
+#if LULU_LINUX
+            return Sample;
+#else
             return Sample||ShellIcons.Exposed(icon.Desktop,icon.Center,icon.Size);
+#endif
         }
         private static int Clamp(int x,int min,int max){return Math.Max(min,Math.Min(max,x));}
         private static float S(float a,float b,float t){return Mathx.Smooth(a,b,t);}
@@ -43,7 +47,7 @@ namespace Lulu
             int y=Clamp(anchor.Y-(int)(94*dpi),area.Top+(int)(172*dpi),area.Bottom-(int)(113*dpi));
             return new IconSpot(new Point(x,y),(int)(48*dpi),IntPtr.Zero,null,area,dpi);
         }
-        public SnackScene(Model actor,IconSpot spot,Options prefs)
+        public SnackScene(Model actor,IconSpot spot,Options prefs,bool waitForInput=false)
         {
             model=actor;options=prefs;icon=spot;dpi=spot.Dpi;
             Rectangle area=spot.Area;
@@ -62,7 +66,7 @@ namespace Lulu
             standX=Math.Max(78*scale,Math.Min(w-78*scale,target.X+side*(82*scale+spot.Size*.66f)));
             sitX=Math.Max(64*scale,Math.Min(w-64*scale,target.X+side*3*scale));
             raster=new Raster(2*(int)Math.Ceiling(111*scale),(int)Math.Ceiling(263*scale),scale,241*scale,2);
-            if(Sample)caughtAt=PreviewReturn;
+            if(Sample&&!waitForInput)caughtAt=PreviewReturn;
         }
 
         internal Pose Choreograph(float t,float r)

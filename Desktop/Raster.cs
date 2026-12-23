@@ -13,9 +13,13 @@ namespace Lulu
         public Print(Bitmap atlas)
         {
             Width=atlas.Width;Height=atlas.Height;Pixels=new int[Width*Height];
+#if LULU_LINUX
+            System.Runtime.InteropServices.Marshal.Copy(atlas.Pixels,Pixels,0,Pixels.Length);
+#else
             var data=atlas.LockBits(new Rectangle(0,0,Width,Height),ImageLockMode.ReadOnly,PixelFormat.Format32bppArgb);
             try { System.Runtime.InteropServices.Marshal.Copy(data.Scan0,Pixels,0,Pixels.Length); }
             finally {atlas.UnlockBits(data);}
+#endif
         }
     }
 
@@ -184,14 +188,21 @@ namespace Lulu
         // get clean antialiased silhouettes. Output has top-down BGRA row order.
         public unsafe void Resolve()
         {
+#if LULU_LINUX
+            byte* first=(byte*)image.Pixels;
+            int stride=Width*4;
+#else
             BitmapData d=image.LockBits(new Rectangle(0,0,Width,Height),ImageLockMode.WriteOnly,PixelFormat.Format32bppPArgb);
+            byte* first=(byte*)d.Scan0;
+            int stride=d.Stride;
             try
             {
+#endif
                 fixed(uint* src=rgba)
                 {
                     for(int y=0;y<Height;y++)
                     {
-                        uint* dst=(uint*)((byte*)d.Scan0+y*d.Stride);
+                        uint* dst=(uint*)(first+y*stride);
                         uint* s=src+y*aa*w;
                         if(aa==1)
                         {
@@ -209,8 +220,10 @@ namespace Lulu
                         }
                     }
                 }
+#if !LULU_LINUX
             }
             finally { image.UnlockBits(d); }
+#endif
         }
     }
 }

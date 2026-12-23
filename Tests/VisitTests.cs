@@ -2,7 +2,9 @@ using System;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
+#if !LULU_LINUX
 using System.Windows.Forms;
+#endif
 
 namespace Lulu
 {
@@ -226,6 +228,7 @@ namespace Lulu
             }
         }
 
+#if !LULU_LINUX
         private static void LiveVisits(DesktopPet app,Options o,Point face)
         {
             Point anchor=app.Position;
@@ -292,5 +295,6 @@ namespace Lulu
                 Check(!ShellIcons.Exposed(fake.Handle,center,48),"covered desktop rejected");
             }
         }
+#endif
     }
 }

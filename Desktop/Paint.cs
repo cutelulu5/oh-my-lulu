@@ -30,14 +30,22 @@ namespace Lulu
         public static Color C(int rgb,int a=255) {return Color.FromArgb(a,(rgb>>16)&255,(rgb>>8)&255,rgb&255);}
         public static void Smooth(Graphics g)
         {
+#if LULU_LINUX
+            g.Antialias();
+#else
             g.SmoothingMode=SmoothingMode.AntiAlias;
             g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;
             g.InterpolationMode=InterpolationMode.HighQualityBicubic;
             g.PixelOffsetMode=PixelOffsetMode.HighQuality;
+#endif
         }
         public static Font FontOf(float size,bool bold)
         {
+#if LULU_LINUX
+            return new Font(size,bold);
+#else
             return new Font("Microsoft YaHei UI",size,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel);
+#endif
         }
         public static GraphicsPath Box(float x,float y,float width,float height,float r)
         {
@@ -62,16 +70,29 @@ namespace Lulu
         {
             using(var b=new SolidBrush(c)) g.FillEllipse(b,x-rx,y-ry,rx*2,ry*2);
         }
+        private static StringFormat LabelFormat(bool center)
+        {
+#if LULU_LINUX
+            return new StringFormat(center);
+#else
+            return new StringFormat{Alignment=center?StringAlignment.Center:StringAlignment.Near,
+                LineAlignment=StringAlignment.Center,FormatFlags=StringFormatFlags.NoWrap};
+#endif
+        }
         public static void Text(Graphics g,string text,float x,float y,float w,float h,float size,int color,bool bold,bool center)
         {
             using(Font font=FontOf(size,bold))
             using(var brush=new SolidBrush(C(color)))
-            using(var fmt=new StringFormat{Alignment=center?StringAlignment.Center:StringAlignment.Near,LineAlignment=StringAlignment.Center,FormatFlags=StringFormatFlags.NoWrap})
+            using(var fmt=LabelFormat(center))
                 g.DrawString(text,font,brush,new RectangleF(x,y,w,h),fmt);
         }
         public static Pen Stroke(Color c,float width)
         {
+#if LULU_LINUX
+            return new Pen(c,width);
+#else
             return new Pen(c,width){StartCap=LineCap.Round,EndCap=LineCap.Round,LineJoin=LineJoin.Round};
+#endif
         }
         public static void Heart(Graphics g,float x,float y,float r,Color c)
         {
@@ -218,7 +239,7 @@ namespace Lulu
             g.TranslateTransform(x,bottom+(below?-1:1)*(1-alpha)*4*dpi);
             g.ScaleTransform(dpi,below?-dpi:dpi);
             using(var font=FontOf(13,true))
-            using(var fmt=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center,FormatFlags=StringFormatFlags.NoWrap})
+            using(var fmt=LabelFormat(true))
             {
                 int a=(int)(alpha*255);
                 float width=(float)Math.Ceiling(g.MeasureString(text,font,300,fmt).Width)+22;

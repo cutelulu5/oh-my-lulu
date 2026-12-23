@@ -1,6 +1,8 @@
 using System;
 using System.Drawing;
+#if !LULU_LINUX
 using System.Windows.Forms;
+#endif
 
 namespace Lulu
 {
@@ -139,6 +141,7 @@ namespace Lulu
                 }
             }
         }
+#if !LULU_LINUX
         private static Point TargetPixel(DesktopPet app,Hit target)
         {
             Raster r=app.Image;
@@ -230,5 +233,6 @@ namespace Lulu
             Check(app.State==Act.Watch&&app.Position==prefs.Position&&app.Position.Y==outward.Y,
                 "guided walk times out and keeps the last seat");
         }
+#endif
     }
 }

@@ -22,3 +22,7 @@ node_modules/
 /preferences.ini
 /reminders.xml
 /error.log
+
+# Local Linux SDK outputs (including IDE restores)
+/Linux/bin/
+/Linux/obj/
