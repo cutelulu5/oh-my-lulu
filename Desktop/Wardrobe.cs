@@ -104,9 +104,9 @@ namespace Lulu
                 else
                 {
                     Sleeve.Pattern(delegate(float u,float v){
-                        float band=Mathx.Bell((v-.14f)/.055f,0);
+                        float stripeBand=Mathx.Bell((v-.14f)/.055f,0);
                         V baseCol=Cloth(sleeveShadow,sleeveBase,.45f+.48f*Mathx.Smooth(0,.8f,v));
-                        return V.Mix(baseCol,V.RGB(cuffStripe)*(1/255f),.85f*band);
+                        return V.Mix(baseCol,V.RGB(cuffStripe)*(1/255f),.85f*stripeBand);
                     });
                 }
                 Cuff.Pattern(delegate(float u,float v){
