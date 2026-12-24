@@ -21,7 +21,7 @@
     <Compile Include="../Desktop/*.cs"
              Exclude="../Desktop/Program.cs;../Desktop/Windows.cs;../Desktop/PlannerForm.cs;../Desktop/WindowsHost.cs" />
     <DirectPInvoke Include="luluqt" />
-    <NativeLibrary Include="$(MSBuildThisFileDirectory)../build/linux/libluluqt.a" />
+    <NativeLibrary Include="$(MSBuildThisFileDirectory)../build/linux/$(RuntimeIdentifier)/libluluqt.a" />
     <LinkerArg Include="-lQt5Widgets;-lQt5Gui;-lQt5Network;-lQt5Core;-lxcb-shape;-lxcb;-lXext;-lX11;-lstdc++" />
   </ItemGroup>
   <Target Name="CopyRuntimeNotices" AfterTargets="Publish" Condition="'$(PublishAot)' == 'true'">

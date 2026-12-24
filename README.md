@@ -4,8 +4,9 @@
 
 <p align="center">
   <a href="https://github.com/cutelulu5/oh-my-lulu/releases/latest/download/OhMyLulu-Setup.exe"><strong>下载 Windows 安装包</strong></a> ·
-  <a href="https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.14.1/oh-my-lulu_1.14.1-1_amd64.deb"><strong>下载 Linux 安装包</strong></a> ·
-  <a href="https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.14.1/oh-my-lulu-1.14.1-linux-x86_64.tar.gz"><strong>下载 Linux 便携包</strong></a>
+  <a href="https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.15.0/oh-my-lulu_1.15.0-1_amd64.deb"><strong>Linux x86-64 安装包</strong></a> ·
+  <a href="https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.15.0/oh-my-lulu_1.15.0-1_arm64.deb"><strong>Linux ARM64 安装包</strong></a> ·
+  <a href="https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.15.0/oh-my-lulu-1.15.0-linux-x86_64.tar.gz"><strong>Linux x86-64 便携包</strong></a>
 </p>
 
 <p align="center">
@@ -48,15 +49,24 @@
 
 ## 在 Linux / UKUI 上使用
 
-从 **v1.14.0** 起支持 **x86-64 的 Linux X11 桌面**，已在 openKylin 3.0 的 UKUI 会话上试运行。用 `echo "$XDG_SESSION_TYPE"` 检查当前会话，应显示 `x11`。暂不支持 Wayland。
+支持 **x86-64 和 ARM64 的 Linux X11 桌面**。在 Debian、openKylin 等系统上运行 `dpkg --print-architecture`，按输出选择安装包。用 `echo "$XDG_SESSION_TYPE"` 检查当前会话，应显示 `x11`。暂不支持 Wayland。
+
+已在 openKylin 3.0 的 UKUI 会话上试运行。ARM64 版通过了 QEMU 模拟环境下的桌面测试，尚未在实体 ARM 设备上验证。
 
 | 选择一个版本 | 如何启动 |
 | --- | --- |
-| [安装包（.deb）](https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.14.1/oh-my-lulu_1.14.1-1_amd64.deb) | 推荐 openKylin 3.0 用户选择。用系统软件包安装器打开文件，安装后在应用菜单里搜索「噜噜桌宠」。 |
-| [便携包（.tar.gz）](https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.14.1/oh-my-lulu-1.14.1-linux-x86_64.tar.gz) | 解压，在解压出的文件夹中打开终端，运行 `./oh-my-lulu`。 |
+| [amd64 安装包（.deb）](https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.15.0/oh-my-lulu_1.15.0-1_amd64.deb) | 适用于 x86-64。用系统软件包安装器打开文件，安装后在应用菜单里搜索「噜噜桌宠」。 |
+| [arm64 安装包（.deb）](https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.15.0/oh-my-lulu_1.15.0-1_arm64.deb) | 适用于 64 位 ARM（AArch64）。可用系统软件包安装器打开，或按下方命令校验并安装。 |
+| [x86-64 便携包（.tar.gz）](https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.15.0/oh-my-lulu-1.15.0-linux-x86_64.tar.gz) | 解压，在解压出的文件夹中打开终端，运行 `./oh-my-lulu`。 |
 | [从源码构建](#linux-build) | 在项目目录中执行 `./build-linux.sh`，然后运行 `./dist/oh-my-lulu`。 |
 
-发布的两个包都使用系统的 Qt 5、X11 和 glibc 2.38 及以上版本，无需另装 .NET 运行时或 Wine。其他发行版请先检查依赖，必要时在本机构建。
+v1.15.0 使用系统的 Qt 5 和 X11，无需另装 .NET 运行时或 Wine。ARM64 版需要 glibc 2.34 或更高版本，x86-64 版需要 glibc 2.38 或更高版本。其他发行版请先检查依赖，必要时在本机构建。
+
+**ARM64 命令行安装**　将安装包和 [SHA-256 校验文件](https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.15.0/oh-my-lulu_1.15.0-1_arm64.deb.sha256) 下载到同一目录，在该目录中运行以下命令。
+
+```bash
+sha256sum -c oh-my-lulu_1.15.0-1_arm64.deb.sha256 && sudo apt install ./oh-my-lulu_1.15.0-1_arm64.deb
+```
 
 - **试运行**　安装版执行 `oh-my-lulu --check`，便携版执行 `./oh-my-lulu --check`。桌宠会显示约 3 秒，输出缩放、合成器及托盘状态，然后退出。检查模式不会读写个人偏好和日程。
 - **托盘**　从 v1.14.1 起，桌宠启动后照常显示，任务栏只保留右侧系统托盘里的头像。按住身体可以拖动，右键点桌宠或单击托盘头像打开面板，按 Esc 收起面板。
@@ -234,9 +244,14 @@ sudo apt install build-essential clang zlib1g-dev pkg-config qtbase5-dev libx11-
 | --- | --- |
 | `./build-linux.sh --verify` | 离屏运行共用的模型、动作、换肤、面板、提醒等测试，以及 Linux 配置和自启测试 |
 | `./build-linux.sh --desktop-test` | 加跑独立 Xvfb 桌面测试，覆盖 100% 和 175% 缩放、任务栏隐藏、关闭与恢复、穿透、拖动、面板、日程、退出和再次启动 |
-| `./build-linux.sh --package` | 在 `dist/` 生成 amd64 安装包（.deb）、便携包（.tar.gz）和各自的 SHA-256 校验文件，自动解包核对程序内容 |
+| `./build-linux.sh --package` | 根据本机架构在 `dist/` 生成 amd64 或 arm64 安装包（.deb）、便携包（.tar.gz）和各自的 SHA-256 校验文件，自动解包核对内容 |
+| `./build-linux.sh --arch=arm64 --package` | 在 amd64 上交叉构建 ARM64 包。可执行文件单独放在 `dist/linux-arm64/`，保留本机版本 |
 
-桌面测试另需 `python3 xvfb xauth xdotool x11-utils wmctrl xfwm4 dbus-daemon desktop-file-utils`，打包另需 `dpkg-dev desktop-file-utils tar gzip`。各选项可以组合。测试使用独立用户目录和虚拟显示器，不会向当前桌面发送模拟输入。
+桌面测试另需 `python3 xvfb xauth xdotool x11-utils wmctrl xfwm4 dbus-daemon desktop-file-utils`，打包另需 `dpkg-dev desktop-file-utils tar gzip`。请在目标架构上运行 `--verify` 和 `--desktop-test`。测试使用独立用户目录和虚拟显示器，不会向当前桌面发送模拟输入。
+
+在 amd64 上交叉构建时，需配置 Debian 的 arm64 多架构环境，安装 `g++-aarch64-linux-gnu binutils-aarch64-linux-gnu qemu-user`，并准备 arm64 版的 Qt 5、X11、XCB、zlib 和 libc 开发库。脚本通过 QEMU 检查版本并生成图标。切换目标架构后首次构建请省略 `--no-restore`。
+
+若使用独立的 ARM64 根目录，先用 `export SYSROOT=/path/to/arm64` 指定路径。该目录需包含目标系统的头文件、库、GCC 工具链和 Qt 插件。打包前用 `dpkg-deb -R 运行库.deb "$SYSROOT/debian/包名"` 将每个直接依赖的运行库分别解包，供 `dpkg-shlibdeps` 读取目标架构的符号表。随后运行 `./build-linux.sh --arch=arm64 --package`。
 
 ### 构建 Windows 版
 

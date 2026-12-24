@@ -1,6 +1,6 @@
 Oh My Lulu · Linux 便携版
 
-请在 x86-64 的 X11 图形桌面中使用。程序依赖系统的 Qt 5、X11 和 XCB Shape。
+请在与压缩包架构匹配的 Linux X11 图形桌面中使用。程序依赖系统的 Qt 5、X11 和 XCB Shape。
 建议安装中文字体。暂不支持 Wayland。
 
 在当前文件夹打开终端，执行 ./oh-my-lulu 即可启动。
