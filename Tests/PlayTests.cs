@@ -76,7 +76,7 @@ namespace Lulu
                 foreach(float scale in new[]{.66f,.9f,1.41f})
                 using(var r=new Raster(2*(int)Math.Ceiling(118*scale),(int)Math.Ceiling(288*scale),
                     scale,(int)Math.Round(273*scale),2))
-                for(int skin=0;skin<Options.SkinCount;skin++)
+                for(int skin=0;skin<Options.SkinCount(girl);skin++)
                 {
                     actor.Skin=skin;
                     foreach(int sign in new[]{-1,1})

@@ -27,14 +27,14 @@ namespace Lulu
         public int Skin
         {
             get{return clothes.Style;}
-            set{if(value!=clothes.Style)clothes=new Wardrobe(s.Girl,value);}
+            set{if(value!=clothes.Style)clothes=new Wardrobe(s,value);}
         }
         private readonly PawRig[] paws;
         private Raster r;
         public PointF Fruit,FaceCenter,MouthCenter,Palm;
         public Model(bool girl,int skin=Outfit.Classic)
         {
-            s=new Sculpt(girl);clothes=new Wardrobe(girl,skin);eyes=new Eyes(girl);
+            s=new Sculpt(girl);clothes=new Wardrobe(s,skin);eyes=new Eyes(girl);
             paws=new[]{new PawRig(s.Arms[0]),new PawRig(s.Arms[1])};
         }
         private void Part(Mesh m,Frame f,int tint)
@@ -116,7 +116,7 @@ namespace Lulu
             if(p.Glasses>0) Shades(head,p.Glasses);
 
             r.Target=Hit.Orange;
-            Frame hat=head.Move(0,s.Girl?(Outfit.IsNew(Skin)?57.6f:59.4f):55.5f,1);
+            Frame hat=head.Move(0,s.Girl?(clothes.Brim==null?57.6f:59.4f):55.5f,1);
             if(p.HatY!=0 || p.HatX!=0)
             {
                 hat.O+=new V(p.HatX,p.HatY,0);
@@ -126,7 +126,7 @@ namespace Lulu
             {
                 float off=Math.Max(p.Treat.Loose,p.Treat.Hidden);
                 if(off>.01f)r.Target=Hit.Cheek;
-                if(!Outfit.IsNew(Skin))
+                if(clothes.Brim!=null)
                     Part(clothes.Brim,hat.Move(0,-.8f-5.5f*off,0).RX(4).Size(1.09f,1.08f,1.03f),0xffffff);
                 r.Target=Hit.Orange;
                 hat=hat.Size(1.05f,.795f,1);
@@ -188,7 +188,7 @@ namespace Lulu
             }
             float taper=1-.23f*up;
             int fabric=clothes.Fabric;
-            Part(clothes.Leg,joint.Size((girl?20.5f:24.3f)*taper,(girl?16.5f:19.1f)*taper,28),fabric);
+            Part(clothes.LegFor(side),joint.Size((girl?20.5f:24.3f)*taper,(girl?16.5f:19.1f)*taper,28),fabric);
             Frame cuff=joint.Move(0,girl?-.15f:-.7f,27.3f).Size((girl?16.55f:19.8f)*taper,(girl?14.24f:15.85f)*taper,1);
             Part(clothes.Hem,cuff,fabric);
             Part(clothes.Seam,cuff,clothes.Trim);
@@ -200,7 +200,8 @@ namespace Lulu
                 foot=Frame.I.Move(contact.X,contact.Y,contact.Z).RY(p.Turn+side*5.4f)
                     .RX(toe).RZ(side*5*(1-up));
             }
-            Part(s.Foot,foot.Size(Mathx.Lerp(girl?15.04f:19.38f,girl?13.6f:15.4f,up),
+            Mesh shoe=clothes.Boots==null?s.Foot:clothes.Boots[side<0?0:1];
+            Part(shoe,foot.Size(Mathx.Lerp(girl?15.04f:19.38f,girl?13.6f:15.4f,up),
                 Mathx.Lerp(girl?15.16f:17.25f,girl?12.4f:13.7f,up),Mathx.Lerp(11.3f,girl?18:20,up)),0xffffff);
         }
         private void Grip(V grip,int side)
@@ -224,7 +225,7 @@ namespace Lulu
             {
                 PawRig rig=paws[index];
                 rig.Lift(arm,body,head,side,p);
-                Part(rig.Surface,Frame.I,s.Skin);
+                ArmSurface(rig.Surface,Frame.I,index);
                 arm=rig.Sleeve;
                 paw=rig.Hand;
                 if(p.Climb.Active)Grip(paw.O,side);
@@ -236,12 +237,13 @@ namespace Lulu
                             3.18f,4.24f,4.16f,s.Skin);
                 }
             }
-            else Part(s.Arms[index],arm,s.Skin);
+            else ArmSurface(s.Arms[index],arm,index);
             if(!p.Climb.Active)Dot(paw.Move(-4.7f*side,-1.4f,5.2f).RZ(17*side),3.41f,4.75f,3.2f,s.Skin);
-            if(s.Girl||Skin!=Outfit.Classic)
+            if(clothes.Sleeve!=null)
             {
                 if(p.Perch>0)r.Target=Hit.Belly;
                 if(!s.Girl)arm=arm.Size(.94f,.87f,.94f);
+                if(Skin==Outfit.Christmas)arm=arm.Size(1,Mathx.Lerp(1.22f,1,p.Cup),1);
                 arm=arm.Move(side*.82f*(1-p.Cup),0,0);
                 Part(clothes.Sleeve,arm,0xffffff);
                 Part(clothes.Cuff,arm,0xffffff);
@@ -261,6 +263,11 @@ namespace Lulu
         private void Blouse(Frame body)
         {
             Part(clothes.Shirt,body,0xffffff);
+            if(clothes.HasGatheredSkirt)
+            {
+                DressDetails(body);
+                return;
+            }
             for(int i=-1;i<=1;i+=2)
             {
                 Frame collar=body.Move(i*16.1f,72,29.4f).RY(i*19).RX(-12).RZ(17*i);

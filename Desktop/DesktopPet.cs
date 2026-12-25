@@ -574,7 +574,7 @@ namespace Lulu
                 settings.Girl=c==Choice.Girl;
                 brain.Play(different?Act.Change:Act.Hello,Now,settings.Girl?"噜妹来啦！":"噜噜来啦！");
             }
-            else if(c>=Choice.Skin0&&c<=Choice.Skin5)
+            else if(c>=Choice.Skin0&&c<Choice.Skin0+Options.SkinCount(settings.Girl))
             {
                 Dress(c-Choice.Skin0);
             }

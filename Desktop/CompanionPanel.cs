@@ -184,12 +184,21 @@ namespace Lulu
                     "工作约 1 分钟后第一次鼓励，之后按间隔出现";
             return prefs.Walk&&prefs.Perch?"散步和趴窗随机切换  ·  点按钮立即体验":"点开关设置自动互动  ·  点按钮立即体验";
         }
+        // Share the exact card bounds with pointer input. Lulu's last row has three cards.
+        internal static Rectangle SkinArea(bool girl,int i)
+        {
+            const int columns=4;
+            int row=i/columns,count=Math.Min(columns,Options.SkinCount(girl)-row*columns);
+            int gap=count==3?8:6;
+            int width=(W-36-(count-1)*gap)/count;
+            return new Rectangle(18+(i%columns)*(width+gap),248+row*151,width,142);
+        }
         private static string WardrobePage(Graphics g,Options prefs,Portraits faces,Choice hover)
         {
-            for(int i=0;i<Options.SkinCount;i++)
+            for(int i=0;i<Options.SkinCount(prefs.Girl);i++)
             {
                 Choice slot=Choice.Skin0+i;
-                Rectangle r=Areas[slot];
+                Rectangle r=SkinArea(prefs.Girl,i);
                 Outfit outfit=Outfit.For(prefs.Girl,i);
                 bool on=prefs.Skin==i;
                 Paint.Fill(g,Paint.C(outfit.Paper),r.X,r.Y,r.Width,r.Height,13);

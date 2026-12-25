@@ -7,7 +7,7 @@ namespace Lulu
 {
     // The clothing is made from the same articulated surfaces as the body.
     // Pleats, rolled hems and the bonnet have geometric depth even in profile.
-    internal sealed class Wardrobe
+    internal sealed partial class Wardrobe
     {
         public readonly Mesh Pants,Waist,Leg,Hem,Seam;
         public readonly Mesh Shirt,Sleeve,Cuff,Collar,Bow,Tie,Cap,Lining,Frill,Piping,Brim;
@@ -18,13 +18,13 @@ namespace Lulu
         private readonly bool girl;
         private readonly float[,] hips;
 
-        public Wardrobe(bool female,int style=Outfit.Classic)
+        public Wardrobe(Sculpt actor,int style=Outfit.Classic)
         {
-            girl=female;
+            girl=actor.Girl;
             Style=style;
             Palette=Outfit.For(girl,style);
             bool original=style==Outfit.Classic;
-            bool isNew=Outfit.IsNew(style);
+            bool isNew=style>=Outfit.Sailor&&style<=Outfit.Starry;
             Fabric=!girl&&original?Cotton:0xffffff;
             Trim=original?(girl?PipingCream:0xfff3d9):(isNew?0xfffcf2:0xfff8e6);
             hips=girl?new float[,]{
@@ -34,15 +34,15 @@ namespace Lulu
                 {4,0,0},{5,25,23},{10,44,39},{18,53,45},{28,57,48},
                 {36,56.5f,47},{46,52,44},{55,49.3f,41.4f},{56.4f,48,40.6f},{56.6f,0,0}
             };
-            Pants=new Mesh(80,32,HipSurface,delegate(V p){
+            Pants=HasGatheredSkirt?GatheredSkirt():new Mesh(80,32,HipSurface,delegate(V p){
                 float f=Mathx.Smooth(30,8,p.Y);
                 float inner=Mathx.Smooth(35,3,Math.Abs(p.X))*Mathx.Smooth(30,9,p.Y);
                 float legSeam=Mathx.Bell((Math.Abs(p.X)-(girl?26:32))/15,(p.Y-17)/15)*Mathx.Smooth(14,34,p.Z);
                 return Sculpt.Thread(.55f*f+.58f*inner+.63f*legSeam);
             });
-            float y=girl?46.4f:55;
+            float y=girl?(style==Outfit.Christmas?52.4f:46.4f):55;
             float w=girl?40.6f:49.6f,d=girl?36.9f:41.8f;
-            Waist=Mesh.Lathe(new float[,] {
+            Waist=HasGatheredSkirt?SkirtBand(y):Mesh.Lathe(new float[,] {
                 {y-2,w-2,d-2},{y-1.6f,w+.52f,d+.55f},{y,w+.62f,d+.48f},
                 {y+1.1f,w+.27f,d+.28f},{y+1.65f,w-.8f,d-.35f},{y+1.9f,w-3,d-3}
             },56,8,null);
@@ -59,7 +59,19 @@ namespace Lulu
             Hem=new Mesh(72,12,delegate(float u,float v){return Ruffle(u,v,0);},null);
             Seam=new Mesh(72,6,delegate(float u,float v){return Ruffle(u,v,1);},null);
 
-            if(!original)
+            if(!girl&&style==Outfit.Christmas)
+            {
+                // Dress copies so changing back cannot alter the underlying model.
+                Shirt=new Mesh(actor.Torso);
+                Boots=new[]{WinterBoot(actor.Foot,true),WinterBoot(actor.Foot,false)};
+                CoatArms=new[]{CoatArm(actor.Arms[0],-1,actor.Skin),CoatArm(actor.Arms[1],1,actor.Skin)};
+                rightLeg=new Mesh(Leg){Print=LegBand(1)};
+                Leg.Print=LegBand(-1);
+                Trim=Palette.Shade;
+                CoatFabric();
+                return;
+            }
+            if(!original&&!HasGatheredSkirt)
             {
                 Pants.Print=Outfit.Weave(girl,style,false);
                 Leg.Print=Outfit.Weave(girl,style,true);
@@ -169,13 +181,62 @@ namespace Lulu
                 float pinch=Mathx.Bell((p.X+.55f)/.45f,p.Y/.17f);
                 float fold=Mathx.Bell((p.X-.12f)/.81f,(Math.Abs(p.Y)-.33f)/.27f);
                 float crease=.53f+.24f*fold-.42f*pinch+.18f*p.Y;
+                if(style==Outfit.Rose)return Cloth(0xf1d2be,0xfff9ed,crease*.59f);
                 return original?Cloth(0xe97683,0xffbab4,crease):Cloth(ribbon,highlight,crease*(isNew?.64f:.59f));
             });
-            Tie=new Mesh(8,14,delegate(float u,float v){
+            Tie=style==Outfit.Rose?SilkTail():new Mesh(8,14,delegate(float u,float v){
                 float x=(u-.5f)*4.8f;
                 return new V(x*(1.05f-.25f*v),v*14.5f+.21f*x,1.16f*Mathx.Cos(v*5.8f)-x*x*.121f);
             },null);
 
+            if(HasGatheredSkirt)
+            {
+                Trim=Palette.Shade;
+                DressFabric();
+            }
+            else BlouseFabric(original,isNew,band,tailHighlight);
+
+            // A fitted cap behind the ears carries a gathered fabric border.
+            Cap=new Mesh(66,36,delegate(float u,float v){
+                float a=u*Mathx.Tau;
+                float ru=Mesh.Curve(Bonnet,1,v),rv=Mesh.Curve(Bonnet,2,v);
+                float f=1+.013f*Mathx.Cos(14*a+.23f)*Mathx.Sin(v*Mathx.Pi);
+                float cy=Mathx.Cos(a);
+                float side=Mathx.Sin(a);
+                float z=Mesh.Curve(Bonnet,0,v)-8*side*side*v-9*Math.Max(0,-cy)*v;
+                return new V(-ru*side*f,rv*cy*f*(cy>0?1:.71f),z);
+            },delegate(V p){return Sculpt.Thread(.53f*Mathx.Smooth(36,-30,p.Y)+.54f*Mathx.Smooth(11,27,p.Z));});
+            Lining=new Mesh(148,12,delegate(float u,float v){
+                float a=(u-.5f)*BorderArc, t=v*Mathx.Tau;
+                V radial=new V(Mathx.Sin(a),Mathx.Cos(a),0);
+                V inside=new V(54.8f*radial.X,44*radial.Y-3.82f,8);
+                V edge=Border(u,.805f,false)+new V(0,0,1.8f);
+                return V.Mix(inside,edge,.5f+.5f*Mathx.Cos(t))+radial*(2.8f*Mathx.Sin(t));
+            },delegate(V p){return Sculpt.Thread(.29f);});
+            Frill=new Mesh(148,20,delegate(float u,float v){return Border(u,v,false);},null);
+            Frill.Pattern(delegate(float u,float v) {
+                float a=(u-.5f)*BorderArc;
+                float wave=.5f+.5f*Mathx.Sin(16.6f*a+.41f*Mathx.Sin(a*7)+.38f);
+                float edging=Mathx.Bell((v-.27f)/.235f,0);
+                if(HasGatheredSkirt)return Cloth(0xc7a59d,0xfffdf7,.34f+.49f*wave+.35f*edging);
+                int frillBase=original?0xdb8f77:(!isNew?Palette.Cap:(style==Outfit.Sailor?0x8cc6f2:style==Outfit.Forest?0xf59ba7:0xb5a4e8));
+                int frillEdge=original?0xffefd9:0xfffdf8;
+                return Cloth(frillBase,frillEdge,.11f+.34f*wave+.55f*edging);
+            });
+            Piping=new Mesh(148,4,delegate(float u,float v){return Border(u,v,true);},null);
+            if(girl&&!isNew)Brim=Mesh.Lathe(new float[,]{
+                {-2.8f,0,0},{-2.6f,25,22},{-2,29,25},{-.1f,29.6f,25.5f},
+                {2,27.5f,24},{3,19,17},{3,0,0}
+            },56,16,delegate(V p){
+                if(HasGatheredSkirt)return Cloth(0xe9ae72,0xffefd1,Mathx.Smooth(-2.6f,1.7f,p.Y));
+                if(!original)return V.RGB(p.Y<-.6f?band:0xfff6e3)*(1/255f);
+                if(p.Y<-.6f)return V.RGB(0xec9f5b)*(1/255f);
+                return V.RGB(0xffd591)*(1/255f);
+            });
+        }
+        private void BlouseFabric(bool original,bool isNew,int band,int tailHighlight)
+        {
+            int style=Style,ribbon=Palette.Accent;
             int petal=!isNew?Palette.Shade:(style==Outfit.Sailor?0xd4e8fa:style==Outfit.Forest?0xf7c5cc:0xc5b7f0);
             int blush=Palette.Light,lace=original?0xfff1e5:(isNew?0xfffdf8:0xfffbef);
             int bottom=original?Palette.Shade:(isNew?0xeae7ee:0xe6e4e6),bright=original?blush:0xffffff;
@@ -213,42 +274,6 @@ namespace Lulu
             });
             Waist.Pattern(delegate(float u,float v){
                 return Cloth(band,original?0xffd3cd:(isNew?lace:blush),(isNew?.18f:.15f)+(isNew?.72f:.74f)*Mathx.Sin(v*Mathx.Pi));
-            });
-
-            // A fitted cap behind the ears carries a gathered fabric border (for Classic & original kept skins).
-            Cap=new Mesh(66,36,delegate(float u,float v){
-                float a=u*Mathx.Tau;
-                float ru=Mesh.Curve(Bonnet,1,v),rv=Mesh.Curve(Bonnet,2,v);
-                float f=1+.013f*Mathx.Cos(14*a+.23f)*Mathx.Sin(v*Mathx.Pi);
-                float cy=Mathx.Cos(a);
-                float side=Mathx.Sin(a);
-                float z=Mesh.Curve(Bonnet,0,v)-8*side*side*v-9*Math.Max(0,-cy)*v;
-                return new V(-ru*side*f,rv*cy*f*(cy>0?1:.71f),z);
-            },delegate(V p){return Sculpt.Thread(.53f*Mathx.Smooth(36,-30,p.Y)+.54f*Mathx.Smooth(11,27,p.Z));});
-            Lining=new Mesh(148,12,delegate(float u,float v){
-                float a=(u-.5f)*BorderArc, t=v*Mathx.Tau;
-                V radial=new V(Mathx.Sin(a),Mathx.Cos(a),0);
-                V inside=new V(54.8f*radial.X,44*radial.Y-3.82f,8);
-                V edge=Border(u,.805f,false)+new V(0,0,1.8f);
-                return V.Mix(inside,edge,.5f+.5f*Mathx.Cos(t))+radial*(2.8f*Mathx.Sin(t));
-            },delegate(V p){return Sculpt.Thread(.29f);});
-            Frill=new Mesh(148,20,delegate(float u,float v){return Border(u,v,false);},null);
-            Frill.Pattern(delegate(float u,float v) {
-                float a=(u-.5f)*BorderArc;
-                float wave=.5f+.5f*Mathx.Sin(16.6f*a+.41f*Mathx.Sin(a*7)+.38f);
-                float edging=Mathx.Bell((v-.27f)/.235f,0);
-                int frillBase=original?0xdb8f77:(!isNew?Palette.Cap:(style==Outfit.Sailor?0x8cc6f2:style==Outfit.Forest?0xf59ba7:0xb5a4e8));
-                int frillEdge=original?0xffefd9:0xfffdf8;
-                return Cloth(frillBase,frillEdge,.11f+.34f*wave+.55f*edging);
-            });
-            Piping=new Mesh(148,4,delegate(float u,float v){return Border(u,v,true);},null);
-            Brim=Mesh.Lathe(new float[,]{
-                {-2.8f,0,0},{-2.6f,25,22},{-2,29,25},{-.1f,29.6f,25.5f},
-                {2,27.5f,24},{3,19,17},{3,0,0}
-            },56,16,delegate(V p){
-                if(!original)return V.RGB(p.Y<-.6f?band:0xfff6e3)*(1/255f);
-                if(p.Y<-.6f)return V.RGB(0xec9f5b)*(1/255f);
-                return V.RGB(0xffd591)*(1/255f);
             });
         }
         private static V Cloth(int peach,int cream,float t)

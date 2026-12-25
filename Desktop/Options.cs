@@ -13,7 +13,8 @@ namespace Lulu
     {
         public bool Girl,Pass;
         public bool OnTop=true,Talk=true,AutoFade=true,Perch=true,Snack=true,Walk=true,Cheer=true;
-        public const int SkinCount=6;
+        public const int BoySkinCount=7,GirlSkinCount=8;
+        public static int SkinCount(bool girl) {return girl?GirlSkinCount:BoySkinCount;}
         public int BoySkin,GirlSkin,CheerIndex=2;
         public static readonly int[] CheerMinutes={1,3,5,10};
         public int Skin
@@ -62,8 +63,8 @@ namespace Lulu
                         case "walk":o.Walk=n!=0;break;
                         case "cheer":o.Cheer=n!=0;break;
                         case "cheerRate":if(n>=0&&n<CheerMinutes.Length)o.CheerIndex=n;break;
-                        case "boySkin":if(n>=0&&n<SkinCount)o.BoySkin=n;break;
-                        case "girlSkin":if(n>=0&&n<SkinCount)o.GirlSkin=n;break;
+                        case "boySkin":if(n>=0&&n<BoySkinCount)o.BoySkin=n;break;
+                        case "girlSkin":if(n>=0&&n<GirlSkinCount)o.GirlSkin=n;break;
                         case "transparency":if(n>=MinTransparency&&n<=MaxTransparency)o.Transparency=n;break;
                         case "fadeDelay":if(n>=0&&n<=MaxFadeDelay)o.FadeDelay=n;break;
                         case "height": if(n>=MinHeight&&n<=MaxHeight)o.Height=n;break;

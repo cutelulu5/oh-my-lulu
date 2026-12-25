@@ -127,6 +127,11 @@ namespace Lulu
 
         private void Top(Frame body)
         {
+            if(Skin==Outfit.Christmas)
+            {
+                Part(clothes.Shirt,body,0xffffff);
+                return;
+            }
             if(Skin==Outfit.Picnic||Skin==Outfit.Night)
             {
                 // Original kept skins (草莓野餐 & 星月晚安) for boy.

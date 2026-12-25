@@ -110,7 +110,7 @@ internal sealed partial class PetPanel : IDisposable
             int step = shift || key is BackTab or Left or Up ? -1 : 1;
             const int count = (int)Choice.Exit;
             do { hover = (Choice)(((int)hover-1+step+count)%count+1); }
-            while (!PanelArt.OnPage(hover,page) || Blocked(hover));
+            while (!PanelArt.OnPage(hover,page,prefs.Girl) || Blocked(hover));
             Draw();
         }
         else return false;
@@ -118,7 +118,7 @@ internal sealed partial class PetPanel : IDisposable
     }
     private bool OnInput(QtEvent type, int x, int y)
     {
-        Choice hit = PanelArt.Pick(x/dpi,y/dpi,page);
+        Choice hit = PanelArt.Pick(x/dpi,y/dpi,page,prefs.Girl);
         switch (type)
         {
             case QtEvent.PanelBlur:

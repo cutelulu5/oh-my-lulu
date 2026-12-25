@@ -8,26 +8,28 @@ namespace Lulu
     // and the background of the corresponding fitting-room card.
     internal sealed class Outfit
     {
-        // 0..2: original kept skins (old unisex Sailor removed); 3..5: new gender-specific skins.
-        public const int Classic=0,Picnic=1,Night=2,Sailor=3,Forest=4,Starry=5;
+        // These indexes are saved per character in preferences.ini. Append new looks.
+        public const int Classic=0,Picnic=1,Night=2,Sailor=3,Forest=4,Starry=5,Christmas=6,Rose=7;
         public const int SailorNavy=0x23477a,ForestGreen=0x4d8053,NightBlue=0x3b5187;
-        public static bool IsNew(int style) { return style>=Sailor; }
 
-        public static readonly Outfit[] All={
+        public static readonly Outfit[] All=new Outfit[Options.BoySkinCount]{
             new Outfit("经典原款",0xfff1da,0xb45813,0xeea0a6,0xffe0da,0xf38690,0xe8b09b),
             new Outfit("草莓野餐",0xffe8e8,0xc63f57,0xf48a94,0xffe4de,0xe84257,0xf57780),
             new Outfit("星月晚安",0xeeeaff,0x6551aa,0x8078c9,0xceceff,0x6754b0,0x8d83d0),
             new Outfit("海风小水手",0xe6f3ff,0x244b82,0x2e5b99,0xfffdf5,0xe64f4a,0x23477a),
             new Outfit("森林小探险",0xeaf5eb,0x2d603b,0x4d8053,0xfff8eb,0xf26b3a,0xd5bc91),
-            new Outfit("星夜小睡衣",0xeaeffa,0x354980,0x3b5187,0x6c87be,0x2a3b69,0x3d548c)
+            new Outfit("星夜小睡衣",0xeaeffa,0x354980,0x3b5187,0x6c87be,0x2a3b69,0x3d548c),
+            new Outfit("圣诞彩带装",0xe3f3eb,0x205743,0x233f39,0x426357,0xbf3a36,0x284a42)
         };
-        public static readonly Outfit[] GirlAll={
+        public static readonly Outfit[] GirlAll=new Outfit[Options.GirlSkinCount]{
             new Outfit("经典原款",0xfff1da,0xb45813,0xeea0a6,0xffe0da,0xf38690,0xe8b09b),
             new Outfit("草莓野餐",0xffe8e8,0xc63f57,0xf48a94,0xffe4de,0xe84257,0xf57780),
             new Outfit("星月晚安",0xeeeaff,0x6551aa,0x8078c9,0xceceff,0x6754b0,0x8d83d0),
             new Outfit("海盐水手裙",0xeaf6ff,0x296094,0x6eb2eb,0xfffdf8,0xf26d7d,0x6eb2eb),
             new Outfit("草莓甜心裙",0xffecef,0xb83b55,0xf48998,0xfff9f5,0xe64b64,0xf0687b),
-            new Outfit("月光晚安裙",0xf2ecff,0x5e479e,0xa390e0,0xeae3ff,0x7c65c4,0xa390e0)
+            new Outfit("月光晚安裙",0xf2ecff,0x5e479e,0xa390e0,0xeae3ff,0x7c65c4,0xa390e0),
+            new Outfit("圣诞背带裙",0xffe8df,0x9e2d35,0x8e242d,0xfff8e9,0xc43e3e,0xfff6ed),
+            new Outfit("豆沙粉裙",0xfbeaec,0x924c56,0xc78380,0xf2bbb0,0xfff2dc,0xfff6ed)
         };
         public static Outfit For(bool girl,int style)
         {

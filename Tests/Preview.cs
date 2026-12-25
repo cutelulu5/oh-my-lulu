@@ -47,39 +47,55 @@ namespace Lulu
         {
             string[] names={"Panel","Play","Skins","Settings"};
             for(int page=0;page<names.Length;page++)
-            using(var image=new Bitmap(PanelArt.W*2,PanelArt.H*2))
+            {
+                Choice tab=Choice.Companion+page;
+                if(tab==Choice.Skins)continue;
+                using(var image=new Bitmap(PanelArt.W*2,PanelArt.H*2))
+                using(var g=Graphics.FromImage(image))
+                {
+                    g.ScaleTransform(2,2);
+                    PanelArt.Draw(g,new Options(),faces,false,false,Choice.None,tab);
+                    image.Save("Preview/"+names[page]+".png",ImageFormat.Png);
+                }
+            }
+            // The two wardrobes have different last rows. Show both as they
+            // appear when switching characters without closing the panel.
+            var prefs=new Options{BoySkin=Outfit.Christmas,GirlSkin=Outfit.Rose};
+            using(var dressed=new Portraits(new Model(false,prefs.BoySkin),new Model(true,prefs.GirlSkin)))
+            using(var image=new Bitmap((PanelArt.W*2+12)*2,PanelArt.H*2))
             using(var g=Graphics.FromImage(image))
             {
                 g.ScaleTransform(2,2);
-                PanelArt.Draw(g,new Options(),faces,false,false,Choice.None,Choice.Companion+page);
-                image.Save("Preview/"+names[page]+".png",ImageFormat.Png);
+                PanelArt.Draw(g,prefs,dressed,false,false,Choice.None,Choice.Skins);
+                g.TranslateTransform(PanelArt.W+12,0);
+                prefs.Girl=true;
+                PanelArt.Draw(g,prefs,dressed,false,false,Choice.None,Choice.Skins);
+                image.Save("Preview/Skins.png",ImageFormat.Png);
             }
         }
         private static void Outfits()
         {
-            const int w=236,h=726;
-            using(var image=new Bitmap(w*Options.SkinCount,h))
+            const int w=236,h=363;
+            int columns=Math.Max(Options.BoySkinCount,Options.GirlSkinCount);
+            using(var image=new Bitmap(w*columns,h*2))
             using(var g=Graphics.FromImage(image))
             {
                 Paint.Smooth(g);
-                for(int style=0;style<Options.SkinCount;style++)
+                foreach(bool girl in new[]{false,true})
                 {
-                    int x=w*style+w/2;
-                    Outfit boyLook=Outfit.For(false,style),girlLook=Outfit.For(true,style);
-                    Paint.Fill(g,Paint.C(boyLook.Paper),x-w/2+5,4,w-10,h/2-8,26);
-                    Paint.Fill(g,Paint.C(girlLook.Paper),x-w/2+5,h/2+4,w-10,h/2-8,26);
-                    Paint.Text(g,boyLook.Name,x-w/2,14,w,38,20,boyLook.Ink,true,true);
-                    Paint.Text(g,girlLook.Name,x-w/2,h/2+12,w,38,20,girlLook.Ink,true,true);
-                    for(int role=0;role<2;role++)
+                    int count=Options.SkinCount(girl),top=girl?h:0;
+                    for(int style=0;style<count;style++)
                     {
-                        Outfit outfit=role==0?boyLook:girlLook;
-                        int y=344+role*356;
-                        float side=role==0?1:-1;
-                        var model=new Model(role==1,style);
-                        var p=new Pose{Yaw=5*side,LookX=.35f*side,Tilt=(style%2==0?-2:3)*side,
+                        int x=w*style+w/2+(columns-count)*w/2,y=top+344;
+                        Outfit outfit=Outfit.For(girl,style);
+                        Paint.Fill(g,Paint.C(outfit.Paper),x-w/2+5,top+4,w-10,h-8,26);
+                        Paint.Text(g,outfit.Name,x-w/2,top+14,w,38,20,outfit.Ink,true,true);
+                        float side=girl?-1:1;
+                        var model=new Model(girl,style);
+                        var pose=new Pose{Yaw=5*side,LookX=.35f*side,Tilt=(style%2==0?-2:3)*side,
                             Smile=style==0?.15f:style%2==1?.65f:.86f};
                         Paint.Oval(g,Paint.C(outfit.Ink,29),x,y,78,10);
-                        DrawAnimal(g,model,x,y,1.26f,Act.Watch,0,p);
+                        DrawAnimal(g,model,x,y,1.26f,Act.Watch,0,pose);
                     }
                 }
                 image.Save("Preview/Outfits.png",ImageFormat.Png);

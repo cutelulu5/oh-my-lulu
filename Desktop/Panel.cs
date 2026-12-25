@@ -12,7 +12,7 @@ namespace Lulu
     {
         None,Close,Reminders,Boy,Girl,Laugh,Cry,Heart,Magic,Dance,Spin,Size,
         Idle0,Idle1,Idle2,Idle3,Top,Talk,Pass,Login,AutoFade,Transparency,FadeDelay,
-        Companion,Play,Skins,Settings,Skin0,Skin1,Skin2,Skin3,Skin4,Skin5,
+        Companion,Play,Skins,Settings,Skin0,Skin1,Skin2,Skin3,Skin4,Skin5,Skin6,Skin7,
         Perch,Snack,Walk,Cheer,Rate0,Rate1,Rate2,Rate3,TryPerch,TrySnack,TryWalk,TryCheer,
         Feed,HighFive,Follow,Home,Hide,Exit
     }
@@ -21,7 +21,7 @@ namespace Lulu
     {
         public Bitmap Boy {get;private set;}
         public Bitmap Girl {get;private set;}
-        private readonly Bitmap[,] looks=new Bitmap[2,Options.SkinCount];
+        private readonly Bitmap[,] looks=new Bitmap[2,Math.Max(Options.BoySkinCount,Options.GirlSkinCount)];
         public Portraits(Model boy,Model girl)
         {
             Boy=Draw(boy,1);Girl=Draw(girl,-1);
@@ -45,7 +45,7 @@ namespace Lulu
             int role=female?1:0;
             if(looks[role,skin]==null)
             {
-                // Only the wardrobe needs these eight full-body thumbnails.
+                // Only the wardrobe needs full-body thumbnails.
                 // Cache images, not a copy of every 3D model and texture.
                 using(Raster r=new Raster(192,255,1.23f,250,2))
                 {
@@ -87,8 +87,6 @@ namespace Lulu
                 Areas.Add(Choice.Idle0+i,new Rectangle(101+i*50,302,50,30));
                 Areas.Add(Choice.Rate0+i,new Rectangle(101+i*50,506,50,30));
             }
-            for(int i=0;i<Options.SkinCount;i++)
-                Areas.Add(Choice.Skin0+i,new Rectangle(18+(i%3)*98,248+(i/3)*151,90,142));
             Areas.Add(Choice.Top,new Rectangle(18,349,132,31));
             Areas.Add(Choice.Talk,new Rectangle(171,349,132,31));
             Areas.Add(Choice.Pass,new Rectangle(18,384,132,31));
@@ -109,18 +107,22 @@ namespace Lulu
             Areas.Add(toggle,new Rectangle(x,y,138,80));
             Areas.Add(preview,new Rectangle(x+9,y+80,120,30));
         }
-        internal static bool OnPage(Choice c,Choice page)
+        internal static bool OnPage(Choice c,Choice page,bool girl)
         {
             if(c>=Choice.Size&&c<=Choice.FadeDelay)return page==Choice.Settings;
-            if(c>=Choice.Skin0&&c<=Choice.Skin5)return page==Choice.Skins;
+            if(c>=Choice.Skin0&&c<=Choice.Skin7)
+                return page==Choice.Skins&&c-Choice.Skin0<Options.SkinCount(girl);
             if(c>=Choice.Perch&&c<=Choice.TryCheer)return page==Choice.Companion;
             if(c>=Choice.Feed&&c<=Choice.Follow)return page==Choice.Play;
             return true;
         }
-        public static Choice Pick(float x,float y,Choice page=Choice.Companion)
+        public static Choice Pick(float x,float y,Choice page=Choice.Companion,bool girl=false)
         {
+            if(page==Choice.Skins)
+                for(int i=0;i<Options.SkinCount(girl);i++)
+                    if(SkinArea(girl,i).Contains((int)x,(int)y))return Choice.Skin0+i;
             foreach(var pair in Areas)
-                if(OnPage(pair.Key,page)&&pair.Value.Contains((int)x,(int)y))return pair.Key;
+                if(OnPage(pair.Key,page,girl)&&pair.Value.Contains((int)x,(int)y))return pair.Key;
             return Choice.None;
         }
         private static void Card(Graphics g,Choice which,string name,Bitmap image,bool selected,bool hovered)
@@ -534,7 +536,7 @@ namespace Lulu
         }
         protected override void OnMouseWheel(MouseEventArgs e)
         {
-            Choice c=PanelArt.Pick(e.X/dpi,e.Y/dpi,page);
+            Choice c=PanelArt.Pick(e.X/dpi,e.Y/dpi,page,prefs.Girl);
             if(number==null&&PanelArt.IsSlider(c)&&e.Delta!=0&&down==Choice.None)
                 Nudge(c,Math.Sign(e.Delta)*Math.Max(1,Math.Abs(e.Delta)/120));
             else base.OnMouseWheel(e);
@@ -556,7 +558,7 @@ namespace Lulu
                 Location=pointer-grab.Value;
                 return;
             }
-            Choice c=PanelArt.Pick(e.X/dpi,e.Y/dpi,page);
+            Choice c=PanelArt.Pick(e.X/dpi,e.Y/dpi,page,prefs.Girl);
             Cursor=NeedsTouch(c)?Cursors.Default:PanelArt.IsSlider(c)?(!PanelArt.SliderEnabled(c,prefs)?Cursors.Default:
                 e.X/dpi>=PanelArt.ValueBox(c).Left?Cursors.IBeam:Cursors.SizeWE)
                 :c==Choice.None?Cursors.SizeAll:Cursors.Hand;
@@ -567,7 +569,7 @@ namespace Lulu
         {
             if(e.Button!=MouseButtons.Left)return;
             FinishEdit(true);
-            down=PanelArt.Pick(e.X/dpi,e.Y/dpi,page);
+            down=PanelArt.Pick(e.X/dpi,e.Y/dpi,page,prefs.Girl);
             if(PanelArt.IsSlider(down))
             {
                 if(!PanelArt.SliderEnabled(down,prefs)){down=Choice.None;return;}
@@ -618,7 +620,7 @@ namespace Lulu
                 Capture=false;
                 return;
             }
-            Choice c=PanelArt.Pick(e.X/dpi,e.Y/dpi,page);
+            Choice c=PanelArt.Pick(e.X/dpi,e.Y/dpi,page,prefs.Girl);
             Choice pressed=down;
             down=Choice.None;
             if(PanelArt.IsSlider(pressed))
@@ -671,7 +673,7 @@ namespace Lulu
                 int direction=keyData==Keys.Right||keyData==Keys.Tab?1:-1;
                 int count=(int)Choice.Exit;
                 do {hover=(Choice)(((int)hover-1+direction+count)%count+1);}
-                while(!PanelArt.OnPage(hover,page));
+                while(!PanelArt.OnPage(hover,page,prefs.Girl));
                 Invalidate();return true;
             }
             if((keyData==Keys.Enter||keyData==Keys.Space)&&hover!=Choice.None) {SelectItem(hover);return true;}
