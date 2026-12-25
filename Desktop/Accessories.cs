@@ -127,9 +127,10 @@ namespace Lulu
 
         private void Top(Frame body)
         {
-            if(Skin==Outfit.Christmas)
+            if(Skin==Outfit.Christmas||Skin==Outfit.SantaCoat)
             {
                 Part(clothes.Shirt,body,0xffffff);
+                if(Skin==Outfit.SantaCoat)SantaDetails(body);
                 return;
             }
             if(Skin==Outfit.Picnic||Skin==Outfit.Night)
@@ -245,6 +246,9 @@ namespace Lulu
             {
                 switch(Skin)
                 {
+                    case Outfit.SantaCoat:
+                        SantaHat(head);
+                        break;
                     case Outfit.Sailor:
                         Part(SailorCap,top.RX(-3),0xffffff);
                         Frame badge=top.Move(0,3.2f,37.8f).RX(-6);

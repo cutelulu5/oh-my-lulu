@@ -12,7 +12,7 @@ namespace Lulu
     {
         None,Close,Reminders,Boy,Girl,Laugh,Cry,Heart,Magic,Dance,Spin,Size,
         Idle0,Idle1,Idle2,Idle3,Top,Talk,Pass,Login,AutoFade,Transparency,FadeDelay,
-        Companion,Play,Skins,Settings,Skin0,Skin1,Skin2,Skin3,Skin4,Skin5,Skin6,Skin7,
+        Companion,Play,Skins,Settings,Skin0,Skin1,Skin2,Skin3,Skin4,Skin5,Skin6,Skin7,Skin8,
         Perch,Snack,Walk,Cheer,Rate0,Rate1,Rate2,Rate3,TryPerch,TrySnack,TryWalk,TryCheer,
         Feed,HighFive,Follow,Home,Hide,Exit
     }
@@ -110,7 +110,7 @@ namespace Lulu
         internal static bool OnPage(Choice c,Choice page,bool girl)
         {
             if(c>=Choice.Size&&c<=Choice.FadeDelay)return page==Choice.Settings;
-            if(c>=Choice.Skin0&&c<=Choice.Skin7)
+            if(c>=Choice.Skin0&&c<=Choice.Skin8)
                 return page==Choice.Skins&&c-Choice.Skin0<Options.SkinCount(girl);
             if(c>=Choice.Perch&&c<=Choice.TryCheer)return page==Choice.Companion;
             if(c>=Choice.Feed&&c<=Choice.Follow)return page==Choice.Play;

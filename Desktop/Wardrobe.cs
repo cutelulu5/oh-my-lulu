@@ -40,7 +40,9 @@ namespace Lulu
                 float legSeam=Mathx.Bell((Math.Abs(p.X)-(girl?26:32))/15,(p.Y-17)/15)*Mathx.Smooth(14,34,p.Z);
                 return Sculpt.Thread(.55f*f+.58f*inner+.63f*legSeam);
             });
-            float y=girl?(style==Outfit.Christmas?52.4f:46.4f):55;
+            float y=girl?46.4f:55;
+            if(girl&&style==Outfit.Christmas)y=52.4f;
+            if(girl&&style==Outfit.LaceDress)y=50;
             float w=girl?40.6f:49.6f,d=girl?36.9f:41.8f;
             Waist=HasGatheredSkirt?SkirtBand(y):Mesh.Lathe(new float[,] {
                 {y-2,w-2,d-2},{y-1.6f,w+.52f,d+.55f},{y,w+.62f,d+.48f},
@@ -59,10 +61,19 @@ namespace Lulu
             Hem=new Mesh(72,12,delegate(float u,float v){return Ruffle(u,v,0);},null);
             Seam=new Mesh(72,6,delegate(float u,float v){return Ruffle(u,v,1);},null);
 
-            if(!girl&&style==Outfit.Christmas)
+            if(!girl&&(style==Outfit.Christmas||style==Outfit.SantaCoat))
             {
                 // Dress copies so changing back cannot alter the underlying model.
                 Shirt=new Mesh(actor.Torso);
+                if(style==Outfit.SantaCoat)
+                {
+                    Mesh boot=SantaBoot(actor.Foot);
+                    Boots=new[]{boot,boot};
+                    CoatArms=new[]{SantaSleeve(actor.Arms[0],actor.Skin),SantaSleeve(actor.Arms[1],actor.Skin)};
+                    Trim=0xfff9e9;
+                    SantaFabric();
+                    return;
+                }
                 Boots=new[]{WinterBoot(actor.Foot,true),WinterBoot(actor.Foot,false)};
                 CoatArms=new[]{CoatArm(actor.Arms[0],-1,actor.Skin),CoatArm(actor.Arms[1],1,actor.Skin)};
                 rightLeg=new Mesh(Leg){Print=LegBand(1)};
@@ -174,6 +185,7 @@ namespace Lulu
             int ribbon=Palette.Accent;
             int highlight=!isNew?Palette.Light:(style==Outfit.Sailor?0xffa8b2:style==Outfit.Forest?0xff94a5:0xc2b2f5);
             int tailHighlight=isNew?highlight:Palette.Shade;
+            bool silk=girl&&(style==Outfit.Rose||style==Outfit.LaceDress);
             Bow=Mesh.Globe(26,16,delegate(V p){
                 float f=.94f+.41f*p.X;
                 return new V(p.X,p.Y*f,p.Z*f-.34f*Mathx.Bell((p.X+.31f)/.46f,p.Y/.22f));
@@ -181,17 +193,17 @@ namespace Lulu
                 float pinch=Mathx.Bell((p.X+.55f)/.45f,p.Y/.17f);
                 float fold=Mathx.Bell((p.X-.12f)/.81f,(Math.Abs(p.Y)-.33f)/.27f);
                 float crease=.53f+.24f*fold-.42f*pinch+.18f*p.Y;
-                if(style==Outfit.Rose)return Cloth(0xf1d2be,0xfff9ed,crease*.59f);
+                if(silk)return Cloth(0xf1d2be,0xfff9ed,crease*.59f);
                 return original?Cloth(0xe97683,0xffbab4,crease):Cloth(ribbon,highlight,crease*(isNew?.64f:.59f));
             });
-            Tie=style==Outfit.Rose?SilkTail():new Mesh(8,14,delegate(float u,float v){
+            Tie=silk?SilkTail():new Mesh(8,14,delegate(float u,float v){
                 float x=(u-.5f)*4.8f;
                 return new V(x*(1.05f-.25f*v),v*14.5f+.21f*x,1.16f*Mathx.Cos(v*5.8f)-x*x*.121f);
             },null);
 
             if(HasGatheredSkirt)
             {
-                Trim=Palette.Shade;
+                Trim=style==Outfit.LaceDress?Palette.Accent:Palette.Shade;
                 DressFabric();
             }
             else BlouseFabric(original,isNew,band,tailHighlight);
@@ -276,7 +288,7 @@ namespace Lulu
                 return Cloth(band,original?0xffd3cd:(isNew?lace:blush),(isNew?.18f:.15f)+(isNew?.72f:.74f)*Mathx.Sin(v*Mathx.Pi));
             });
         }
-        private static V Cloth(int peach,int cream,float t)
+        internal static V Cloth(int peach,int cream,float t)
         {
             return V.Mix(V.RGB(peach),V.RGB(cream),Mathx.Sat(t))*(1/255f);
         }

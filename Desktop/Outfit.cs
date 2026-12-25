@@ -9,7 +9,10 @@ namespace Lulu
     internal sealed class Outfit
     {
         // These indexes are saved per character in preferences.ini. Append new looks.
-        public const int Classic=0,Picnic=1,Night=2,Sailor=3,Forest=4,Starry=5,Christmas=6,Rose=7;
+        public const int Classic=0,Picnic=1,Night=2,Sailor=3,Forest=4,Starry=5,Christmas=6;
+        // The two wardrobes have independent slots after the matching sets.
+        public const int SantaCoat=7;
+        public const int Rose=7,LaceDress=8;
         public const int SailorNavy=0x23477a,ForestGreen=0x4d8053,NightBlue=0x3b5187;
 
         public static readonly Outfit[] All=new Outfit[Options.BoySkinCount]{
@@ -19,7 +22,8 @@ namespace Lulu
             new Outfit("海风小水手",0xe6f3ff,0x244b82,0x2e5b99,0xfffdf5,0xe64f4a,0x23477a),
             new Outfit("森林小探险",0xeaf5eb,0x2d603b,0x4d8053,0xfff8eb,0xf26b3a,0xd5bc91),
             new Outfit("星夜小睡衣",0xeaeffa,0x354980,0x3b5187,0x6c87be,0x2a3b69,0x3d548c),
-            new Outfit("圣诞彩带装",0xe3f3eb,0x205743,0x233f39,0x426357,0xbf3a36,0x284a42)
+            new Outfit("圣诞彩带装",0xe3f3eb,0x205743,0x233f39,0x426357,0xbf3a36,0x284a42),
+            new Outfit("圣诞围巾装",0xffe9df,0x9c3031,0x8d1c26,0xd94436,0x246043,0xb92c2b)
         };
         public static readonly Outfit[] GirlAll=new Outfit[Options.GirlSkinCount]{
             new Outfit("经典原款",0xfff1da,0xb45813,0xeea0a6,0xffe0da,0xf38690,0xe8b09b),
@@ -29,7 +33,8 @@ namespace Lulu
             new Outfit("草莓甜心裙",0xffecef,0xb83b55,0xf48998,0xfff9f5,0xe64b64,0xf0687b),
             new Outfit("月光晚安裙",0xf2ecff,0x5e479e,0xa390e0,0xeae3ff,0x7c65c4,0xa390e0),
             new Outfit("圣诞背带裙",0xffe8df,0x9e2d35,0x8e242d,0xfff8e9,0xc43e3e,0xfff6ed),
-            new Outfit("豆沙粉裙",0xfbeaec,0x924c56,0xc78380,0xf2bbb0,0xfff2dc,0xfff6ed)
+            new Outfit("豆沙粉裙",0xfbeaec,0x924c56,0xc78380,0xf2bbb0,0xfff2dc,0xfff6ed),
+            new Outfit("圣诞蕾丝裙",0xffe7e8,0x9a2439,0x8d1c28,0xdc463b,0xfff9ee,0xfff6ed)
         };
         public static Outfit For(bool girl,int style)
         {

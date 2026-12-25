@@ -71,7 +71,7 @@ namespace Lulu
             Frame root=Root(p);
             Frame body=root.Size(1-.32f*p.Stretch,1+p.Stretch,1-.32f*p.Stretch);
             r.Target=Hit.Belly;
-            Part(clothes.Pants,body,clothes.Fabric);
+            Part(clothes.Bottom(p.Climb.Active?1:p.Stride.Stand),body,clothes.Fabric);
             if(s.Girl) Blouse(body);
             else if(Skin!=Outfit.Classic)Top(body);
             else Part(s.Torso,body,s.Skin);

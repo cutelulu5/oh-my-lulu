@@ -13,7 +13,7 @@ namespace Lulu
     {
         public bool Girl,Pass;
         public bool OnTop=true,Talk=true,AutoFade=true,Perch=true,Snack=true,Walk=true,Cheer=true;
-        public const int BoySkinCount=7,GirlSkinCount=8;
+        public const int BoySkinCount=8,GirlSkinCount=9;
         public static int SkinCount(bool girl) {return girl?GirlSkinCount:BoySkinCount;}
         public int BoySkin,GirlSkin,CheerIndex=2;
         public static readonly int[] CheerMinutes={1,3,5,10};

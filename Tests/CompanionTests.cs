@@ -19,16 +19,20 @@ namespace Lulu
             Check(!o.Walk&&!o.Cheer&&o.CheerIndex==3&&o.Skin==Outfit.Night,"restore boy look and switches");
             o.Girl=true;
             Check(o.Skin==Outfit.Sailor,"girl look independent");
-            File.WriteAllText(path,"boySkin="+Outfit.Rose+"\ngirlSkin=-1\ncheerRate=77\ngirl=1\n");
+            File.WriteAllText(path,"boySkin="+Options.BoySkinCount+"\ngirlSkin=-1\ncheerRate=77\ngirl=1\n");
             o=Options.Read(path);
             Check(o.Walk&&o.Cheer&&o.Girl&&o.BoySkin==0&&o.GirlSkin==0&&o.CheerIndex==2,"upgrade and invalid values");
-            Check(Outfit.All.Length==7&&Outfit.GirlAll.Length==8,"one new look for Lulu and two for Lumei");
-            o.BoySkin=Outfit.Christmas;
-            o.GirlSkin=Outfit.Rose;
+            Check(Outfit.All.Length==8&&Outfit.GirlAll.Length==9,"eight looks for Lulu and nine for Lumei");
+            File.WriteAllText(path,"boySkin=6\ngirlSkin=7\ngirl=1\n");
+            o=Options.Read(path);
+            Check(o.BoySkin==Outfit.Christmas&&o.Skin==Outfit.Rose&&Outfit.For(true,o.Skin).Name=="豆沙粉裙",
+                "previous wardrobe slots stay valid");
+            o.BoySkin=Outfit.SantaCoat;
+            o.GirlSkin=Outfit.LaceDress;
             Check(o.Save(path),"save different final cards");
             o=Options.Read(path);
-            Check(o.Girl&&o.Skin==Outfit.Rose&&o.BoySkin==Outfit.Christmas,"restore each character's last outfit");
-            File.WriteAllText(path,"boySkin=6\ngirlSkin=8\n");
+            Check(o.Girl&&o.Skin==Outfit.LaceDress&&o.BoySkin==Outfit.SantaCoat,"restore each character's last outfit");
+            File.WriteAllText(path,"boySkin=6\ngirlSkin="+Options.GirlSkinCount+"\n");
             o=Options.Read(path);
             Check(o.BoySkin==Outfit.Christmas&&o.GirlSkin==Outfit.Classic,"reject invalid girl skin independently");
             foreach(bool girl in new[]{false,true})
@@ -42,13 +46,14 @@ namespace Lulu
                         PanelArt.OnPage(slot,Choice.Skins,girl)&&!PanelArt.OnPage(slot,Choice.Play,girl),
                         "pointer and keyboard reach visible cards only "+girl+" "+i);
                 }
-                Check(PanelArt.OnPage(Choice.Skin7,Choice.Skins,girl)==girl,"last card is Lumei's only");
+                Check(PanelArt.OnPage(Choice.Skin8,Choice.Skins,girl)==girl,"last card is Lumei's only");
             }
             Check(PanelArt.Pick(125,218)==Choice.Play&&PanelArt.Pick(191,218)==Choice.Skins&&
                 PanelArt.Pick(270,218)==Choice.Settings,"page buttons");
             Check(PanelArt.Pick(121,270)==Choice.Walk&&PanelArt.Pick(60,270,Choice.Skins)==Choice.Skin0&&
-                PanelArt.Pick(250,460,Choice.Skins)==Choice.Skin6&&
-                PanelArt.Pick(250,460,Choice.Skins,true)==Choice.Skin7&&
+                PanelArt.Pick(250,460,Choice.Skins)==Choice.Skin7&&
+                PanelArt.Pick(250,460,Choice.Skins,true)==Choice.Skin8&&
+                PanelArt.Pick(111,460,Choice.Skins,true)==Choice.None&&
                 PanelArt.Pick(121,270,Choice.Settings)==Choice.Size,"only visible page can be clicked");
             Check(PanelArt.Pick(80,345)==Choice.TryWalk&&PanelArt.Pick(80,465)==Choice.TryCheer&&
                 PanelArt.Pick(75,396)==Choice.Cheer&&PanelArt.Pick(270,520)==Choice.Rate3,"activity preview and timing");
@@ -61,7 +66,7 @@ namespace Lulu
 
         private static void CheckWardrobeCards()
         {
-            var prefs=new Options{BoySkin=Outfit.Christmas,GirlSkin=Outfit.Rose};
+            var prefs=new Options{BoySkin=Outfit.SantaCoat,GirlSkin=Outfit.LaceDress};
             using(var faces=new Portraits(new Model(false,prefs.BoySkin),new Model(true,prefs.GirlSkin)))
             foreach(float dpi in new[]{1f,1.75f})
             using(var panel=new Bitmap((int)Math.Ceiling(PanelArt.W*dpi),(int)Math.Ceiling(PanelArt.H*dpi)))
@@ -243,22 +248,28 @@ namespace Lulu
             app.ShowPanel(menuPoint);Pump(95);
             ClickPanel(191,217);ClickPanel(270,303);
             Check(app.PanelVisible&&!prefs.Girl&&prefs.Skin==Outfit.Sailor,"wardrobe dresses boy");
-            ClickPanel(224,82);ClickPanel(197,301);
+            ClickPanel(224,82);ClickPanel(260,296);
             Check(app.PanelVisible&&prefs.Girl&&prefs.Skin==Outfit.Night&&prefs.BoySkin==Outfit.Sailor,
                 "switching role preserves both choices without closing wardrobe");
-            ClickPanel(197,460);
+            ClickPanel(63,493);
             Check(prefs.GirlSkin==Outfit.Christmas&&prefs.BoySkin==Outfit.Sailor,"red pinafore");
-            ClickPanel(270,460);
+            ClickPanel(161,493);
             Check(prefs.GirlSkin==Outfit.Rose&&app.PanelVisible,"rose dress");
-            ClickPanel(80,82);ClickPanel(260,460);
+            ClickPanel(80,82);ClickPanel(197,460);
             Check(!prefs.Girl&&prefs.BoySkin==Outfit.Christmas&&prefs.GirlSkin==Outfit.Rose,
-                "coat uses Lulu's last card and keeps Lumei's dress");
+                "ribbon coat keeps Lumei's dress");
+            ClickPanel(270,460);
+            Check(prefs.BoySkin==Outfit.SantaCoat&&prefs.GirlSkin==Outfit.Rose,"separate seventh indices");
+            ClickPanel(224,82);ClickPanel(260,493);
+            Check(prefs.GirlSkin==Outfit.LaceDress&&app.PanelVisible,"embroidered Christmas dress");
+            ClickPanel(80,82);
+            Check(prefs.Skin==Outfit.SantaCoat&&app.PanelVisible,"return to Lulu's Santa coat");
             ClickPanel(224,82);
-            Check(prefs.Girl&&prefs.Skin==Outfit.Rose&&app.PanelVisible,"return to Lumei's last card");
+            Check(prefs.Girl&&prefs.Skin==Outfit.LaceDress&&app.PanelVisible,"return to Lumei's last card");
             ClickPanel(60,303);
             Check(prefs.GirlSkin==Outfit.Classic&&app.PanelVisible,"return to classic");
             ClickPanel(124,303);
-            Check(prefs.GirlSkin==Outfit.Picnic&&prefs.BoySkin==Outfit.Christmas,"dress girl");
+            Check(prefs.GirlSkin==Outfit.Picnic&&prefs.BoySkin==Outfit.SantaCoat,"dress girl");
             ClickPanel(58,218);ClickPanel(271,521);
             Check(app.PanelVisible&&prefs.CheerIndex==3,"ten minute setting");
             ClickPanel(126,270);ClickPanel(126,397);
@@ -338,12 +349,36 @@ namespace Lulu
                 }
             }
             CheckCoatFit();
+            CheckLaceDress();
         }
 
-        private static void CheckCoatFit()
+        private static void CheckLaceDress()
         {
-            var lulu=new Sculpt(false);
-            var coat=new Wardrobe(lulu,Outfit.Christmas);
+            var girl=new Model(true,Outfit.LaceDress);
+            using(var r=new Raster(236,288,1,273,2))
+            foreach(float stand in new[]{0f,1f,0f})
+            {
+                var pose=new Pose{Y=24*stand,Stride=new Stride{Stand=stand,
+                    Left=new V(-17.4f,10.5f,5),Right=new V(17.4f,10.5f,5)}};
+                girl.Render(r,pose);
+                // Both embroidered trees should stay visible over the knees.
+                foreach(int side in new[]{-1,1})
+                {
+                    int green=0;
+                    for(int x=10;x<=21;x++)
+                    for(int y=15;y<=36;y++)
+                    {
+                        Color color=r.Image.GetPixel(r.Width/2+side*x,(int)(r.Floor-pose.Y)-y);
+                        if(color.G>color.R+25&&color.G>color.B+10)green++;
+                    }
+                    Check(green>10,"Christmas trees visible on either side of the dress, stand="+stand);
+                }
+            }
+        }
+
+        private static void CheckCoatVertices(Sculpt lulu,int style)
+        {
+            var coat=new Wardrobe(lulu,style);
             var originalPieces=new[]{lulu.Torso,lulu.Foot,lulu.Foot,lulu.Arms[0],lulu.Arms[1]};
             var dressedPieces=new[]{coat.Shirt,coat.Boots[0],coat.Boots[1],coat.CoatArms[0],coat.CoatArms[1]};
             for(int k=0;k<originalPieces.Length;k++)
@@ -359,6 +394,12 @@ namespace Lulu
                 }
                 Check(sameShape,"coat, sleeves and boots retain Lulu's vertices");
             }
+        }
+        private static void CheckCoatFit()
+        {
+            var lulu=new Sculpt(false);
+            CheckCoatVertices(lulu,Outfit.Christmas);
+            CheckCoatVertices(lulu,Outfit.SantaCoat);
             // A single sample per pixel excludes blends with the new clothing
             // along the lower edge of the face.
             using(var r=new Raster(236,288,1,273,1))
@@ -375,6 +416,7 @@ namespace Lulu
                 foreach(Pose pose in poses)
                 {
                     model.Render(r,pose);Snapshot(r,classic);
+                    PointF face=model.FaceCenter,mouth=model.MouthCenter,fruit=model.Fruit;
                     for(int i=0;i<hits.Length;i++)hits[i]=r.At(i%r.Width,i/r.Width);
                     model.Skin=Outfit.Christmas;
                     model.Render(r,pose);Snapshot(r,dressed);
@@ -385,6 +427,22 @@ namespace Lulu
                         if(hits[i]==Hit.Cheek||hits[i]==Hit.Orange)same&=classic[i]==dressed[i];
                     }
                     Check(same,"unchanged silhouette, touch regions, face and orange at "+pose.Turn);
+                    model.Skin=Outfit.SantaCoat;
+                    model.Render(r,pose);Snapshot(r,dressed);
+                    Check(model.FaceCenter==face&&model.MouthCenter==mouth&&model.Fruit==fruit,
+                        "the scarf and hat preserve Lulu's face, mouth and fruit positions");
+                    // Follow the head's tilt so the pompom and fur brim are
+                    // outside the face sample even while leaning into a hug.
+                    Frame head=Model.HeadFrame(Model.Root(pose),false,pose);
+                    PointF center=r.Project(head.O);
+                    for(int k=0;k<hits.Length;k++)
+                    {
+                        if(hits[k]!=Hit.Cheek)continue;
+                        int x=k%r.Width,y=k/r.Width;
+                        float level=(x+.5f-center.X)*head.Y.X+(center.Y-y-.5f)*head.Y.Y;
+                        if(level>=-31&&level<=29)same&=classic[k]==dressed[k]&&r.At(x,y)==Hit.Cheek;
+                    }
+                    Check(same,"Lulu's original face in the Santa outfit at "+pose.Turn);
                     model.Skin=Outfit.Classic;
                     model.Render(r,pose);Snapshot(r,dressed);
                     for(int i=0;i<classic.Length;i++)same&=classic[i]==dressed[i];

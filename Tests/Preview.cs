@@ -60,7 +60,7 @@ namespace Lulu
             }
             // The two wardrobes have different last rows. Show both as they
             // appear when switching characters without closing the panel.
-            var prefs=new Options{BoySkin=Outfit.Christmas,GirlSkin=Outfit.Rose};
+            var prefs=new Options{BoySkin=Outfit.SantaCoat,GirlSkin=Outfit.LaceDress};
             using(var dressed=new Portraits(new Model(false,prefs.BoySkin),new Model(true,prefs.GirlSkin)))
             using(var image=new Bitmap((PanelArt.W*2+12)*2,PanelArt.H*2))
             using(var g=Graphics.FromImage(image))

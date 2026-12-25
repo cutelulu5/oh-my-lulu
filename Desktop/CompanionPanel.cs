@@ -184,14 +184,15 @@ namespace Lulu
                     "工作约 1 分钟后第一次鼓励，之后按间隔出现";
             return prefs.Walk&&prefs.Perch?"散步和趴窗随机切换  ·  点按钮立即体验":"点开关设置自动互动  ·  点按钮立即体验";
         }
-        // Share the exact card bounds with pointer input. Lulu's last row has three cards.
+        // Fit both wardrobes above the hint and footer. Drawing and picking
+        // use the same bounds, including the gaps between rows.
         internal static Rectangle SkinArea(bool girl,int i)
         {
-            const int columns=4;
-            int row=i/columns,count=Math.Min(columns,Options.SkinCount(girl)-row*columns);
-            int gap=count==3?8:6;
-            int width=(W-36-(count-1)*gap)/count;
-            return new Rectangle(18+(i%columns)*(width+gap),248+row*151,width,142);
+            bool compact=Options.SkinCount(girl)>8;
+            int columns=compact?3:4,gap=compact?8:6;
+            int width=(W-36-(columns-1)*gap)/columns;
+            return new Rectangle(18+i%columns*(width+gap),248+i/columns*(compact?100:151),
+                width,compact?93:142);
         }
         private static string WardrobePage(Graphics g,Options prefs,Portraits faces,Choice hover)
         {
@@ -205,8 +206,11 @@ namespace Lulu
                 if(on||slot==hover)Paint.Outline(g,Paint.C(outfit.Ink,on?228:120),
                     r.X+1,r.Y+1,r.Width-2,r.Height-2,12,on?1.7f:1.2f);
                 int x=r.X+r.Width/2;
-                Paint.Oval(g,Paint.C(outfit.Ink,28),x,r.Y+107,26,3.5f);
-                g.DrawImage(faces.Look(prefs.Girl,i),new Rectangle(x-36,r.Y+10,72,96));
+                bool compact=r.Height<100;
+                int foot=r.Bottom-(compact?25:35);
+                Paint.Oval(g,Paint.C(outfit.Ink,28),x,foot,compact?19:26,compact?2.5f:3.5f);
+                g.DrawImage(faces.Look(prefs.Girl,i),compact?new Rectangle(x-25,r.Y+3,50,66):
+                    new Rectangle(x-36,r.Y+10,72,96));
                 if(on)
                 {
                     int cx=r.Right-13,cy=r.Top+13;
@@ -214,7 +218,8 @@ namespace Lulu
                     using(var p=Paint.Stroke(Color.White,1.7f))
                         g.DrawLines(p,new[]{new PointF(cx-3.2f,cy),new PointF(cx-.8f,cy+2.5f),new PointF(cx+3.4f,cy-2.4f)});
                 }
-                Paint.Text(g,outfit.Name,r.Left+2,r.Y+112,r.Width-4,24,11.5f,outfit.Ink,true,true);
+                Paint.Text(g,outfit.Name,r.Left+2,r.Bottom-(compact?24:30),r.Width-4,compact?21:24,
+                    11.5f,outfit.Ink,true,true);
             }
             return (prefs.Girl?"噜妹":"噜噜")+"的衣橱  ·  点选换装，两位角色各自保存";
         }

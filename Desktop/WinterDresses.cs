@@ -6,10 +6,11 @@ namespace Lulu
 {
     internal sealed partial class Wardrobe
     {
-        public bool HasGatheredSkirt {get{return girl&&(Style==Outfit.Rose||Style==Outfit.Christmas);}}
+        public bool HasGatheredSkirt {get{return girl&&(Style==Outfit.Rose||Style==Outfit.Christmas||Style==Outfit.LaceDress);}}
 
         private Mesh GatheredSkirt()
         {
+            if(Style==Outfit.LaceDress)return LaceSkirt();
             bool velvet=Style==Outfit.Christmas;
             float[,] profile={
                 {3,0,0},{4,25,23},{7,40,36},{11,47,41},{16,51,44},
@@ -67,9 +68,14 @@ namespace Lulu
         private void DressFabric()
         {
             bool velvet=Style==Outfit.Christmas;
+            if(Style==Outfit.LaceDress)LaceFabric();
+            else GatheredFabric(velvet);
+            BodiceFabric(velvet);
+        }
+
+        private void GatheredFabric(bool velvet)
+        {
             int seam=velvet?0x701d29:0xb97879,bright=velvet?0xd64d49:0xf7c8bc;
-            int shade=velvet?0xe1c6b6:Palette.Shade;
-            if(velvet)Shirt.Print=VelvetStraps();
             Leg.Pattern(delegate(float u,float v){
                 return Cloth(seam,bright,.44f+.16f*Mathx.Cos(11*u*Mathx.Tau+v));
             });
@@ -85,6 +91,12 @@ namespace Lulu
                 return Cloth(seam,bright,light);
             });
             Waist.Pattern(delegate(float u,float v){return Cloth(seam,bright,.21f+.52f*Mathx.Sin(v*Mathx.Pi));});
+        }
+
+        private void BodiceFabric(bool velvet)
+        {
+            int shade=velvet?0xe1c6b6:Palette.Shade;
+            if(velvet)Shirt.Print=VelvetStraps();
             Shirt.Pattern(delegate(float u,float v){
                 float fold=Mathx.Sin(13*u*Mathx.Tau+.8f*v);
                 return Cloth(shade,Palette.Light,.84f+.08f*fold-.23f*Mathx.Smooth(.38f,.83f,v));
@@ -94,6 +106,7 @@ namespace Lulu
                 return Cloth(shade,Palette.Light,.64f+fold+.18f*Mathx.Sin(v*Mathx.Pi));
             });
             Cuff.Pattern(delegate(float u,float v){
+                if(Style==Outfit.LaceDress)return Cloth(0xe4bba7,0xfffcf4,.75f+.25f*Mathx.Sin(11*u*Mathx.Tau));
                 return Cloth(shade,velvet?0xfffcf4:0xfbd2c4,.55f+.25f*Mathx.Sin(11*u*Mathx.Tau));
             });
             Collar.Pattern(delegate(float u,float v){
@@ -109,6 +122,11 @@ namespace Lulu
     {
         private void DressDetails(Frame body)
         {
+            if(Skin==Outfit.LaceDress)
+            {
+                LaceDetails(body);
+                return;
+            }
             if(Skin==Outfit.Christmas)
             {
                 for(int i=-1;i<=1;i+=2)

@@ -4,9 +4,9 @@
 
 <p align="center">
   <a href="https://github.com/cutelulu5/oh-my-lulu/releases/latest/download/OhMyLulu-Setup.exe"><strong>下载 Windows 安装包</strong></a> ·
-  <a href="https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.16.0/oh-my-lulu_1.16.0-1_amd64.deb"><strong>Linux x86-64 安装包</strong></a> ·
-  <a href="https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.16.0/oh-my-lulu_1.16.0-1_arm64.deb"><strong>Linux ARM64 安装包</strong></a> ·
-  <a href="https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.16.0/oh-my-lulu-1.16.0-linux-x86_64.tar.gz"><strong>Linux x86-64 便携包</strong></a>
+  <a href="https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.17.0/oh-my-lulu_1.17.0-1_amd64.deb"><strong>Linux x86-64 安装包</strong></a> ·
+  <a href="https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.17.0/oh-my-lulu_1.17.0-1_arm64.deb"><strong>Linux ARM64 安装包</strong></a> ·
+  <a href="https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.17.0/oh-my-lulu-1.17.0-linux-x86_64.tar.gz"><strong>Linux x86-64 便携包</strong></a>
 </p>
 
 <p align="center">
@@ -55,18 +55,18 @@
 
 | 选择一个版本 | 如何启动 |
 | --- | --- |
-| [amd64 安装包（.deb）](https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.16.0/oh-my-lulu_1.16.0-1_amd64.deb) | 适用于 x86-64。用系统软件包安装器打开文件，安装后在应用菜单里搜索「噜噜桌宠」。 |
-| [arm64 安装包（.deb）](https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.16.0/oh-my-lulu_1.16.0-1_arm64.deb) | 适用于 64 位 ARM（AArch64）。可用系统软件包安装器打开，或按下方命令校验并安装。 |
-| [x86-64 便携包（.tar.gz）](https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.16.0/oh-my-lulu-1.16.0-linux-x86_64.tar.gz) | 解压，在解压出的文件夹中打开终端，运行 `./oh-my-lulu`。 |
-| [ARM64 便携包（.tar.gz）](https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.16.0/oh-my-lulu-1.16.0-linux-aarch64.tar.gz) | 适用于 64 位 ARM。解压后在文件夹中运行 `./oh-my-lulu`。 |
+| [amd64 安装包（.deb）](https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.17.0/oh-my-lulu_1.17.0-1_amd64.deb) | 适用于 x86-64。用系统软件包安装器打开文件，安装后在应用菜单里搜索「噜噜桌宠」。 |
+| [arm64 安装包（.deb）](https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.17.0/oh-my-lulu_1.17.0-1_arm64.deb) | 适用于 64 位 ARM（AArch64）。可用系统软件包安装器打开，或按下方命令校验并安装。 |
+| [x86-64 便携包（.tar.gz）](https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.17.0/oh-my-lulu-1.17.0-linux-x86_64.tar.gz) | 解压，在解压出的文件夹中打开终端，运行 `./oh-my-lulu`。 |
+| [ARM64 便携包（.tar.gz）](https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.17.0/oh-my-lulu-1.17.0-linux-aarch64.tar.gz) | 适用于 64 位 ARM。解压后在文件夹中运行 `./oh-my-lulu`。 |
 | [从源码构建](#linux-build) | 在项目目录中执行 `./build-linux.sh`，然后运行 `./dist/oh-my-lulu`。 |
 
-v1.16.0 使用系统的 Qt 5 和 X11，无需另装 .NET 运行时或 Wine。ARM64 版需要 glibc 2.34 或更高版本，x86-64 版需要 glibc 2.38 或更高版本。其他发行版请先检查依赖，必要时在本机构建。
+v1.17.0 使用系统的 Qt 5 和 X11，无需另装 .NET 运行时或 Wine。ARM64 版需要 glibc 2.34 或更高版本，x86-64 版需要 glibc 2.38 或更高版本。其他发行版请先检查依赖，必要时在本机构建。
 
-**ARM64 命令行安装**　将安装包和 [SHA-256 校验文件](https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.16.0/oh-my-lulu_1.16.0-1_arm64.deb.sha256) 下载到同一目录，在该目录中运行以下命令。
+**ARM64 命令行安装**　将安装包和 [SHA-256 校验文件](https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.17.0/oh-my-lulu_1.17.0-1_arm64.deb.sha256) 下载到同一目录，在该目录中运行以下命令。
 
 ```bash
-sha256sum -c oh-my-lulu_1.16.0-1_arm64.deb.sha256 && sudo apt install ./oh-my-lulu_1.16.0-1_arm64.deb
+sha256sum -c oh-my-lulu_1.17.0-1_arm64.deb.sha256 && sudo apt install ./oh-my-lulu_1.17.0-1_arm64.deb
 ```
 
 - **试运行**　安装版执行 `oh-my-lulu --check`，便携版执行 `./oh-my-lulu --check`。桌宠会显示约 3 秒，输出缩放、合成器及托盘状态，然后退出。检查模式不会读写个人偏好和日程。
@@ -164,11 +164,15 @@ sha256sum -c oh-my-lulu_1.16.0-1_arm64.deb.sha256 && sudo apt install ./oh-my-lu
 
 从 **1.12.0** 起，右键点桌宠 → **「换肤」** → 点喜欢的造型，马上就能穿上。点上方头像可以在同一页给另一位挑衣服。噜噜和噜妹各自记住最后一套，重启后继续穿，日程提醒时也会穿着它出场。
 
-**1.16.0** 为 Windows 和 Linux 同步加了三套新衣。噜妹有「豆沙粉裙」和「圣诞背带裙」，噜噜有「圣诞彩带装」。打开「换肤」，在各自衣橱的第二排就能找到。
+**1.17.0** 为 Windows 和 Linux 同步新增两套圣诞装。打开「换肤」，点各自衣橱右下角的卡片就能试穿。
+
+- **噜噜 · 圣诞围巾装**（第 2 排第 4 件）红帽子配绿白条纹围巾，胸前挎着戴耳罩的小包。帽沿上方的橘子仍然可以拿来喂它。
+- **噜妹 · 圣诞蕾丝裙**（第 3 排第 3 件）白色花边领配蝴蝶结，红裙上绣着圣诞树和雪花。坐下时裙摆会铺在膝盖上。
 
 <p align="center">
-  <a href="Preview/Winter.png"><img src="Preview/Winter.png" width="770" alt="噜妹的豆沙粉裙、圣诞背带裙和噜噜的圣诞彩带装"></a><br>
-  <a href="Preview/Outfits.png">查看全部 15 套造型</a> ·
+  <a href="Preview/Christmas.png"><img src="Preview/Christmas.png" width="590" alt="穿圣诞蕾丝裙的噜妹和穿圣诞围巾装的噜噜"></a><br>
+  <a href="Preview/Winter.png">查看 1.16.0 的豆沙粉裙、圣诞背带裙和圣诞彩带装</a> ·
+  <a href="Preview/Outfits.png">查看全部 17 套造型</a> ·
   <a href="Preview/Skins.png">查看换肤面板</a>
 </p>
 
