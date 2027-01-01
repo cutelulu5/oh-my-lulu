@@ -58,35 +58,34 @@ namespace Lulu
                     image.Save("Preview/"+names[page]+".png",ImageFormat.Png);
                 }
             }
-            // The two wardrobes have different last rows. Show both as they
-            // appear when switching characters without closing the panel.
-            var prefs=new Options{BoySkin=Outfit.SantaCoat,GirlSkin=Outfit.LaceDress};
+            var prefs=new Options{BoySkin=Outfit.Scarf,GirlSkin=Outfit.Overalls};
             using(var dressed=new Portraits(new Model(false,prefs.BoySkin),new Model(true,prefs.GirlSkin)))
             using(var image=new Bitmap((PanelArt.W*2+12)*2,PanelArt.H*2))
             using(var g=Graphics.FromImage(image))
             {
                 g.ScaleTransform(2,2);
-                PanelArt.Draw(g,prefs,dressed,false,false,Choice.None,Choice.Skins);
+                PanelArt.Draw(g,prefs,dressed,false,false,Choice.None,Choice.Skins,WardrobeList.Limit(prefs.Girl));
                 g.TranslateTransform(PanelArt.W+12,0);
                 prefs.Girl=true;
-                PanelArt.Draw(g,prefs,dressed,false,false,Choice.None,Choice.Skins);
+                PanelArt.Draw(g,prefs,dressed,false,false,Choice.None,Choice.Skins,WardrobeList.Limit(prefs.Girl));
                 image.Save("Preview/Skins.png",ImageFormat.Png);
             }
         }
         private static void Outfits()
         {
             const int w=236,h=363;
-            int columns=Math.Max(Options.BoySkinCount,Options.GirlSkinCount);
-            using(var image=new Bitmap(w*columns,h*2))
+            int columns=9;
+            using(var image=new Bitmap(w*columns,h*4))
             using(var g=Graphics.FromImage(image))
             {
                 Paint.Smooth(g);
                 foreach(bool girl in new[]{false,true})
                 {
-                    int count=Options.SkinCount(girl),top=girl?h:0;
+                    int count=Options.SkinCount(girl);
                     for(int style=0;style<count;style++)
                     {
-                        int x=w*style+w/2+(columns-count)*w/2,y=top+344;
+                        int top=(2*(style/columns)+(girl?1:0))*h;
+                        int x=w*(style%columns)+w/2,y=top+344;
                         Outfit outfit=Outfit.For(girl,style);
                         Paint.Fill(g,Paint.C(outfit.Paper),x-w/2+5,top+4,w-10,h-8,26);
                         Paint.Text(g,outfit.Name,x-w/2,top+14,w,38,20,outfit.Ink,true,true);
@@ -94,11 +93,119 @@ namespace Lulu
                         var model=new Model(girl,style);
                         var pose=new Pose{Yaw=5*side,LookX=.35f*side,Tilt=(style%2==0?-2:3)*side,
                             Smile=style==0?.15f:style%2==1?.65f:.86f};
+                        if(Outfit.IsCollection(girl,style))pose.Smile=girl?.28f:.92f;
                         Paint.Oval(g,Paint.C(outfit.Ink,29),x,y,78,10);
                         DrawAnimal(g,model,x,y,1.26f,Act.Watch,0,pose);
                     }
                 }
                 image.Save("Preview/Outfits.png",ImageFormat.Png);
+            }
+        }
+        private static void FittingRoom()
+        {
+            const float scale=1.5f;
+            var prefs=new Options{Girl=true,GirlSkin=Outfit.Rain};
+            using(var heads=new Portraits(boy,new Model(true,prefs.Skin)))
+            using(var room=new Studio(prefs,heads,(d,remove)=>false,scale))
+            using(var image=new Bitmap((int)(Studio.Width*scale),(int)(Studio.Height*scale)))
+            using(var g=Graphics.FromImage(image))
+            {
+                g.ScaleTransform(scale,scale);
+                room.SelectArea(Dye.Boot,false);
+                room.Draw(g);
+                image.Save("Preview/Studio.png",ImageFormat.Png);
+            }
+        }
+        private static void PaletteReview()
+        {
+            const int w=282,h=478;
+            using(var image=new Bitmap(w*3,h))
+            using(var g=Graphics.FromImage(image))
+            {
+                Paint.Smooth(g);
+                g.Clear(Paint.C(0xfffbf5));
+                var actor=new Model(true,Outfit.Rain);
+                var pose=new Pose();
+                ViewRotation.Inspect(ref pose,true,0,0,1);
+                string[] names={"整套原色","奶油浅彩","晴夏果色"};
+                for(int i=0;i<names.Length;i++)
+                {
+                    int x=i*w+w/2;
+                    var recipe=new SkinDesign(true,Outfit.Rain);
+                    foreach(Swatch part in actor.Palette.Parts)
+                        recipe[part.Area]=i==0?part.Original:i==1?part.Soft:part.Bright;
+                    actor.Wear(Outfit.Rain,recipe);
+                    Paint.Text(g,names[i],x-w/2,12,w,39,19,0x6a442b,true,true);
+                    for(int j=0;j<10;j++)Paint.Oval(g,Paint.C(0x935b36,5),x,404,47+j*7,4+j);
+                    DrawAnimal(g,actor,x,404,1.78f,Act.Watch,0,pose);
+                    foreach(Dye area in new[]{Dye.Top,Dye.Boot})
+                    {
+                        int left=x+(area==Dye.Top?-111:6),rgb=recipe[area];
+                        Paint.Oval(g,Paint.C(0x6d5141,55),left+9,443,10,10);
+                        Paint.Oval(g,Paint.C(rgb),left+9,443,9,9);
+                        Paint.Text(g,"#"+rgb.ToString("X6"),left+25,425,87,36,15,0x624d41,false,false);
+                    }
+                }
+                image.Save("Preview/Colors.png",ImageFormat.Png);
+            }
+        }
+        private static void Collection()
+        {
+            // Front views for comparing the cuts and colours. Each of
+            // the eight matching sets occupies a neighbouring pair.
+            const int w=286,h=415;
+            using(var image=new Bitmap(4*w,5*h))
+            using(var g=Graphics.FromImage(image))
+            {
+                Paint.Smooth(g);
+                g.Clear(Paint.C(0xfbf5ee));
+                Paint.Text(g,"噜噜和噜妹",12,124,w-24,52,32,0x74472d,true,true);
+                Paint.Text(g,"19 套新装",12,179,w-24,44,22,0x975334,true,true);
+                for(int k=0;k<5;k++)
+                {
+                    int style=new[]{Outfit.Apron,Outfit.School,Outfit.Rain,Outfit.Scarf,Outfit.Overalls}[k];
+                    Outfit item=Outfit.For(true,style);
+                    Paint.Oval(g,Paint.C(k==0||k==3?item.Accent:item.Shade),w/2+(k-2)*28,257,10,10);
+                }
+                for(int i=1;i<20;i++)
+                {
+                    bool female=i==3||i>=4&&i%2==1;
+                    int style=i==1?Outfit.OrangeShorts:i<=3?Outfit.Rain:Outfit.School+(i-4)/2;
+                    int x=i%4*w+w/2,y=i/4*h+356;
+                    Outfit item=Outfit.For(female,style);
+                    for(int j=0;j<10;j++)Paint.Oval(g,Paint.C(0x935b36,5),x,y,47+j*7,4+j);
+                    var pose=new Pose();
+                    ViewRotation.Inspect(ref pose,female,0,0,1);
+                    if(!female)pose.Smile=.92f;
+                    DrawAnimal(g,new Model(female,style),x,y,1.73f,Act.Watch,0,pose);
+                    Paint.Text(g,(female?"噜妹":"噜噜")+"  ·  "+item.Name,x-w/2,y+8,w,34,17,0x714e38,true,true);
+                }
+                image.Save("Preview/Collection.png",ImageFormat.Png);
+            }
+        }
+        private static void Rotation()
+        {
+            const int width=262,height=350;
+            int[] angles={0,40,90,180};
+            using(var image=new Bitmap(width*4,height*2))
+            using(var g=Graphics.FromImage(image))
+            {
+                Paint.Smooth(g);
+                g.Clear(Paint.C(0xfffbf6));
+                foreach(bool girl in new[]{false,true})
+                {
+                    var model=new Model(girl,girl?Outfit.School:Outfit.Apron);
+                    int floor=(girl?2:1)*height-22;
+                    for(int i=0;i<4;i++)
+                    {
+                        var pose=new Pose();
+                        ViewRotation.Inspect(ref pose,girl,angles[i],i==1?12:0,1);
+                        int x=width*i+width/2;
+                        for(int j=0;j<7;j++)Paint.Oval(g,Paint.C(0x925731,6),x,floor+1,44+j*5,4+j);
+                        DrawAnimal(g,model,x,floor,1.49f,Act.Watch,0,pose);
+                    }
+                }
+                image.Save("Preview/Rotation.png",ImageFormat.Png);
             }
         }
         private static void SetupBanner()
@@ -399,6 +506,10 @@ namespace Lulu
                 Panel(faces);
                 if(args.Length>0&&args[0]=="panel")return;
                 Outfits();
+                Rotation();
+                FittingRoom();
+                PaletteReview();
+                Collection();
                 if(args.Length>0&&args[0]=="outfits")return;
                 ExpressionStudy();
                 if(args.Length>0&&args[0]=="expressions")return;

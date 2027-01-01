@@ -13,7 +13,7 @@ extern Dispatch dispatch;
 enum Event {
     Tick = 1, RestorePet, TrayClick, ExitPet, LayoutChanged, CloseLayer,
     PanelLeave, PanelWheel, PanelKey, PanelEdit, PanelBlur, PlannerEvent,
-    MouseMove = 0x200, LeftDown = 0x201, LeftUp = 0x202, RightUp = 0x205, Ungrab = 0x215
+    MouseMove = 0x200, LeftDown = 0x201, LeftUp = 0x202, RightDown = 0x204, RightUp = 0x205, Ungrab = 0x215
 };
 
 namespace XDesktop {

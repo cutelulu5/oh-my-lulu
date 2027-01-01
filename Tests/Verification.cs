@@ -178,8 +178,8 @@ namespace Lulu
                 low=y;
             }
             Check(Math.Abs(low-r.Floor)<=3,"feet reach the ground");
-            Check(Math.Abs((low-high)-(girl?186:200))<=4,"seated proportions: span "+(low-high));
-            Check(Math.Abs(model.FaceCenter.Y-(girl?145:135))<=2.5f,"eye level in resting pose: "+model.FaceCenter.Y);
+            Check(Math.Abs((low-high)-(girl?186:189))<=4,"seated proportions: span "+(low-high));
+            Check(Math.Abs(model.FaceCenter.Y-(girl?145:144))<=2.5f,"eye level in resting pose: "+model.FaceCenter.Y);
         }
 
         // Check the actual front pixels, including antialiasing, at the
@@ -271,11 +271,11 @@ namespace Lulu
                         Color pixel=r.Image.GetPixel((int)p.X,(int)p.Y);
                         int i=y<0?0:1;
                         if(yaw==0)reference[i]=pixel;
-                        // Unified warm forehead and muzzle palette for Lulu and Lumei.
-                        int green=y<0?140:203;
-                        int blue=y<0?13:95;
-                        Check(pixel.A==255 && pixel.R>=245 &&
-                              Math.Abs(pixel.G-green)<=8 && Math.Abs(pixel.B-blue)<=9,
+                        // Preserve the new collection's muzzle and forehead
+                        // colours on the older outfits of each character too.
+                        int rgb=s.Girl?(y<0?0xfabc52:0xfce37f):(y<0?0xf29e47:0xfbd479);
+                        Check(pixel.A==255&&Math.Abs(pixel.R-(rgb>>16))<=3&&
+                              Math.Abs(pixel.G-((rgb>>8)&255))<=3&&Math.Abs(pixel.B-(rgb&255))<=3,
                             "warm material at "+yaw+" / "+y+" "+pixel);
                         Check(Math.Abs(pixel.R-reference[i].R)<=2 && Math.Abs(pixel.G-reference[i].G)<=2 &&
                               Math.Abs(pixel.B-reference[i].B)<=2,"stable colour across angles");
@@ -286,7 +286,8 @@ namespace Lulu
                         float x=46*side;
                         PointF p=r.Project(frame.Point(new V(x,4,Sculpt.Face(x,4))));
                         Color c=r.Image.GetPixel((int)p.X,(int)p.Y);
-                        Check(c.A==255 && c.R>=248 && c.G>=185 && c.G<208 && c.B>=66 && c.B<100,
+                        Check(c.A==255&&c.R>=244&&Math.Abs(c.G-(s.Girl?209:196))<=5&&
+                              Math.Abs(c.B-(s.Girl?109:103))<=5,
                             "golden cheek at "+yaw+" / "+x+" "+c);
                     }
                     r.Clear();
@@ -416,8 +417,9 @@ namespace Lulu
                     cursor.Tick(t,0,0,step<45?-4000:4000,step<55?0:-3000,0);
                 Frame head=Model.HeadFrame(Frame.I.RX(3).RY(p.Turn),s.Girl,p);
                 head.O=new V();
-                float kx=s.Girl?.875f:1,ky=s.Girl?.872f:1;
+                float kx=s.Girl?.875f:.89f,ky=s.Girl?.872f:.89f,kz=.89f;
                 Check(Math.Abs(V.Dot(head.X,head.X)-kx*kx)<.00001f &&
+                      Math.Abs(V.Dot(head.Z,head.Z)-kz*kz)<.00001f &&
                       Math.Abs(V.Dot(head.Y,head.Y)-ky*ky)<.00001f,"rigid head axes");
                 r.Clear();
                 r.Target=Hit.Cheek;
@@ -534,6 +536,7 @@ namespace Lulu
             var sculpt=new Sculpt(girl);
             var eyes=new Eyes(girl);
             CheckColour(sculpt);
+            CheckColour(new Sculpt(girl,true));
             CheckChange(sculpt);
             CheckGaze(sculpt,eyes,girl);
             CheckSilhouette(sculpt,eyes);
@@ -651,7 +654,7 @@ namespace Lulu
                 else
                 {
                     // Sample the actual output after both fabric colour and mesh tint.
-                    foreach(Point sample in new[]{new Point(134,219),new Point(163,207),new Point(165,220),
+                    foreach(Point sample in new[]{new Point(134,219),new Point(158,207),new Point(156,214),
                         new Point(118,264),new Point(130,255),new Point(154,247)})
                     {
                         Color fabric=r.Image.GetPixel(sample.X,sample.Y);
@@ -668,9 +671,9 @@ namespace Lulu
                     }
                     Check(high-low>=10&&high-low<30,"soft pleats survive the brighter fabric");
                 }
-                Check(r.At(118,girl?106:99)==Hit.Orange,"fruit centre on the seated head");
-                Check(Math.Abs((r.Floor-model.Fruit.Y)-(girl?167:174))<1.5,"hat height: "+(r.Floor-model.Fruit.Y));
-                Check(r.At(118,89)==(girl?Hit.None:Hit.Orange),"clear gap between small leaves");
+                Check(r.At(118,girl?106:109)==Hit.Orange,"fruit centre on the seated head");
+                Check(Math.Abs((r.Floor-model.Fruit.Y)-(girl?167:164))<1.5,"hat height: "+(r.Floor-model.Fruit.Y));
+                Check(r.At(118,girl?89:93)==(girl?Hit.None:Hit.Orange),"clear gap between small leaves");
                 Check(r.At(118,253)==Hit.Belly,"seated waist");
                 Check(r.At(118-(girl?26:33),r.Height-30)==Hit.Foot,"left sole");
                 Check(r.At(118+(girl?26:33),r.Height-30)==Hit.Foot,"right sole");
@@ -838,10 +841,11 @@ namespace Lulu
                 DragPanel(app,o);
                 ClickPanel(256,218);
                 ClickPanel(245,364);Check(!o.Talk&&app.PanelVisible,"toggle captions");
-                ClickPanel(272,315);Check(o.Threshold==0,"disable idle");
-                ClickPanel(100,275);Check(o.Height==Options.MinHeight&&app.PanelVisible,"select small");
+                ClickPanel(272,328);Check(o.Threshold==0,"disable idle");
+                ClickPanel(100,261);Check(o.Height==Options.MinHeight&&app.PanelVisible,"select small");
                 ClickPanel(70,84);Check(!o.Girl&&!app.PanelVisible&&app.State==Act.Change,"panel -> Lulu");
-                app.HandleMouse(0x205,face);Pump(100);ClickPanel(271,157);
+                Point currentFace=app.Position-new Size(0,(int)(130*app.Image.Scale));
+                app.HandleMouse(0x204,currentFace);app.HandleMouse(0x205,currentFace);Pump(100);ClickPanel(271,157);
                 Check(app.State==Act.Spin&&!app.PanelVisible,"panel -> spin");
                 app.ShowPanel(face);Pump(100);
                 ClickPanel(190,PanelArt.FooterY+17);Check(!Win.IsWindowVisible(app.Handle)&&!app.PanelVisible,"hide button");
@@ -862,7 +866,29 @@ namespace Lulu
             {
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
-                if(args.Length==1&&args[0]=="desktop") Desktop();
+                if(args.Length==1&&(args[0]=="desktop"||args[0]=="rotation-desktop"))
+                {
+                    if(args[0]=="desktop")Desktop();
+                    Point pointer=Point.Empty;
+                    var options=new Options{Walk=false,Talk=false,BoySkin=Outfit.School};
+                    using(var app=new DesktopPet(null,options,true,delegate{return pointer;}))
+                    {
+                        Pump(210);
+                        LiveRotation(app,options,delegate(Point p){pointer=p;});
+                    }
+                }
+                else if(args.Length==1&&args[0]=="studio-desktop")LiveStudio();
+                else if(args.Length==1&&args[0]=="wardrobe-desktop")
+                {
+                    var options=new Options{Walk=false,Talk=false};
+                    using(var app=new DesktopPet(null,options,true,delegate{return Point.Empty;}))
+                    {
+                        Pump(215);
+                        app.ShowPanel(app.Position);Pump(180);
+                        Check(app.PanelVisible,"open the wardrobe test panel");
+                        LiveWardrobe(app,options);
+                    }
+                }
                 else if(args.Length==1&&args[0]=="play-desktop")
                 {
                     Point pointer=Point.Empty;
@@ -876,8 +902,9 @@ namespace Lulu
                 else if(args.Length==1&&args[0]=="planner")CheckPlannerPainting();
                 else if(args.Length==1&&args[0]=="visits")CheckVisits();
                 else if(args.Length==1&&args[0]=="companions")CheckCompanions();
+                else if(args.Length==1&&args[0]=="studio")CheckStudio();
                 else if(args.Length==1&&args[0]=="play")CheckPlay();
-                else {CheckSettings();CheckVisits();CheckCompanions();CheckPlay();CheckBehavior();CheckReminders();CheckExpressions();CheckPlannerPainting();CheckRoundness(false);CheckRoundness(true);CheckMesh(false);CheckMesh(true);}
+                else {CheckSettings();CheckVisits();CheckCompanions();CheckStudio();CheckPlay();CheckBehavior();CheckReminders();CheckExpressions();CheckPlannerPainting();CheckRoundness(false);CheckRoundness(true);CheckMesh(false);CheckMesh(true);}
                 Console.WriteLine("PASS: "+count+" checks");
                 return 0;
             }

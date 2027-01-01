@@ -129,53 +129,53 @@ namespace Lulu
         {
             if(Skin==Outfit.Christmas||Skin==Outfit.SantaCoat)
             {
-                Part(clothes.Shirt,body,0xffffff);
+                Part(clothes.Shirt,body,0xffffff,Dye.Top);
                 if(Skin==Outfit.SantaCoat)SantaDetails(body);
                 return;
             }
             if(Skin==Outfit.Picnic||Skin==Outfit.Night)
             {
                 // Original kept skins (草莓野餐 & 星月晚安) for boy.
-                Part(s.Torso,body,clothes.Palette.Light);
+                Part(s.Torso,body,clothes.Palette.Light,Dye.Top);
                 for(int i=-1;i<=1;i+=2)
                 {
                     Frame fold=body.Move(16.6f*i,69,34.47f).RY(i*17).RX(-11).RZ(i*22);
-                    Part(clothes.Collar,fold.Size(1.14f,.91f,1),Ivory);
-                    Dot(body.Move(i*3.7f,60,41).RZ(i*34),2.48f,6.75f,2.14f,clothes.Palette.Accent);
+                    Part(clothes.Collar,fold.Size(1.14f,.91f,1),Ivory,Dye.Collar);
+                    Dot(body.Move(i*3.7f,60,41).RZ(i*34),2.48f,6.75f,2.14f,clothes.Palette.Accent,Dye.Tie);
                 }
-                Ball(body.Move(0,65,40.64f),4,4,2.72f,clothes.Palette.Accent);
+                Ball(body.Move(0,65,40.64f),4,4,2.72f,clothes.Palette.Accent,Dye.Tie);
                 Badge(body.Move(-22,62.5f,35.6f).RY(-23).RX(-14).Size(.88f));
                 return;
             }
 
             if(Skin==Outfit.Starry)
             {
-                Part(clothes.Shirt,body,0xffffff);
+                Part(clothes.Shirt,body,0xffffff,Dye.Top);
                 for(int i=-1;i<=1;i+=2)
                 {
                     Frame lapel=body.Move(15.2f*i,70.5f,34.8f).RY(i*17).RX(-11).RZ(i*20);
-                    Part(clothes.Collar,lapel.Size(1.06f,.86f,1),Ivory);
+                    Part(clothes.Collar,lapel.Size(1.06f,.86f,1),Ivory,Dye.Collar);
                 }
                 Dot(body.Move(0,66.5f,39.8f),3.2f,3.2f,2.1f,0x2a3b69);
-                Dot(body.Move(0,60.5f,40.8f),2.6f,5.5f,1.8f,0x2a3b69);
+                Dot(body.Move(0,60.5f,40.8f),2.6f,5.5f,1.8f,0x2a3b69,Dye.Tie);
                 Part(Star,body.Move(0,55.5f,42.2f).Size(3.1f,3.1f,1.5f),0xffffff);
                 Part(Star,body.Move(0,47.5f,43.0f).Size(3.1f,3.1f,1.5f),0xffffff);
                 return;
             }
 
-            Part(s.Torso,body,clothes.Palette.Light);
+            Part(s.Torso,body,clothes.Palette.Light,Dye.Top);
             if(Skin==Outfit.Sailor)
             {
                 for(int i=-1;i<=1;i+=2)
                 {
                     Frame fold=body.Move(16.6f*i,69,34.47f).RY(i*17).RX(-11).RZ(i*22);
-                    Part(clothes.Collar,fold.Size(1.16f,.92f,1),0x2c5794);
+                    Part(clothes.Collar,fold.Size(1.16f,.92f,1),0x2c5794,Dye.Collar);
                     Dot(fold.Move(0,1.6f,3.45f),13.2f,.85f,.68f,Ivory);
-                    Dot(body.Move(i*4.0f,59.5f,41.2f).RZ(i*32),2.55f,6.8f,2.1f,0xe64f4a);
-                    Part(Strap,body.Move(i*19.5f,0,0).RY(i*24),0x254c84);
+                    Dot(body.Move(i*4.0f,59.5f,41.2f).RZ(i*32),2.55f,6.8f,2.1f,0xe64f4a,Dye.Tie);
+                    Part(Strap,body.Move(i*19.5f,0,0).RY(i*24),0x254c84,Dye.Bottom);
                     Ball(body.Move(i*19.5f,57.5f,39.6f).RY(i*24),3.0f,3.0f,2.2f,0xffd166);
                 }
-                Ball(body.Move(0,65,40.8f),4.1f,4.1f,2.7f,0xf05e58);
+                Ball(body.Move(0,65,40.8f),4.1f,4.1f,2.7f,0xf05e58,Dye.Tie);
                 Badge(body.Move(19.5f,63.5f,37.2f).RY(22).RX(-12).Size(.72f));
             }
             else if(Skin==Outfit.Forest)
@@ -183,13 +183,13 @@ namespace Lulu
                 for(int i=-1;i<=1;i+=2)
                 {
                     Frame fold=body.Move(15.6f*i,70.2f,34.4f).RY(i*17).RX(-10).RZ(i*18);
-                    Part(clothes.Collar,fold.Size(1.0f,.80f,1),0xf5ebd6);
-                    Dot(body.Move(i*6.5f,66.2f,38.8f).RY(i*10).RZ(i*40),4.2f,8.2f,2.2f,0xf26b3a);
-                    Part(Strap,body.Move(i*19.5f,0,0).RY(i*24),0x3d6a43);
+                    Part(clothes.Collar,fold.Size(1.0f,.80f,1),0xf5ebd6,Dye.Collar);
+                    Dot(body.Move(i*6.5f,66.2f,38.8f).RY(i*10).RZ(i*40),4.2f,8.2f,2.2f,0xf26b3a,Dye.Tie);
+                    Part(Strap,body.Move(i*19.5f,0,0).RY(i*24),0x3d6a43,Dye.Bottom);
                     Ball(body.Move(i*19.5f,57.5f,39.6f).RY(i*24),3.1f,3.1f,2.2f,0xb57a42);
                 }
-                Ball(body.Move(0,66.2f,40.6f),4.2f,4.0f,2.6f,0xd95224);
-                Dot(body.Move(0,60.5f,40.8f),6.2f,5.6f,2.2f,0xf26b3a);
+                Ball(body.Move(0,66.2f,40.6f),4.2f,4.0f,2.6f,0xd95224,Dye.Tie);
+                Dot(body.Move(0,60.5f,40.8f),6.2f,5.6f,2.2f,0xf26b3a,Dye.Tie);
                 Badge(body.Move(9.5f,49.5f,42.5f).RY(11).Size(.95f));
             }
         }
@@ -201,7 +201,7 @@ namespace Lulu
                 // Delicate pink pinafore suspender straps for Strawberry Sweetheart Dress.
                 for(int i=-1;i<=1;i+=2)
                 {
-                    Part(Strap,body.Move(i*14.5f,-7.5f,-6.2f).Size(.74f,.80f,.90f).RY(i*22),0xf48998);
+                    Part(Strap,body.Move(i*14.5f,-7.5f,-6.2f).Size(.74f,.80f,.90f).RY(i*22),0xf48998,Dye.Bottom);
                     Ball(body.Move(i*14.8f,47.5f,34.4f).RY(i*22),2.1f,2.1f,1.5f,0xfffdf8);
                 }
             }

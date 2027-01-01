@@ -9,21 +9,23 @@ using Microsoft.Win32;
 
 namespace Lulu
 {
-    internal sealed class Options
+    internal sealed partial class Options
     {
         public bool Girl,Pass;
         public bool OnTop=true,Talk=true,AutoFade=true,Perch=true,Snack=true,Walk=true,Cheer=true;
-        public const int BoySkinCount=8,GirlSkinCount=9;
+        public const int BoySkinCount=18,GirlSkinCount=18;
         public static int SkinCount(bool girl) {return girl?GirlSkinCount:BoySkinCount;}
         public int BoySkin,GirlSkin,CheerIndex=2;
         public static readonly int[] CheerMinutes={1,3,5,10};
         public int Skin
         {
             get{return Girl?GirlSkin:BoySkin;}
-            set{if(Girl)GirlSkin=value;else BoySkin=value;}
+            set{if(Girl){GirlSkin=value;girlDesign=0;}else{BoySkin=value;boyDesign=0;}}
         }
         public const int MinTransparency=0,MaxTransparency=99,MaxFadeDelay=300;
         public int Transparency=50,FadeDelay;
+        public const int MinSmileSize=70,DefaultSmileSize=100,MaxSmileSize=130;
+        public int SmileSize=DefaultSmileSize;
         public const int MinHeight=60,MaxHeight=480,DefaultHeight=180;
         public static readonly int[] Heights={132,180,230,282};
         public static readonly int[] Intervals={30,60,180,0};
@@ -48,6 +50,7 @@ namespace Lulu
                 if(!File.Exists(path))return o;
                 foreach(string s in File.ReadAllLines(path,Encoding.UTF8))
                 {
+                    if(s.StartsWith("design=",StringComparison.Ordinal)){o.ReadDesign(s.Substring(7));continue;}
                     string[] pair=s.Split('=');
                     int n;
                     if(pair.Length!=2 || !int.TryParse(pair[1],out n)) continue;
@@ -63,10 +66,13 @@ namespace Lulu
                         case "walk":o.Walk=n!=0;break;
                         case "cheer":o.Cheer=n!=0;break;
                         case "cheerRate":if(n>=0&&n<CheerMinutes.Length)o.CheerIndex=n;break;
+                        case "boyDesign":o.boyDesign=n;break;
+                        case "girlDesign":o.girlDesign=n;break;
                         case "boySkin":if(n>=0&&n<BoySkinCount)o.BoySkin=n;break;
                         case "girlSkin":if(n>=0&&n<GirlSkinCount)o.GirlSkin=n;break;
                         case "transparency":if(n>=MinTransparency&&n<=MaxTransparency)o.Transparency=n;break;
                         case "fadeDelay":if(n>=0&&n<=MaxFadeDelay)o.FadeDelay=n;break;
+                        case "smileSize":if(n>=MinSmileSize&&n<=MaxSmileSize)o.SmileSize=n;break;
                         case "height": if(n>=MinHeight&&n<=MaxHeight)o.Height=n;break;
                         case "size": if(n>=0&&n<Heights.Length)o.Height=Heights[n];break;
                         case "idle": if(n>=0&&n<Intervals.Length)o.IdleIndex=n;break;
@@ -74,6 +80,7 @@ namespace Lulu
                         case "y":if(n>=-100000&&n<=100000)y=n;break;
                     }
                 }
+                o.CheckDesigns();
                 if(x.HasValue&&y.HasValue)o.Position=new Point(x.Value,y.Value);
             }
             catch(IOException){}
@@ -90,7 +97,9 @@ namespace Lulu
                     +"\r\nperch="+(Perch?1:0)+"\r\nsnack="+(Snack?1:0)
                     +"\r\nwalk="+(Walk?1:0)+"\r\ncheer="+(Cheer?1:0)+"\r\ncheerRate="+CheerIndex
                     +"\r\nboySkin="+BoySkin+"\r\ngirlSkin="+GirlSkin
-                    +"\r\ntransparency="+Transparency+"\r\nfadeDelay="+FadeDelay+"\r\nheight="+Height+"\r\nidle="+IdleIndex+"\r\n";
+                    +"\r\ntransparency="+Transparency+"\r\nfadeDelay="+FadeDelay+"\r\nsmileSize="+SmileSize
+                    +"\r\nheight="+Height+"\r\nidle="+IdleIndex+"\r\n";
+                data+=WriteDesigns();
                 if(Position.HasValue) data+="x="+Position.Value.X+"\r\ny="+Position.Value.Y+"\r\n";
                 File.WriteAllText(path+".tmp",data,new UTF8Encoding(false));
                 if(File.Exists(path))File.Replace(path+".tmp",path,null);

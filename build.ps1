@@ -31,13 +31,15 @@ try {
         if ($LASTEXITCODE) { throw 'Could not build the optional animation exporter.' }
     }
     if ($Verify -or $DesktopTest) {
-        & $compiler @common /target:exe /main:Lulu.Verification /out:build\Verify.exe @sources Tests\Verification.cs Tests\ReminderTests.cs Tests\ExpressionTests.cs Tests\PanelTests.cs Tests\VisitTests.cs Tests\CompanionTests.cs Tests\PlayTests.cs
+        & $compiler @common /target:exe /main:Lulu.Verification /out:build\Verify.exe @sources Tests\Verification.cs Tests\ReminderTests.cs Tests\ExpressionTests.cs Tests\PanelTests.cs Tests\VisitTests.cs Tests\CompanionTests.cs Tests\StudioTests.cs Tests\PlayTests.cs
         if ($LASTEXITCODE) { throw 'Could not build tests.' }
         & .\build\Verify.exe
         if ($LASTEXITCODE) { throw 'Verification failed.' }
         if ($DesktopTest) {
-            & .\build\Verify.exe desktop
-            if ($LASTEXITCODE) { throw 'Desktop test failed.' }
+            foreach ($suite in 'desktop', 'wardrobe-desktop', 'studio-desktop') {
+                & .\build\Verify.exe $suite
+                if ($LASTEXITCODE) { throw "Desktop test failed ($suite)." }
+            }
         }
     }
     & $compiler @common /target:winexe /win32icon:build\Lulu.ico /out:build\Lulu.exe @sources
@@ -46,7 +48,7 @@ try {
         & .\build\Preview.exe setup
         if ($LASTEXITCODE) { throw 'Could not render the installer artwork.' }
         if ($InstallerTest) {
-            & $compiler @common /target:winexe /out:build\SetupProbe.exe Desktop\Options.cs Tests\SetupProbe.cs
+            & $compiler @common /target:winexe /out:build\SetupProbe.exe Desktop\Options.cs Desktop\SkinDesign.cs Tests\SetupProbe.cs
             if ($LASTEXITCODE) { throw 'Could not build the installer launch probe.' }
             & $compiler @common /target:exe /out:build\InstallerTests.exe Tests\InstallerTests.cs
             if ($LASTEXITCODE) { throw 'Could not build installer tests.' }

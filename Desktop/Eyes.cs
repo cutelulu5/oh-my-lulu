@@ -10,15 +10,15 @@ namespace Lulu
         public const float Spacing=24.2f;
         public static float Radius(bool girl){return girl?9.40f:8.44f;}
         public static float Level(bool girl){return girl?12.05f:17.75f;}
-        private readonly bool girl;
+        private readonly bool girl,collection;
         private readonly float radius,level,eyeDepth,irisRadius,templeSlope;
         private readonly int[] iris=new int[256*256];
 
-        public Eyes(bool girl)
+        public Eyes(bool girl,bool collection=false)
         {
-            this.girl=girl;
+            this.girl=girl;this.collection=collection;
             radius=Radius(girl);
-            level=Level(girl);
+            level=Level(girl)+(collection?(girl?1.25f:4.1f):0);
             eyeDepth=Sculpt.Face(Spacing,level)-radius*.81f;
             templeSlope=Sculpt.Face(Spacing-.5f,level)-Sculpt.Face(Spacing+.5f,level);
             irisRadius=girl?.706f:.726f;
@@ -36,6 +36,12 @@ namespace Lulu
                 V ring=girl?V.RGB(0x4b2b1c):V.RGB(0x758296);
                 V c=V.Mix(ring,V.RGB(girl?0x27150e:0x42404b),Mathx.Smooth(.70f,1,q));
                 c=V.Mix(c,V.RGB(girl?0x1b0d0a:0x110d11),Mathx.Smooth(.64f,.40f,q));
+                if(collection)
+                {
+                    V rim=V.RGB(girl?0x48423b:0x969fdf);
+                    c=V.Mix(V.RGB(0x181619),rim,Mathx.Smooth(.54f,.82f,q));
+                    c=V.Mix(c,V.RGB(0xe2e7ee),.19f*Mathx.Bell((x+.44f)/.28f,(y-.21f)/.62f));
+                }
                 float spark=(x-.30f)*(x-.30f)+(y-.43f)*(y-.43f);
                 c=V.Mix(c,V.RGB(0xfffcf4),Mathx.Smooth(.046f,.019f,spark));
                 iris[row*256+col]=((int)c.X<<16)|((int)c.Y<<8)|(int)c.Z;
@@ -54,17 +60,17 @@ namespace Lulu
             V anchor=head.Point(new V(Spacing*side,level,eyeDepth));
             V right=new V(head.X.X+head.Y.Y,head.X.Y-head.Y.X,0).Unit();
             float size=radius*(float)Math.Sqrt(.5f*(V.Dot(head.X,head.X)+V.Dot(head.Y,head.Y)));
-            // Only scripted turns can take the sockets into profile.
+            // Scripted and manual turns can both take the sockets into profile.
             float profile=Mathx.Smooth(.02f,.67f,normal.Z);
 
             // Use one travel limit for both eyes, based on the more
             // displaced iris. Neither one stalls while the other slides.
             float focus=Mathx.Smooth(0,1,(float)Math.Sqrt(p.LookX*p.LookX+p.LookY*p.LookY));
-            float inward=Mathx.Lerp(girl?.105f:.092f,.036f,focus);
+            float inward=Mathx.Lerp(collection&&!girl?.217f:girl?.105f:.092f,.036f,focus);
             float shift=.14f*p.LookX;
             float x=shift-side*inward;
             float y=.14f*p.LookY-Mathx.Lerp(.076f,.041f,focus);
-            float reach=1-irisRadius-.10f;
+            float reach=1-irisRadius-(collection&&!girl?.041f:.10f);
             float far=Math.Abs(shift)+inward;
             float d2=far*far+y*y;
             if(d2>reach*reach)
@@ -74,7 +80,7 @@ namespace Lulu
             }
             blink=Math.Max(blink,p.Smirk*(side<0?.38f:.58f));
             bool happy=p.Wink>.80f||p.Smile>.58f||p.Smirk>.3f;
-            r.Cornea(anchor,right,size,profile,Mathx.Sat(blink),happy,p.Sad>.47f,iris,irisRadius,x,y,side);
+            r.Cornea(anchor,right,size,profile,Mathx.Sat(blink),happy,p.Sad>.47f,iris,irisRadius,x,y,side,collection&&side>0);
         }
     }
 
@@ -95,7 +101,7 @@ namespace Lulu
         // eye sample. Only visible face fragments can receive a cornea.
         // Foreground folds, hands, glasses and fruit retain normal occlusion.
         public void Cornea(V center,V axis,float size,float profile,float blink,
-            bool happy,bool sad,int[] iris,float irisRadius,float lookX,float lookY,int side)
+            bool happy,bool sad,int[] iris,float irisRadius,float lookX,float lookY,int side,bool mirror)
         {
             float radius=k*size,px=cx+center.X*k,py=baseY-center.Y*k;
             if(profile*radius<.35f || profile<.09f)return;
@@ -114,7 +120,7 @@ namespace Lulu
             for(int col=x0;col<x1;col++)
             {
                 int id=row*w+col;
-                if(zones[id]!=(byte)Hit.Cheek || rgba[id]==0)continue;
+                if(Zone(id)!=Hit.Cheek || rgba[id]==0)continue;
                 float dx=col+.5f-px,dy=py-row-.5f;
                 float x=(dx*axis.X+dy*axis.Y)*invX;
                 if(Math.Abs(x)>1.18f)continue;
@@ -151,7 +157,7 @@ namespace Lulu
                     float amount=.5f+(1-d)*irisScale;
                     if(amount>0)
                     {
-                        int ix=Math.Max(0,Math.Min(255,(int)(128+126*u)));
+                        int ix=Math.Max(0,Math.Min(255,(int)(128+(mirror?-126:126)*u)));
                         int iy=Math.Max(0,Math.Min(255,(int)(128+126*v)));
                         ink=InkOver(ink,0xff000000u|(uint)iris[iy*256+ix],amount);
                     }

@@ -79,34 +79,6 @@ namespace Lulu
         }
 
         private static V Tint(int c) {return V.RGB(c)*(1/255f);}
-        // Fixed dyes in object space. No camera, surface normal or light
-        // enters these colours, even as the head turns or the cap moves.
-        private V FaceColor(V p)
-        {
-            float x=Math.Abs(p.X),y=p.Y,front=Mathx.Smooth(13,35,p.Z);
-            float d=Muzzle(x,y);
-            float snout=Mathx.Smooth(1.07f,.81f,d)*front;
-            // Honey yellow on the forehead, deeper gold around the cheeks.
-            float cap=Mathx.Bell(x/51,(y-24)/44);
-            V fur=V.Mix(Tint(0xf9af34),Tint(0xffcc60),cap);
-            float sides=Mathx.Smooth(28,55,x)*Mathx.Smooth(-36,-4,y);
-            fur=V.Mix(fur,Tint(0xffce64),.72f*sides);
-            float high=Math.Max(0,y);
-            float edge=Mathx.Smooth(.63f,1.06f,x*x/(57*57)+high*high/(50*50));
-            fur=V.Mix(fur,Tint(0xe89c2a),.32f*edge);
-            float brow=Mathx.Bell((x-Eyes.Spacing)/12,(y-Eyes.Level(Girl)-6)/9);
-            fur=V.Mix(fur,Tint(0xd68221),.26f*front*brow);
-            float chin=Mathx.Smooth(-19,-50,y);
-            fur=V.Mix(fur,Tint(0xe48819),.63f*chin);
-            // Unified face and muzzle palette across Lulu and Lumei.
-            float orange=Mathx.Bell(x/51,(y-2)/40);
-            V nose=V.Mix(Tint(0xf27b16),Tint(0xfd9615),orange);
-            float hem=Mathx.Smooth(-39,-51,y);
-            nose=V.Mix(nose,Tint(0xe67412),.26f*chin+.18f*hem);
-            nose=V.Mix(nose,Tint(0xffa638),.11f*Mathx.Bell(x/18,(y+25)/10));
-            return V.Mix(fur,nose,snout);
-        }
-
         // A small colour difference marks the hems and sewn sections.
         public static V Thread(float f)
         {
@@ -114,10 +86,72 @@ namespace Lulu
             return new V(1-.085f*f,1-.194f*f,1-.212f*f);
         }
 
-        public Sculpt(bool girl)
+        // One face palette per character, independent of clothing and bonnet folds.
+        private V FaceColor(V p)
         {
-            Girl=girl; Skin=0xfdc454;
-            Head=new Mesh(124,76,HeadPoint,FaceColor);
+            float x=Math.Abs(p.X),y=p.Y;
+            float diffuse=.26f+.69f*Mathx.Smooth(-49,49,y)+.095f*Mathx.Smooth(-54,24,p.Z)
+                -.11f*Mathx.Smooth(36,57,x)-.26f*Mathx.Smooth(-31,-51,y)-.044f*p.X/57;
+            V fur=V.Mix(Tint(0xe79532),Tint(Girl?0xffeb87:0xfdda80),diffuse);
+            // Lumei's golden oval has a narrower transition than Lulu's.
+            // A band of yellow remains visible around both sides of it.
+            float d=Muzzle(x*(Girl?.99f:.92f),y-(Girl?-4.2f:1.2f));
+            float snout=Mathx.Smooth(Girl?1.05f:1.16f,Girl?.915f:.76f,d)*Mathx.Smooth(9,34,p.Z);
+            if(Girl)
+            {
+                float glow=Mathx.Bell((d-1.05f)/.32f,0)*Mathx.Smooth(17,36,p.Z)*Mathx.Smooth(-37,-10,y);
+                fur=V.Mix(fur,Tint(0xffec85),.61f*glow);
+            }
+            float light=.15f+.61f*Mathx.Smooth(-51,13,y)+.23f*Mathx.Smooth(56,18,x)
+                -.035f*p.X/57-.18f*Mathx.Smooth(-40,-51,y);
+            V nose=V.Mix(Tint(Girl?0xe79b35:0xe5782c),Tint(Girl?0xffc45a:0xf6a84e),light);
+            return V.Mix(fur,nose,snout);
+        }
+
+        // With a bent leg the ankle goes behind the toes. Interpolate
+        // matching sections during the rise so the heel stays on the floor.
+        private readonly Mesh ankle,flexed;
+        private float lastRise=-1;
+        public Mesh FootFor(float rise)
+        {
+            if(ankle==null||rise<=0)return Foot;
+            if(rise>=1)return ankle;
+            if(rise!=lastRise)
+            {
+                for(int i=0;i<Foot.Vertices.Length;i++)
+                {
+                    flexed.Vertices[i].P=V.Mix(Foot.Vertices[i].P,ankle.Vertices[i].P,rise);
+                    flexed.Vertices[i].Tint=V.Mix(Foot.Vertices[i].Tint,ankle.Vertices[i].Tint,rise);
+                }
+                lastRise=rise;
+            }
+            return flexed;
+        }
+        private static Mesh RoundedFoot(bool girl,bool standing)
+        {
+            // Carry the instep up under the hem. The underside is level
+            // only at the contact patch, with a rolled edge around it.
+            return Mesh.Lathe(standing?new float[,]{
+                {-.84f,0,0},{-.83f,.48f,.44f},{-.76f,.73f,.68f},{-.59f,.9f,.85f},
+                {-.32f,.98f,.97f},{-.10f,1,1},{.22f,.96f,.95f},{.55f,.93f,.87f},
+                {1.08f,1,.84f},{1.35f,.93f,.75f},{1.48f,0,0}
+            }:new float[,]{
+                {-.84f,0,0},{-.82f,.41f,.38f},{-.74f,.68f,.65f},{-.53f,.88f,.85f},
+                {-.28f,.98f,.97f},{-.02f,1,1},{.23f,.96f,.96f},{.50f,.87f,.85f},
+                {.75f,.69f,.65f},{.92f,.43f,.42f},{1.01f,0,0}
+            },52,34,delegate(V p){
+                float edge=Mathx.Smooth(.62f,1,Math.Abs(p.X));
+                float ankle=Mathx.Smooth(.13f,1.15f,p.Y);
+                float light=.86f-.066f*p.X-.15f*edge-.41f*ankle-.42f*Mathx.Smooth(-.47f,-.81f,p.Y);
+                if(girl)light-=.17f*Mathx.Bell((Math.Abs(p.X)-.27f)/.036f,(p.Y+.7f)/.29f)*Mathx.Smooth(.4f,.9f,p.Z);
+                return V.Mix(Tint(0xd8902a),Tint(0xffda73),Mathx.Sat(light));
+            });
+        }
+
+        public Sculpt(bool girl,bool collection=false)
+        {
+            Girl=girl; Skin=collection?0xffd966:0xfdc454;
+            Head=new Mesh(148,88,HeadPoint,FaceColor);
             Torso=Mesh.Lathe(new float[,]{
                 {31,0,0},{42,44,37},{53,49,40.5f},{59,48.5f,39.5f},{68,46.2f,34.5f},
                 {76,42,30},{84,34,25},{90,26,24},{91,0,0}
@@ -127,7 +161,12 @@ namespace Lulu
             });
 
             // Broad, forward facing feet with a subtly flattened contact patch.
-            Foot=Mesh.Globe(36,23,delegate(V p){
+            if(collection)
+            {
+                ankle=RoundedFoot(girl,true);
+                flexed=new Mesh(ankle);
+            }
+            Foot=collection?RoundedFoot(girl,false):Mesh.Globe(36,23,delegate(V p){
                 float y=Mathx.SignedPow(p.Y,.878f);
                 return new V(p.X*(1-.105f*y),y<-.68f?-.68f+(y+.68f)*.50f:y,p.Z);
             },delegate(V p){
@@ -138,13 +177,11 @@ namespace Lulu
             });
 
             Ear=Mesh.Globe(32,21,delegate(V p){
-                return new V(p.X*(1+.14f*p.Y),p.Y,p.Z-.95f*Mathx.Bell(p.X*1.55f,(p.Y-.06f)*1.43f)*Mathx.Smooth(0,.45f,p.Z));
+                return new V(p.X*(1+.14f*p.Y),p.Y,p.Z-(collection?.5f:.95f)*Mathx.Bell(p.X*1.55f,(p.Y-.06f)*1.43f)*Mathx.Smooth(0,.45f,p.Z));
             },delegate(V p){
                 float d=p.X*p.X*1.82f+(p.Y-.1f)*(p.Y-.1f)*1.82f;
                 float inside=Mathx.Smooth(1.04f,.53f,d)*Mathx.Smooth(-.05f,.065f,p.Z);
-                V rim=V.Mix(Tint(0xf6aa29),Tint(0xffce65),Mathx.Smooth(-.5f,.9f,p.Y));
-                V center=V.Mix(Tint(0xd96d10),Tint(0xfea829),Mathx.Sat(d));
-                return V.Mix(rim,center,inside);
+                return V.Mix(Tint(0xf0ac38),Tint(0xffdf76),.67f+.33f*p.Y-.38f*inside);
             });
             for(int i=0;i<2;i++) Arms[i]=Mesh.Lathe(new float[,]{
                 {-46,0,0,9},{-45,4.6f,5.4f,9},{-41,8.3f,8.8f,8.6f},{-33,10.26f,10,7.4f},
@@ -156,7 +193,7 @@ namespace Lulu
             });
             foreach(var arm in Arms)arm.Pattern(delegate(float u,float v) {
                 float side=Mathx.Cos(u*Mathx.Tau);
-                float band=Mathx.Smooth(.16f,1,Math.Abs(side));
+                float band=collection?.36f+.64f*Math.Abs(side):Mathx.Smooth(.16f,1,Math.Abs(side));
                 float ends=Mathx.Smooth(.32f,.04f,v)+Mathx.Smooth(.70f,.99f,v);
                 return V.Mix(Tint(0xf3c996),Tint(0xfffbf8),band*(1-.36f*ends));
             });

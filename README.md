@@ -3,10 +3,10 @@
 噜噜和噜妹是两只会陪你工作、也会催你下班的 **3D 桌宠**，支持 Windows 和 Linux（X11）。把头顶的橘子拖到嘴边，噜噜会捧着脸嚼起来。在噜妹身旁挥挥鼠标，她会举起爪子等你击掌。还可以带它们散步、换衣服，或把日程交给它们，开会前 3 分钟就能收到提醒。
 
 <p align="center">
-  <a href="https://github.com/cutelulu5/oh-my-lulu/releases/latest/download/OhMyLulu-Setup.exe"><strong>下载 Windows 安装包</strong></a> ·
-  <a href="https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.17.0/oh-my-lulu_1.17.0-1_amd64.deb"><strong>Linux x86-64 安装包</strong></a> ·
-  <a href="https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.17.0/oh-my-lulu_1.17.0-1_arm64.deb"><strong>Linux ARM64 安装包</strong></a> ·
-  <a href="https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.17.0/oh-my-lulu-1.17.0-linux-x86_64.tar.gz"><strong>Linux x86-64 便携包</strong></a>
+  <a href="https://github.com/cutelulu5/oh-my-lulu/releases/latest/download/OhMyLulu-Setup.exe"><strong>下载 Windows 安装包 v1.18.0</strong></a> ·
+  <a href="https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.17.0/oh-my-lulu_1.17.0-1_amd64.deb"><strong>Linux x86-64 安装包 v1.17.0</strong></a> ·
+  <a href="https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.17.0/oh-my-lulu_1.17.0-1_arm64.deb"><strong>Linux ARM64 安装包 v1.17.0</strong></a> ·
+  <a href="https://github.com/cutelulu5/oh-my-lulu/releases/download/v1.17.0/oh-my-lulu-1.17.0-linux-x86_64.tar.gz"><strong>Linux x86-64 便携包 v1.17.0</strong></a>
 </p>
 
 <p align="center">
@@ -32,7 +32,7 @@
 
 1. [下载 OhMyLulu-Setup.exe](https://github.com/cutelulu5/oh-my-lulu/releases/latest/download/OhMyLulu-Setup.exe)。在 [发行版页面](https://github.com/cutelulu5/oh-my-lulu/releases) 也可以展开 **Assets**，选择同名的 `.exe` 文件。
 2. 双击下载好的文件，点 **「安装并启动」**。如果希望每天开电脑就见到它，安装时勾选 **「开机自启」**。
-3. 噜噜会在桌面右下角向你招手。**按住身体拖动**可以换位置，**右键点它**可以选择玩法、换成噜妹、调整大小或添加日程。
+3. 噜噜会在桌面右下角向你招手。**左键拖动身体**可以换位置，**右键拖动**可以旋转看造型，**右键轻点**可以选择玩法、换成噜妹、调整大小或添加日程。
 
 <details>
 <summary>看看安装界面</summary>
@@ -48,6 +48,8 @@
 <a name="linux"></a>
 
 ## 在 Linux / UKUI 上使用
+
+**Linux 下载包目前为 v1.17.0**。要体验 v1.18.0 的配色试衣间和 3D 旋转，请按[源码构建说明](#linux-build)编译。
 
 支持 **x86-64 和 ARM64 的 Linux X11 桌面**。在 Debian、openKylin 等系统上运行 `dpkg --print-architecture`，按输出选择安装包。用 `echo "$XDG_SESSION_TYPE"` 检查当前会话，应显示 `x11`。暂不支持 Wayland。
 
@@ -151,6 +153,7 @@ sha256sum -c oh-my-lulu_1.17.0-1_arm64.deb.sha256 && sudo apt install ./oh-my-lu
 | 点肚子、手或脚 | 分别触发大笑、比心或蹦跳 |
 | 点头顶的橘子，趁它飞起来再点一次 | 接住橘子，送你一颗心 |
 | 双击角色 | 随机戴墨镜跳舞或转圈 |
+| 按住右键拖动角色 | 角色会保持闭嘴微笑。左右拖动可连续旋转 360°，上下拖动可俯视或仰视。松开后会保持 8 秒，再慢慢转回正面坐下。 |
 | 在面板里选「哭哭」，再点它一下 | 眼角飞出小泪珠，得到安慰后回你一个比心 |
 
 <p align="center">
@@ -162,18 +165,41 @@ sha256sum -c oh-my-lulu_1.17.0-1_arm64.deb.sha256 && sudo apt install ./oh-my-lu
 
 ### 给它换套衣服
 
-从 **1.12.0** 起，右键点桌宠 → **「换肤」** → 点喜欢的造型，马上就能穿上。点上方头像可以在同一页给另一位挑衣服。噜噜和噜妹各自记住最后一套，重启后继续穿，日程提醒时也会穿着它出场。
+右键点桌宠 → **「换肤」** → 点喜欢的造型，马上就能穿上。点上方头像可以在同一页给另一位挑衣服。噜噜和噜妹各自记住最后一套，重启后继续穿，日程提醒时也会穿着它出场。
 
-**1.17.0** 为 Windows 和 Linux 同步新增两套圣诞装。打开「换肤」，点各自衣橱右下角的卡片就能试穿。
+**1.18.0 新增 19 套造型**，噜噜和噜妹现在各有 **18 套内置造型**，自己配色保存的皮肤排在后面。滚动鼠标滚轮、上下拖动卡片或拖动右侧滚动条，就能在同一页浏览全部造型。键盘也可以用 **↑ / ↓** 逐排移动，用 **Home / End** 跳到首尾，按 **Enter** 换上。切换头像时衣橱会停在原处，方便两位试穿同款。
 
-- **噜噜 · 圣诞围巾装**（第 2 排第 4 件）红帽子配绿白条纹围巾，胸前挎着戴耳罩的小包。帽沿上方的橘子仍然可以拿来喂它。
+**想看看背后的书包和蝴蝶结？** 开着衣橱，在桌面上的角色身上按住右键拖动，它会站起来让你转一圈。面板开着时会保持选好的角度，换衣服或切换角色也能接着看。关闭面板后会自动回正，左键点它也可以立即恢复互动。
+
+<p align="center">
+  <a href="Preview/Rotation.png"><img src="Preview/Rotation.png" width="590" alt="从正面、斜上方、侧面和背面看噜噜的围裙和噜妹的书包"></a>
+</p>
+
+噜噜的橘子短裤在第 3 排第 3 件。从第 4 排开始是书包、围巾、背带、棉服、运动装、毛衣、围裙和海军领八组搭配。第 6 排末尾分别是噜噜的蜜桃睡衣和噜妹的柠檬雨靴。[查看这 19 套新装的站姿](Preview/Collection.png)。
+
+前几排还保留了 1.17.0 的两套圣诞装。
+
+- **噜噜 · 圣诞围巾装**（第 3 排第 2 件）红帽子配绿白条纹围巾，胸前挎着戴耳罩的小包。帽沿上方的橘子仍然可以拿来喂它。
 - **噜妹 · 圣诞蕾丝裙**（第 3 排第 3 件）白色花边领配蝴蝶结，红裙上绣着圣诞树和雪花。坐下时裙摆会铺在膝盖上。
 
 <p align="center">
   <a href="Preview/Christmas.png"><img src="Preview/Christmas.png" width="590" alt="穿圣诞蕾丝裙的噜妹和穿圣诞围巾装的噜噜"></a><br>
   <a href="Preview/Winter.png">查看 1.16.0 的豆沙粉裙、圣诞背带裙和圣诞彩带装</a> ·
-  <a href="Preview/Outfits.png">查看全部 17 套造型</a> ·
+  <a href="Preview/Outfits.png">查看全部 36 套造型</a> ·
   <a href="Preview/Skins.png">查看换肤面板</a>
+</p>
+
+### 自己配色，存成新皮肤
+
+在 **「换肤」** 页底部点 **「配色试衣间」**，从左边挑选角色和衣服。试穿时桌宠还会穿着原来的衣服，只有点了保存才会换装。
+
+1. 在预览上拖动角色，或点下方的角度按钮。右上角可以切换站姿和坐姿。
+2. 点模型上的衣服或右侧的区域名称。比如想让柠檬雨靴换个颜色，只要点「雨靴」，衣领和纽扣会保留原色。选择「书包口袋」会自动转到背面。
+3. 拖动 R、G、B 滑块，点数字输入 0 至 255，或输入六位十六进制色值，如 `#9DBFE2`。按住「按住对比」查看原色。19 套新装还可以试穿[「奶油浅彩」和「晴夏果色」](Preview/Colors.png)。
+4. 填写名字，点 **「保存并穿上」**。保存的款式可以在衣橱里反复穿，也可以回到试衣间继续修改、另存一份或删除。两位的自定义皮肤分别保存在本机。
+
+<p align="center">
+  <a href="Preview/Studio.png"><img src="Preview/Studio.png" width="720" alt="配色试衣间，选中噜妹的雨靴并单独调整 RGB"></a>
 </p>
 
 ### 陪你散步，给你打气
@@ -196,6 +222,7 @@ sha256sum -c oh-my-lulu_1.17.0-1_arm64.deb.sha256 && sudo apt install ./oh-my-lu
 
 右键点桌宠 → [「设置」](Preview/Settings.png)，可以调整大小、透明度和以下选项。
 
+- **笑容大小**　拖动滑杆预览露齿笑，也可以点右侧数值输入 70%～130%，默认 100%。噜噜和噜妹的所有皮肤共用这一设置，松手后自动保存。门牙和牙缝大小保持不变，右键旋转和配色试衣间里仍然是闭嘴微笑。
 - **空闲时半透明**　默认在动作结束后立即变淡。关掉开关可以让桌宠始终清晰显示。表演、拖动和提醒时也会完整显形。
 - **透明度和等待时间**　拖动滑杆，或点右边的数值直接输入。透明度可设为 10%～90%，默认 50%，数值越大越淡。等待时间可设为 0～300 秒，0 表示立即。比如设为 65% 和 12 秒，动作结束 12 秒后，噜噜就会淡到 65% 透明。
 - **空闲互动**　默认 30 秒没有键鼠操作，它就会来找你玩。也可以设成 1 分钟、3 分钟或关闭。这和桌宠什么时候变透明分开设置。
@@ -220,7 +247,7 @@ sha256sum -c oh-my-lulu_1.17.0-1_arm64.deb.sha256 && sudo apt install ./oh-my-lu
 
 | 文件 | 内容 |
 | --- | --- |
-| `preferences.ini` | 角色、各自的皮肤、大小、最新停留位置、透明度、等待时间和互动偏好 |
+| `preferences.ini` | 角色、各自的皮肤和自定义配色、大小、最新停留位置、透明度、等待时间和互动偏好 |
 | `reminders.xml` | 日程名称、时间、重复规则、日常提醒设置和最近提醒时间，以明文保存 |
 | `error.log` | Windows 遇到未处理异常时生成的诊断信息，Linux 版将错误输出到终端 |
 
@@ -279,7 +306,7 @@ Set-Location .\oh-my-lulu
 | 命令 | 用途 |
 | --- | --- |
 | `.\build.ps1 -Verify -StageOnly` | 编译并检查模型、皮肤、步态、表情、透明度、互动调度、提醒逻辑和多屏布局 |
-| `.\build.ps1 -DesktopTest -StageOnly` | 额外打开测试窗口，检查面板避让、拖动、透明滑杆、日程编辑、提醒、互动预览和鼠标穿透 |
+| `.\build.ps1 -DesktopTest -StageOnly` | 额外打开测试窗口，检查面板避让、拖动、旋转、滚动换肤、分区配色和保存、透明滑杆、日程编辑、提醒、互动预览和鼠标穿透 |
 | `.\build.ps1 -Preview -StageOnly` | 重新生成角色和面板静态预览，以及动画导出工具 |
 | `.\build.ps1 -InstallerTest` | 构建安装包，在独立目录和临时注册表键中验证安装、启动、更新及卸载，需要 NSIS |
 

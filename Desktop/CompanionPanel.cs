@@ -186,31 +186,28 @@ namespace Lulu
         }
         // Fit both wardrobes above the hint and footer. Drawing and picking
         // use the same bounds, including the gaps between rows.
-        internal static Rectangle SkinArea(bool girl,int i)
+        private static void WardrobePage(Graphics g,Options prefs,Portraits faces,Choice hover,int offset)
         {
-            bool compact=Options.SkinCount(girl)>8;
-            int columns=compact?3:4,gap=compact?8:6;
-            int width=(W-36-(columns-1)*gap)/columns;
-            return new Rectangle(18+i%columns*(width+gap),248+i/columns*(compact?100:151),
-                width,compact?93:142);
-        }
-        private static string WardrobePage(Graphics g,Options prefs,Portraits faces,Choice hover)
-        {
-            for(int i=0;i<Options.SkinCount(prefs.Girl);i++)
+            bool girl=prefs.Girl;
+            int count=prefs.LookCount(girl),selected=prefs.SelectedLook(girl);
+            faces.PrepareLooks(girl,offset);
+            Rectangle view=WardrobeList.View;
+            var state=g.Save();
+            g.SetClip((RectangleF)view);
+            for(int i=0;i<count;i++)
             {
-                Choice slot=Choice.Skin0+i;
-                Rectangle r=SkinArea(prefs.Girl,i);
-                Outfit outfit=Outfit.For(prefs.Girl,i);
-                bool on=prefs.Skin==i;
+                Rectangle r=WardrobeList.Card(i,offset);
+                if(!view.IntersectsWith(r))continue;
+                Choice slot=WardrobeList.Slot(i);
+                SkinDesign custom=prefs.Custom(girl,i);
+                Outfit outfit=Outfit.For(girl,custom==null?i:custom.Style);
+                bool on=selected==i;
                 Paint.Fill(g,Paint.C(outfit.Paper),r.X,r.Y,r.Width,r.Height,13);
                 if(on||slot==hover)Paint.Outline(g,Paint.C(outfit.Ink,on?228:120),
                     r.X+1,r.Y+1,r.Width-2,r.Height-2,12,on?1.7f:1.2f);
                 int x=r.X+r.Width/2;
-                bool compact=r.Height<100;
-                int foot=r.Bottom-(compact?25:35);
-                Paint.Oval(g,Paint.C(outfit.Ink,28),x,foot,compact?19:26,compact?2.5f:3.5f);
-                g.DrawImage(faces.Look(prefs.Girl,i),compact?new Rectangle(x-25,r.Y+3,50,66):
-                    new Rectangle(x-36,r.Y+10,72,96));
+                Paint.Oval(g,Paint.C(outfit.Ink,28),x,r.Bottom-24,19,2.5f);
+                g.DrawImage(faces.Look(girl,i,custom),new Rectangle(x-26,r.Y+2,52,69));
                 if(on)
                 {
                     int cx=r.Right-13,cy=r.Top+13;
@@ -218,10 +215,37 @@ namespace Lulu
                     using(var p=Paint.Stroke(Color.White,1.7f))
                         g.DrawLines(p,new[]{new PointF(cx-3.2f,cy),new PointF(cx-.8f,cy+2.5f),new PointF(cx+3.4f,cy-2.4f)});
                 }
-                Paint.Text(g,outfit.Name,r.Left+2,r.Bottom-(compact?24:30),r.Width-4,compact?21:24,
-                    11.5f,outfit.Ink,true,true);
+                if(custom!=null)PaletteMark(g,r.Left+13,r.Top+13);
+                Paint.Text(g,custom==null?outfit.Name:ShortName(custom.Name,7),r.Left+2,r.Bottom-23,r.Width-4,21,11.5f,outfit.Ink,true,true);
             }
-            return (prefs.Girl?"噜妹":"噜噜")+"的衣橱  ·  点选换装，两位角色各自保存";
+            g.Restore(state);
+            Rectangle bar=WardrobeList.Thumb(girl,offset,count);
+            if(bar.Height<view.Height)
+            {
+                Paint.Fill(g,Paint.C(0xf3eee7),bar.X+4,view.Y,5,view.Height,2.5f);
+                Paint.Fill(g,Paint.C(0xd59b68),bar.X+4,bar.Y,5,bar.Height,2.5f);
+            }
+            SkinDesign worn=prefs.Worn(girl);
+            Paint.Text(g,"已穿 · "+(worn==null?Outfit.For(girl,prefs.Skin).Name:ShortName(worn.Name,9)),
+                19,545,155,25,11.5f,Ink,true,false);
+            Rectangle button=Areas[Choice.Studio];
+            Paint.Fill(g,Paint.C(hover==Choice.Studio?0xffdebb:0xffedd7),button.X,button.Y,button.Width,button.Height,11);
+            PaletteMark(g,button.X+23,button.Y+14);
+            Paint.Text(g,"配色试衣间",button.X+32,button.Y,82,button.Height,13,0x934324,true,true);
+        }
+        internal static string ShortName(string name,int length)
+        {
+            if(name.Length<=length)return name;
+            int cut=length-1;
+            if(Char.IsHighSurrogate(name[cut-1]))cut--;
+            return name.Substring(0,cut)+"…";
+        }
+        internal static void PaletteMark(Graphics g,int x,int y)
+        {
+            Paint.Oval(g,Color.White,x,y,9,9);
+            Paint.Oval(g,Paint.C(0xea8659),x,y-3.5f,3.2f,3.2f);
+            Paint.Oval(g,Paint.C(0x68ac99),x-3.5f,y+2,3.2f,3.2f);
+            Paint.Oval(g,Paint.C(0xffc054),x+3.5f,y+2,3.2f,3.2f);
         }
     }
 }

@@ -13,24 +13,30 @@ namespace Lulu
         private static void CheckPanelOptions()
         {
             string path=Path.GetFullPath("build/test-fade.ini");
-            var options=new Options{Girl=true,AutoFade=false,Transparency=67,FadeDelay=37};
+            var options=new Options{Girl=true,AutoFade=false,Transparency=67,FadeDelay=37,SmileSize=114};
             Check(options.Save(path),"save idle transparency");
             Options restored=Options.Read(path);
+            Check(restored.SmileSize==114,"smile size persists across restarts");
             Check(!restored.AutoFade&&restored.Transparency==67&&restored.FadeDelay==37,"idle transparency persistence");
             File.WriteAllText(path,"girl=1\nsize=2\nidle=1\n");
             restored=Options.Read(path);
+            Check(restored.SmileSize==100,"legacy smile size defaults to 100%");
             Check(restored.Girl&&restored.Height==230&&restored.Threshold==60&&restored.AutoFade
                 &&restored.Transparency==50&&restored.FadeDelay==0,"legacy settings keep original opacity");
-            File.WriteAllText(path,"fade=0\ntransparency=100\nfadeDelay=-1\nheight=999\n");
+            File.WriteAllText(path,"fade=0\ntransparency=100\nfadeDelay=-1\nheight=999\nsmileSize=999\n");
             restored=Options.Read(path);
             Check(!restored.AutoFade&&restored.Transparency==50&&restored.FadeDelay==0&&restored.Height==Options.DefaultHeight,"invalid fade and height values");
-            Check(PanelArt.Pick(125,275,Choice.Settings)==Choice.Size
+            Check(restored.SmileSize==100,"ignore invalid smile size");
+            Check(PanelArt.SliderEnabled(Choice.SmileSize,restored)&&PanelArt.SliderValue(Choice.SmileSize,168)==100,
+                "centred smile slider works independently of automatic transparency");
+            Check(PanelArt.Pick(125,261,Choice.Settings)==Choice.Size
+                  &&PanelArt.Pick(125,293,Choice.Settings)==Choice.SmileSize
                   &&PanelArt.Pick(280,442,Choice.Settings)==Choice.AutoFade&&PanelArt.Pick(125,469,Choice.Settings)==Choice.Transparency
                   &&PanelArt.Pick(287,504,Choice.Settings)==Choice.FadeDelay,"slider controls");
-            foreach(Choice c in new[]{Choice.Size,Choice.Transparency,Choice.FadeDelay})
+            foreach(Choice c in new[]{Choice.Size,Choice.SmileSize,Choice.Transparency,Choice.FadeDelay})
             {
-                int lo=c==Choice.Size?Options.MinHeight:0;
-                int hi=c==Choice.Size?Options.MaxHeight:c==Choice.Transparency?Options.MaxTransparency:Options.MaxFadeDelay;
+                int lo=c==Choice.Size?Options.MinHeight:c==Choice.SmileSize?70:0;
+                int hi=c==Choice.Size?Options.MaxHeight:c==Choice.SmileSize?130:c==Choice.Transparency?Options.MaxTransparency:Options.MaxFadeDelay;
                 Check(PanelArt.SliderValue(c,-30)==lo&&PanelArt.SliderValue(c,340)==hi,"clamped track "+c);
                 int previous=lo;
                 for(int x=PanelArt.TrackX;x<=PanelArt.TrackX+PanelArt.TrackWidth;x++)
@@ -125,11 +131,24 @@ namespace Lulu
             panel.CheckOutside(panel.PointToScreen(PanelPoint(panel,130,430)),false);
             Check(app.PanelVisible,"inside press stays open");
             ClickPanel(256,218);
-            ClickPanel(236,275);
+            ClickPanel(236,261);
             Check(options.Height==Options.MaxHeight&&!panel.Bounds.IntersectsWith(app.PetBounds),"resizing makes room "+options.Height+" "+panel.Bounds+" pet "+app.PetBounds);
             ClickPanel(277,442);
             Check(!options.AutoFade&&app.Opacity==255&&app.PanelVisible,"disable automatic transparency");
+            Point small=PanelPoint(panel,100,293),large=PanelPoint(panel,236,293);
+            PanelMouse(panel,0x201,small,true);Pump(140);
+            Check(panel.PreviewingSmile&&panel.Capture&&options.SmileSize==70,"preview a smaller smile with fading off");
+            PanelMouse(panel,0x200,large,true);Pump(140);
+            Check(panel.PreviewingSmile&&options.SmileSize==130,"preview while dragging before release");
+            PanelMouse(panel,0x202,large,false);
+            ClickPanel(271,293);
+            var smileEdit=panel.Controls["SmileSize"] as TextBox;
+            Check(smileEdit!=null&&smileEdit.Text=="130","enter smile size numerically");
+            smileEdit.Text="105";
             ClickPanel(236,470);
+            Check(options.SmileSize==105,"smile size commits on focus change");
+            ClickPanel(168,293);
+            Check(options.SmileSize==100&&app.PanelVisible,"reset smile without dismissing the panel");
             Check(options.Transparency==50,"no changes to disabled slider");
             ClickPanel(277,442);
             Check(options.AutoFade,"enable again");

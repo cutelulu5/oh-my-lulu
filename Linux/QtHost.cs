@@ -10,7 +10,7 @@ internal enum QtEvent
 {
     Tick = 1, RestorePet, TrayClick, ExitPet, LayoutChanged, CloseLayer,
     PanelLeave, PanelWheel, PanelKey, PanelEdit, PanelBlur, PlannerEvent,
-    MouseMove = 0x200, LeftDown = 0x201, LeftUp = 0x202, RightUp = 0x205, Ungrab = 0x215
+    MouseMove = 0x200, LeftDown = 0x201, LeftUp = 0x202, RightDown = 0x204, RightUp = 0x205, Ungrab = 0x215
 }
 
 internal sealed partial class DesktopPet : IDisposable
@@ -29,11 +29,11 @@ internal sealed partial class DesktopPet : IDisposable
         // A window manager can close both the pet and its effects layer.
         if (hidden) return;
         if (PanelVisible) panel.Close();
-        if (pressed != Hit.None) Mouse((int)QtEvent.Ungrab);
+        if (pressed != Hit.None || rotation.Captured) Mouse((int)QtEvent.Ungrab);
         Choose(Choice.Hide);
     }
     private void CreateTray() { if (!test) trayCreate(); }
-    private void RefreshIcon() => planner?.UpdatePortraits(faces, settings.Girl);
+    private void RefreshIcon(bool female) => planner?.UpdatePortraits(faces, settings.Girl);
     private void UpdateTray()
     {
         if (test) return;
@@ -85,7 +85,7 @@ internal sealed partial class DesktopPet : IDisposable
             case QtEvent.PlannerEvent:
                 return planner?.HandleEvent(x,y,payload) ?? 0;
             default:
-                return Layer.Send(sender,message,x,y) ? 1 : 0;
+                return Layer.Send(sender,message,x,y,payload) ? 1 : 0;
         }
         return 1;
     }

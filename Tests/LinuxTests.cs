@@ -11,6 +11,7 @@ internal static partial class Verification
         CheckSettings();
         CheckVisits();
         CheckCompanions();
+        CheckStudio();
         CheckPlay();
         CheckBehavior();
         CheckReminders();

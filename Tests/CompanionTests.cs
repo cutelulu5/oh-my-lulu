@@ -22,7 +22,7 @@ namespace Lulu
             File.WriteAllText(path,"boySkin="+Options.BoySkinCount+"\ngirlSkin=-1\ncheerRate=77\ngirl=1\n");
             o=Options.Read(path);
             Check(o.Walk&&o.Cheer&&o.Girl&&o.BoySkin==0&&o.GirlSkin==0&&o.CheerIndex==2,"upgrade and invalid values");
-            Check(Outfit.All.Length==8&&Outfit.GirlAll.Length==9,"eight looks for Lulu and nine for Lumei");
+            Check(Outfit.All.Length==18&&Outfit.GirlAll.Length==18,"eighteen looks per character");
             File.WriteAllText(path,"boySkin=6\ngirlSkin=7\ngirl=1\n");
             o=Options.Read(path);
             Check(o.BoySkin==Outfit.Christmas&&o.Skin==Outfit.Rose&&Outfit.For(true,o.Skin).Name=="豆沙粉裙",
@@ -37,21 +37,54 @@ namespace Lulu
             Check(o.BoySkin==Outfit.Christmas&&o.GirlSkin==Outfit.Classic,"reject invalid girl skin independently");
             foreach(bool girl in new[]{false,true})
             {
+                var list=new WardrobeList();
+                int limit=WardrobeList.Limit(girl);
                 for(int i=0;i<Options.SkinCount(girl);i++)
                 {
-                    Rectangle card=PanelArt.SkinArea(girl,i);
+                    list.Reveal(girl,i);
+                    Rectangle card=WardrobeList.Card(i,list.Offset);
                     Choice slot=Choice.Skin0+i;
-                    Check(PanelArt.Pick(card.Left+1,card.Top+1,Choice.Skins,girl)==slot&&
-                        PanelArt.Pick(card.Right-1,card.Bottom-1,Choice.Skins,girl)==slot&&
+                    Check(WardrobeList.View.Contains(card)&&
+                        PanelArt.Pick(card.Left+1,card.Top+1,Choice.Skins,girl,list.Offset)==slot&&
+                        PanelArt.Pick(card.Right-1,card.Bottom-1,Choice.Skins,girl,list.Offset)==slot&&
                         PanelArt.OnPage(slot,Choice.Skins,girl)&&!PanelArt.OnPage(slot,Choice.Play,girl),
-                        "pointer and keyboard reach visible cards only "+girl+" "+i);
+                        "pointer and keyboard reach each card "+girl+" "+i);
                 }
-                Check(PanelArt.OnPage(Choice.Skin8,Choice.Skins,girl)==girl,"last card is Lumei's only");
+                Check(list.Offset==limit&&WardrobeList.Thumb(girl,limit).Bottom==WardrobeList.View.Bottom,
+                    "final row and thumb aligned");
+                list.Wheel(girl,120);
+                Check(list.Offset==limit-75&&PanelArt.Pick(60,249,Choice.Skins,girl,list.Offset)==Choice.Skin6&&
+                    PanelArt.Pick(60,246,Choice.Skins,girl,list.Offset)==Choice.None&&
+                    PanelArt.Pick(60,545,Choice.Skins,girl,list.Offset)==Choice.None,
+                    "clipped rows stop at the edges of the viewport");
+                list.Wheel(girl,1200);
+                for(int d=0;d<120;d++)list.Wheel(girl,-1);
+                Check(list.Offset==75,"trackpad deltas accumulate");
+                list.Begin(girl,65,307);
+                list.Move(girl,309);
+                Check(!list.Release()&&list.Offset==75,"minor movement preserves click");
+                list.Begin(girl,65,307);
+                list.Move(girl,214);
+                Check(list.Release()&&list.Offset==168,"dragging fabric scrolls without dressing");
+                Rectangle thumb=WardrobeList.Thumb(girl,list.Offset);
+                list.Begin(girl,311,thumb.Top+10);
+                list.Move(girl,600);
+                Check(list.Release()&&list.Offset==limit,"drag thumb to bottom");
+                list.Begin(girl,311,251);
+                Check(list.Release()&&list.Offset==0,"track click to top");
+                Check(list.Navigate(girl,Choice.Skin2,0,3)==Choice.Skin5&&
+                    list.Navigate(girl,Choice.Skins,0,18)==Choice.Skin17&&list.Offset==limit&&
+                    list.Navigate(girl,Choice.Skin17,0,-18)==Choice.Skin0&&list.Offset==0,
+                    "vertical navigation, End and Home follow the focused card");
+                o.Girl=girl;
+                o.Skin=17;
+                o.Save(path);
+                Check(Options.Read(path).Skin==17,"restore new outfit");
             }
             Check(PanelArt.Pick(125,218)==Choice.Play&&PanelArt.Pick(191,218)==Choice.Skins&&
                 PanelArt.Pick(270,218)==Choice.Settings,"page buttons");
             Check(PanelArt.Pick(121,270)==Choice.Walk&&PanelArt.Pick(60,270,Choice.Skins)==Choice.Skin0&&
-                PanelArt.Pick(250,460,Choice.Skins)==Choice.Skin7&&
+                PanelArt.Pick(160,460,Choice.Skins)==Choice.Skin7&&
                 PanelArt.Pick(250,460,Choice.Skins,true)==Choice.Skin8&&
                 PanelArt.Pick(111,460,Choice.Skins,true)==Choice.None&&
                 PanelArt.Pick(121,270,Choice.Settings)==Choice.Size,"only visible page can be clicked");
@@ -60,8 +93,81 @@ namespace Lulu
             CheckScheduling(o);
             CheckCheers();
             CheckPaths();
+            CheckClothSampling();
+            CheckViewRotation();
             CheckOutfits();
             CheckWardrobeCards();
+        }
+
+        private static void CheckViewRotation()
+        {
+            foreach(int dpi in new[]{1,2,3})
+            {
+                var view=new ViewRotation();
+                var origin=new Point(-320,200);
+                view.Begin(origin,dpi,dpi);
+                Check(!view.Move(origin+new Size(4*dpi,-3*dpi),.01)&&view.Release(.02)&&!view.Active,
+                    "right click tolerates pointer jitter");
+                view.Begin(origin,dpi,dpi);
+                Check(view.Move(origin+new Size(70*dpi,0),1)&&view.Turn==90,"quarter turn at any DPI");
+                var smile=new Pose{Smile=1};
+                view.Apply(ref smile,false);
+                Check(smile.Smile==ViewRotation.PreviewSmile&&smile.Smile<.41f,"closed smile from first drag frame");
+                Check(!view.Move(origin+new Size(350*dpi,300*dpi),1.2)&&view.Turn==90&&
+                    view.Pitch==ViewRotation.MaxPitch,"full revolution and upper pitch limit");
+                view.Move(origin+new Size(350*dpi,299*dpi),1.3);
+                Check(view.Pitch<ViewRotation.MaxPitch,"pitch responds immediately on reversal");
+                view.Move(origin+new Size(-105*dpi,-200*dpi),1.4);
+                Check(view.Turn== -135&&view.Pitch==ViewRotation.MinPitch&&!view.Release(1.5),
+                    "reverse sweep does not open the menu");
+                view.Update(30,true);
+                var p=new Pose();
+                view.Apply(ref p,true);
+                Check(view.Active&&p.View.HasValue&&p.Stride.Stand==1&&view.Turn== -135,
+                    "wardrobe holds the standing view");
+                view.Update(37.9,false);
+                Check(view.Turn== -135,"inspection time starts after closing the panel");
+                smile=new Pose{Smile=1};
+                view.Apply(ref smile,false);
+                Check(smile.Smile==p.Smile&&smile.Smile==ViewRotation.PreviewSmile,"both roles hold the same quiet smile");
+                view.Update(38.275,false);
+                Check(Math.Abs(view.Turn+67.5)<.01f,"take the short way home");
+                smile=new Pose{Smile=1};
+                view.Apply(ref smile,false);
+                Check(smile.Smile==ViewRotation.PreviewSmile,"no teeth when easing back");
+                view.Begin(origin,dpi,dpi);
+                view.Move(origin+new Size(70*dpi,0),38.3);
+                Check(Math.Abs(view.Turn-22.5f)<.01f,"continue from the visible angle");
+                view.Release(38.4);
+                view.Update(48,false);
+                Check(!view.Captured&&!view.Active&&view.Turn==0&&view.Pitch==0,"return to normal");
+                smile=new Pose{Smile=1};
+                view.Apply(ref smile,false);
+                Check(smile.Smile==1,"interaction smile restored outside inspection");
+            }
+        }
+
+        private static void CheckClothSampling()
+        {
+            using(var image=new Bitmap(17,17))
+            {
+                var print=new Print(image,true);
+                print.Pixels[0]=0xff0000;
+                print.Pixels[1]=0x00ff00;
+                print.Pixels[17]=0x0000ff;
+                print.Pixels[18]=0xffffff;
+                Check(print.Sample(.5f,.5f)==0x7f7f7f&&print.Sample(.25f,0)==0xbf3f00,
+                    "smooth interpolation of each cloth colour channel");
+                print.Pixels[print.Pixels.Length-1]=0xeaceac;
+                Check(print.Sample(-.3f,-1)==0xff0000&&print.Sample(17,17)==0xeaceac,
+                    "clamp texture lookups at both ends of the garment");
+                for(int i=0;i<print.Pixels.Length;i++)print.Pixels[i]=(i%2==0?0xffffff:0);
+                Print half=print.ForScale(2);
+                Check(half.Width==9&&half.Height==9&&half.Sample(4,4)==0x7f7f7f&&half==print.ForScale(2),
+                    "average alternating threads and reuse the reduced texture");
+                Check(print.ForScale(5)==print&&print.ForScale(.6f).Width==5&&print.Sample(4,4)==0xffffff,
+                    "shrinking the pet preserves the full-resolution fabric");
+            }
         }
 
         private static void CheckWardrobeCards()
@@ -76,21 +182,24 @@ namespace Lulu
                 for(int selected=0;selected<Options.SkinCount(girl);selected++)
                 {
                     prefs.Skin=selected;
+                    var list=new WardrobeList();
+                    list.Reveal(girl,selected);
                     using(var g=Graphics.FromImage(panel))
                     {
                         g.Clear(Color.Transparent);
                         g.ScaleTransform(dpi,dpi);
-                        PanelArt.Draw(g,prefs,faces,false,false,Choice.None,Choice.Skins);
+                        PanelArt.Draw(g,prefs,faces,false,false,Choice.None,Choice.Skins,list.Offset);
                     }
                     for(int i=0;i<Options.SkinCount(girl);i++)
                     {
+                        if(!WardrobeList.View.Contains(WardrobeList.Card(i,list.Offset)))continue;
                         // Sample the top of the selected badge, above the white tick.
-                        Rectangle card=PanelArt.SkinArea(girl,i);
+                        Rectangle card=WardrobeList.Card(i,list.Offset);
                         int x=(int)((card.Right-13)*dpi),y=(int)((card.Top+9)*dpi);
                         Outfit look=Outfit.For(girl,i);
                         int expected=i==selected?look.Ink:look.Paper;
                         Check((panel.GetPixel(x,y).ToArgb()&0xffffff)==expected&&
-                            PanelArt.Pick(x/dpi,y/dpi,Choice.Skins,girl)==Choice.Skin0+i,
+                            PanelArt.Pick(x/dpi,y/dpi,Choice.Skins,girl,list.Offset)==Choice.Skin0+i,
                             "visible wardrobe selection and hit target "+girl+" "+i+" at "+dpi);
                     }
                 }
@@ -240,13 +349,130 @@ namespace Lulu
         }
 
 #if !LULU_LINUX
+        private static void LiveRotation(DesktopPet app,Options prefs,Action<Point> cursor)
+        {
+            Point origin=app.Position;
+            float scale=app.Image.Scale;
+            Point face=origin-new Size(0,(int)(130*scale));
+            Point back=face-new Size((int)Math.Round(Math.Max(96*Win.Density(origin),140*scale)),0);
+            Action<int,Point> send=delegate(int msg,Point where){
+                cursor(where);
+                SendMessage(app.Handle,msg,IntPtr.Zero,IntPtr.Zero);
+            };
+            app.ShowPanel(face);Pump(110);
+            ClickPanel(256,218);
+            PetPanel panel=OpenPanel();
+            var middle=new PointF(app.Image.Width/2,app.Image.Floor-91*scale);
+            Point small=PanelPoint(panel,100,293),large=PanelPoint(panel,236,293);
+            PanelMouse(panel,0x201,small,true);Pump(145);
+            Size narrow=SmileBounds(app.Image,middle);
+            PanelMouse(panel,0x200,large,true);Pump(145);
+            Size wide=SmileBounds(app.Image,middle);
+            Check(panel.Capture&&wide.Width>1.5f*narrow.Width&&wide.Height>1.5f*narrow.Height,
+                "full-size live feedback during drag "+narrow+" -> "+wide);
+            PanelMouse(panel,0x202,large,false);
+            ClickPanel(291,25);
+            Check(!app.PanelVisible&&prefs.SmileSize==130,"keep size but end preview on close");
+            send(0x204,face);
+            Check(Win.GetCapture()==app.Handle,"right button captures the pet");
+            send(0x200,back);Pump(480);
+            send(0x200,face);Pump(110);
+            var r=app.Image;
+            CheckClosedSmile(r.Image,r.Width/2,(int)(r.Floor-115*scale),(int)(26*scale));
+            send(0x205,face);Pump(100);
+            CheckClosedSmile(r.Image,r.Width/2,(int)(r.Floor-115*scale),(int)(26*scale));
+            send(0x204,face);send(0x205,back);Pump(100);
+            Check(!app.PanelVisible&&Win.GetCapture()!=app.Handle&&app.Position==origin&&
+                app.State==Act.Watch&&app.Opacity==255,"right drag outside turns without moving or fading");
+            Func<int> greenBag=delegate{
+                int matches=0;
+                for(int y=48;y<=85;y+=2)
+                for(int x=-19;x<=19;x+=2)
+                {
+                    Color c=app.Image.Image.GetPixel(app.Image.Width/2+(int)(x*scale),(int)(app.Image.Floor-y*scale));
+                    if(c.G>c.R+12&&c.G>c.B+9)matches++;
+                }
+                return matches;
+            };
+            Check(greenBag()>120,"rear of schoolbag is visible after release");
+            send(0x204,face);send(0x205,face+new Size(2,1));Pump(110);
+            Check(app.PanelVisible,"slight right click jitter still opens menu");
+            ClickPanel(191,217);
+            app.Choose(Choice.Girl);app.Choose(Choice.Skin9);Pump(90);
+            Check(app.PanelVisible&&prefs.Girl&&greenBag()>120,"keep angle across characters and clothes");
+            send(0x204,face);send(0x205,back);Pump(120);
+            Check(app.PanelVisible&&greenBag()<100,"fast half turn keeps wardrobe open and returns to the front");
+            send(0x204,face);send(0x200,face+new Size(60,60));send(0x215,face);
+            send(0x205,face);Pump(120);
+            Check(app.PanelVisible&&Win.GetCapture()!=app.Handle,"lost capture cancels rotation and ignores late release");
+            send(0x204,face);send(0x205,face);Pump(110);
+            Check(!app.PanelVisible,"ordinary right click toggles the panel");
+            send(0x204,face);send(0x205,back);Pump(410);
+            Check(!app.PanelVisible&&greenBag()>120,"quick drag outside without a move event");
+            Point left=face-new Size(37,19);
+            send(0x201,face);send(0x200,left);send(0x202,left);Pump(150);
+            Check(app.State==Act.Hop&&app.Position==origin-new Size(37,19),"left button still moves after rotation");
+            app.Choose(Choice.Pass);
+            send(0x204,left);send(0x205,left);Pump(80);
+            Check(!app.PanelVisible&&Win.GetCapture()!=app.Handle,"click-through suppresses rotations");
+        }
+
+        private static void WardrobeKeys(PetPanel panel,params Keys[] keys)
+        {
+            foreach(Keys key in keys)
+            {
+                var message=Message.Create(panel.Handle,0x100,(IntPtr)(int)key,IntPtr.Zero);
+                Check(panel.PreProcessMessage(ref message),"wardrobe handles "+key);
+            }
+            Pump(60);
+        }
+        private static void LiveWardrobe(DesktopPet app,Options prefs)
+        {
+            ClickPanel(191,217);
+            Check(app.PanelVisible,"enter wardrobe tab");
+            PetPanel panel=OpenPanel();
+            int original=prefs.Skin;
+            Point from=PanelPoint(panel,160,495),to=PanelPoint(panel,160,345);
+            Point origin=panel.Location;
+            PanelMouse(panel,0x201,from,true);
+            PanelMouse(panel,0x200,to,true);
+            PanelMouse(panel,0x202,to,false);
+            Pump(80);
+            Check(app.PanelVisible&&panel.Location==origin&&prefs.Skin==original,"drag list without moving panel or changing clothes");
+            ClickPanel(60,430);
+            Check(app.PanelVisible&&prefs.Skin==Outfit.School,"click midway through continuous scroll");
+            Point p=panel.PointToScreen(to);
+            SendMessage(panel.Handle,0x20a,new IntPtr(-240<<16),new IntPtr((p.Y<<16)|(p.X&0xffff)));
+            Pump(80);
+            Check(app.PanelVisible&&prefs.Skin==Outfit.School,"wheel leaves current skin and panel in place");
+            ClickPanel(260,493);
+            Check(prefs.BoySkin==Outfit.Pajamas&&app.PanelVisible,"wheel to last outfit");
+            ClickPanel(224,82);
+            Check(app.PanelVisible&&prefs.Girl,"switch to Lumei at the end of the list");
+            ClickPanel(260,493);
+            Check(prefs.GirlSkin==Outfit.Rain&&prefs.BoySkin==Outfit.Pajamas,"matching positions when changing role");
+            ClickPanel(80,82);
+            Check(app.PanelVisible&&!prefs.Girl,"switch back to Lulu at the end of the list");
+            ClickPanel(311,252);ClickPanel(60,290);
+            Check(prefs.BoySkin==Outfit.Classic,"scrollbar reaches first outfit");
+            ClickPanel(311,535);ClickPanel(260,493);
+            Check(prefs.BoySkin==Outfit.Pajamas&&app.PanelVisible,"scrollbar reaches last outfit");
+            WardrobeKeys(panel,Keys.Home,Keys.Down,Keys.Enter);
+            Check(prefs.Skin==Outfit.Sailor,"Home and Down reveal the second row");
+            WardrobeKeys(panel,Keys.End,Keys.Up,Keys.Space);
+            Check(prefs.Skin==Outfit.Knit,"End and Up reveal the penultimate row");
+            WardrobeKeys(panel,Keys.End,Keys.Enter);
+            ClickPanel(58,218);ClickPanel(191,217);ClickPanel(60,493);
+            Check(prefs.Skin==Outfit.Apron,"returning to the wardrobe reveals the worn outfit");
+        }
         private static void LiveCompanions(DesktopPet app,Options prefs)
         {
             if(!prefs.OnTop)app.Choose(Choice.Top);
             Point origin=app.Position;
             Point menuPoint=new Point(origin.X,origin.Y-(int)(110*app.Image.Scale));
             app.ShowPanel(menuPoint);Pump(95);
-            ClickPanel(191,217);ClickPanel(270,303);
+            LiveWardrobe(app,prefs);
+            ClickPanel(311,252);ClickPanel(60,380);
             Check(app.PanelVisible&&!prefs.Girl&&prefs.Skin==Outfit.Sailor,"wardrobe dresses boy");
             ClickPanel(224,82);ClickPanel(260,296);
             Check(app.PanelVisible&&prefs.Girl&&prefs.Skin==Outfit.Night&&prefs.BoySkin==Outfit.Sailor,
@@ -255,10 +481,10 @@ namespace Lulu
             Check(prefs.GirlSkin==Outfit.Christmas&&prefs.BoySkin==Outfit.Sailor,"red pinafore");
             ClickPanel(161,493);
             Check(prefs.GirlSkin==Outfit.Rose&&app.PanelVisible,"rose dress");
-            ClickPanel(80,82);ClickPanel(197,460);
+            ClickPanel(80,82);ClickPanel(60,460);
             Check(!prefs.Girl&&prefs.BoySkin==Outfit.Christmas&&prefs.GirlSkin==Outfit.Rose,
                 "ribbon coat keeps Lumei's dress");
-            ClickPanel(270,460);
+            ClickPanel(160,460);
             Check(prefs.BoySkin==Outfit.SantaCoat&&prefs.GirlSkin==Outfit.Rose,"separate seventh indices");
             ClickPanel(224,82);ClickPanel(260,493);
             Check(prefs.GirlSkin==Outfit.LaceDress&&app.PanelVisible,"embroidered Christmas dress");
@@ -329,12 +555,28 @@ namespace Lulu
                 {
                     actor.Skin=i;
                     actor.Render(r,new Pose());
-                    Check(fabrics.Add(r.Image.GetPixel(120,241).ToArgb()),"distinct printed fabric "+i);
+                    int sample=17;
+                    for(int y=202;y<260;y+=4)
+                    for(int x=90;x<150;x+=4)sample=unchecked(31*sample+r.Image.GetPixel(x,y).ToArgb());
+                    Check(fabrics.Add(sample),"distinct printed fabric "+i);
                     Check(r.At((int)actor.Fruit.X,(int)actor.Fruit.Y-8)==Hit.Orange,"catchable orange in look "+i);
                     for(int a=0;a<360;a+=10)
                     {
                         actor.Render(r,new Pose{Turn=a});
                         Check(DetachedPixels(r)<4,"continuous silhouette at "+a+" for look "+i+" girl="+girl);
+                    }
+                    foreach(float up in new[]{.5f,1f})
+                    foreach(float pitch in new[]{ViewRotation.MinPitch,ViewRotation.MaxPitch})
+                    for(int a=0;a<360;a+=45)
+                    {
+                        Pose p=new Pose();
+                        ViewRotation.Inspect(ref p,girl,a,pitch,up);
+                        actor.Render(r,p);
+                        bool clipped=false;
+                        for(int x=0;x<r.Width;x++)
+                            clipped|=r.At(x,(int)r.Floor-211)!=Hit.None||r.At(x,(int)r.Floor+7)!=Hit.None;
+                        Check(!clipped&&DetachedPixels(r)<4,"connected view at "+a+" pitch "+pitch+
+                            " stand "+up+" for look "+i+" girl="+girl);
                     }
                     for(float t=0;t<route.Duration;t+=.12f)
                     {
@@ -350,6 +592,94 @@ namespace Lulu
             }
             CheckCoatFit();
             CheckLaceDress();
+            CheckRaincoat();
+            CheckMovingCuffs();
+        }
+
+        private static void CheckMovingCuffs()
+        {
+            // Look at the trailing half of the heel just as it leaves the
+            // ground. A rigid instep used to poke out above the shorts here.
+            using(var r=new Raster(246,124,1.5f,103,2){Picking=true})
+            foreach(bool girl in new[]{false,true})
+            for(int style=girl?Outfit.School:Outfit.OrangeShorts;style<Options.SkinCount(girl);style++)
+            {
+                var actor=new Model(girl,style);
+                bool boots=style==Outfit.Puffer||girl&&style==Outfit.Rain;
+                foreach(int direction in new[]{-1,1})
+                foreach(int slope in new[]{-98,0,98})
+                {
+                    var walk=new Stroll(Point.Empty,Point.Empty,new Point(448*direction,slope),1);
+                    foreach(float phase in new[]{7.16f,7.375f})
+                    {
+                        var p=new Pose();
+                        walk.Apply(ref p,Stroll.Rise+phase*Stroll.Beat,girl);
+                        actor.Render(r,p);
+                        string pose=" girl="+girl+" style="+style+" dir="+direction+" slope="+slope+" phase="+phase;
+                        PointF rear=r.Project(direction>0?p.Stride.Left:p.Stride.Right);
+                        PointF support=r.Project(direction>0?p.Stride.Right:p.Stride.Left);
+                        int floor=(int)(support.Y+(girl?10.5f:11.6f)*r.Scale);
+                        Check(r.At((int)support.X,floor-3)==Hit.Foot&&r.At((int)support.X,floor+3)==Hit.None,
+                            "supporting foot at ground level"+pose);
+                        if(boots)
+                        {
+                            int covered=0;
+                            for(int y=-6;y<=19;y++)
+                                if(r.RegionAt((int)rear.X,(int)rear.Y-y)==Dye.Boot)covered++;
+                            Check(covered>=15,"boot shaft stays on the swinging heel"+pose);
+                        }
+                        else if(!girl)
+                        {
+                            float top=-100;
+                            for(int x=0;x<=32;x++)
+                            for(int y=-8;y<=36;y++)
+                            {
+                                int u=(int)rear.X-direction*x,v=(int)rear.Y-y;
+                                if(r.At(u,v)==Hit.Foot&&r.RegionAt(u,v)==Dye.None&&r.Image.GetPixel(u,v).A==255)
+                                    top=Math.Max(top,(rear.Y-v-.5f)/r.Scale);
+                            }
+                            Check(top>0&&top<=12,"bare heel ends under the moving cuff at "+top+pose);
+                        }
+                    }
+                }
+            }
+        }
+
+        private static void CheckRaincoat()
+        {
+            var actor=new Model(true,Outfit.Rain);
+            using(var r=new Raster(236,288,1,273,2){Picking=true})
+            foreach(float stand in new[]{0f,.5f,1f,0f})
+            {
+                var pose=new Pose{Y=24*stand,Stride=new Stride{Stand=stand,
+                    Left=new V(-17.4f,10.5f,5),Right=new V(17.4f,10.5f,5)}};
+                actor.Render(r,pose);
+                int runs=0,rows=0;
+                bool blue=false;
+                // The placket now lengthens with the standing cut. Exclude
+                // the blue collar using the actual picking buffer.
+                for(int y=19;y<=67;y++)
+                {
+                    // Check across the face of the button, including the
+                    // blue rim to either side of its dark thread holes.
+                    bool here=false;
+                    for(int x=-3;x<=2;x++)
+                    {
+                        Color c=r.Image.GetPixel(r.Width/2+x,(int)(r.Floor-pose.Y)-y);
+                        if(c.B>c.R+32&&r.RegionAt(r.Width/2+x,(int)(r.Floor-pose.Y)-y)==Dye.Button)here=true;
+                    }
+                    if(here)rows++;
+                    if(here&&!blue)runs++;
+                    blue=here;
+                }
+                Check(runs==3&&rows>=14,"all raincoat buttons follow the moving skirt "+stand);
+                if(stand==1)
+                    foreach(int side in new[]{-1,1})
+                    {
+                        Color cuff=r.Image.GetPixel(r.Width/2+side*17,(int)r.Floor-24);
+                        Check(cuff.B>cuff.R+30,"blue boot upper covers the ankle "+side);
+                    }
+            }
         }
 
         private static void CheckLaceDress()
@@ -431,15 +761,16 @@ namespace Lulu
                     model.Render(r,pose);Snapshot(r,dressed);
                     Check(model.FaceCenter==face&&model.MouthCenter==mouth&&model.Fruit==fruit,
                         "the scarf and hat preserve Lulu's face, mouth and fruit positions");
-                    // Follow the head's tilt so the pompom and fur brim are
-                    // outside the face sample even while leaning into a hug.
+                    // Measure in head coordinates so tilting or resizing the
+                    // skull doesn't bring the fur brim or scarf into the sample.
                     Frame head=Model.HeadFrame(Model.Root(pose),false,pose);
                     PointF center=r.Project(head.O);
+                    V localY=head.Y*(1/V.Dot(head.Y,head.Y));
                     for(int k=0;k<hits.Length;k++)
                     {
                         if(hits[k]!=Hit.Cheek)continue;
                         int x=k%r.Width,y=k/r.Width;
-                        float level=(x+.5f-center.X)*head.Y.X+(center.Y-y-.5f)*head.Y.Y;
+                        float level=((x+.5f-center.X)*localY.X+(center.Y-y-.5f)*localY.Y)/r.Scale;
                         if(level>=-31&&level<=29)same&=classic[k]==dressed[k]&&r.At(x,y)==Hit.Cheek;
                     }
                     Check(same,"Lulu's original face in the Santa outfit at "+pose.Turn);

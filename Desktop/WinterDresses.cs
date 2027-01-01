@@ -6,7 +6,7 @@ namespace Lulu
 {
     internal sealed partial class Wardrobe
     {
-        public bool HasGatheredSkirt {get{return girl&&(Style==Outfit.Rose||Style==Outfit.Christmas||Style==Outfit.LaceDress);}}
+        public bool HasGatheredSkirt {get{return girl&&((Collection&&Style!=Outfit.Puffer)||Style==Outfit.Rose||Style==Outfit.Christmas||Style==Outfit.LaceDress);}}
 
         private Mesh GatheredSkirt()
         {
@@ -144,10 +144,10 @@ namespace Lulu
             for(int i=-1;i<=1;i+=2)
             {
                 Frame peterPan=body.Move(i*16,71.5f,29.8f).RY(i*20).RX(-12).RZ(i*14);
-                Part(clothes.Collar,peterPan.Size(1.13f,1.24f,1),0xffffff);
+                Part(clothes.Collar,peterPan.Size(1.13f,1.24f,1),0xffffff,Dye.Collar);
                 Frame bow=body.Move(0,68,36.2f).RZ(i*15).Move(i*6.3f,0,0).RY(i==1?0:180);
-                Part(clothes.Bow,bow.Size(6.4f,3.9f,2.9f),0xffffff);
-                Part(clothes.Tie,body.Move(i*9,51.6f,35.1f).RZ(i*22).Size(1.36f,1.15f,1),0xffffff);
+                Part(clothes.Bow,bow.Size(6.4f,3.9f,2.9f),0xffffff,Dye.Tie);
+                Part(clothes.Tie,body.Move(i*9,51.6f,35.1f).RZ(i*22).Size(1.36f,1.15f,1),0xffffff,Dye.Tie);
             }
             Ball(body.Move(0,68,38.7f),3.8f,3.9f,2.8f,0xffefdc);
             Frame button=body.Move(0,53,35.2f);

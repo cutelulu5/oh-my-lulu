@@ -50,6 +50,7 @@ internal sealed class Layer : IDisposable
     public byte Opacity { get; private set; }
     public Action<int> Input;
     public Action Quit, LayoutChanged;
+    public Action<string> TextInput;
     public Func<QtEvent,int,int,bool> PanelInput;
     public Layer(string name, nint owner, bool passive, bool menu = false)
     {
@@ -60,10 +61,11 @@ internal sealed class Layer : IDisposable
     {
         foreach (var layer in new List<Layer>(alive.Values)) layer.LayoutChanged?.Invoke();
     }
-    public static bool Send(nint handle, QtEvent message, int x, int y)
+    public static bool Send(nint handle, QtEvent message, int x, int y, nint payload = 0)
     {
         if (!alive.TryGetValue(handle, out var layer)) return false;
         if (message == QtEvent.CloseLayer) layer.Quit?.Invoke();
+        else if (message == QtEvent.PanelEdit && payload != 0) layer.TextInput?.Invoke(Marshal.PtrToStringUTF8(payload));
         else if (layer.PanelInput != null) return layer.PanelInput(message, x, y);
         else layer.Input?.Invoke((int)message);
         return true;
@@ -87,6 +89,8 @@ internal sealed class Layer : IDisposable
     public void Move(int x, int y) => layerMove(Handle, x, y);
     public void Activate() => layerActivate(Handle);
     public void Cursor(int kind) => layerCursor(Handle, kind);
+    public void EditText(Rectangle r, string text, int limit) =>
+        layerEditText(Handle, r.X, r.Y, r.Width, r.Height, text, limit);
     public void Edit(Rectangle r, int n) => layerEdit(Handle, r.X, r.Y, r.Width, r.Height, n);
     public void Dispose()
     {
@@ -106,5 +110,7 @@ internal sealed class Layer : IDisposable
     [DllImport("luluqt")] private static extern void layerPresent(nint layer, nint image, int x, int y, int opacity);
     [DllImport("luluqt")] private static extern void layerActivate(nint layer);
     [DllImport("luluqt")] private static extern void layerCursor(nint layer, int kind);
+    [DllImport("luluqt")] private static extern void layerEditText(nint layer, int x, int y, int w, int h,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string text, int limit);
     [DllImport("luluqt")] private static extern void layerEdit(nint layer, int x, int y, int w, int h, int n);
 }

@@ -23,7 +23,28 @@ namespace Lulu
                 float front=Mathx.Smooth(0,19,p.Z)*Mathx.Smooth(53,37,x);
                 float hem=Mathx.Smooth(3,12,p.Y)*Mathx.Sat((50-p.Y)/36);
                 float width=Math.Sign(p.X)*5.9f*Mathx.Smooth(24,40,x);
-                drape[i]=new V(width,10+4.5f*knee,5+15*knee)*(front*hem);
+                V sitting=p;
+                if(HasGatheredSkirt)
+                {
+                    if(Collection)
+                    {
+                        // A loose skirt clears the knees as a single layer.
+                        // Keep the lowest row with the pleats, including the
+                        // centre of the hem between the two rain boots.
+                        hem=Mathx.Smooth(50,7,p.Y);
+                        float arch=Mathx.Bell((x-26)/16,0);
+                        float toe=Style==Outfit.Rain?3.7f:0;
+                        sitting+=new V(width,6+(12.4f+toe)*arch,6+(10+toe)*arch)*(front*hem);
+                    }
+                    else sitting+=new V(width,10+4.5f*knee,5+15*knee)*(front*hem);
+                }
+                if(Collection)
+                {
+                    int stride=Pants.Across+1;
+                    p=StandingCut(p,(i%stride)/(float)Pants.Across,(i/stride)/(float)Pants.Rows);
+                    Pants.Vertices[i].P=p;
+                }
+                drape[i]=sitting-p;
             }
         }
 
@@ -149,7 +170,7 @@ namespace Lulu
             for(int i=-1;i<=1;i+=2)
             {
                 Frame collar=body.Move(i*15.2f,71.7f,30.1f).RY(i*20).RX(-12).RZ(i*14);
-                Part(clothes.Collar,collar.Size(1.04f,1.16f,1),0xffffff);
+                Part(clothes.Collar,collar.Size(1.04f,1.16f,1),0xffffff,Dye.Collar);
                 for(int j=-3;j<=3;j++)
                 {
                     float a=.33f*j;
@@ -157,9 +178,9 @@ namespace Lulu
                         2.86f,2.42f,1.54f,0xfff4e5);
                 }
                 Frame bow=body.Move(0,50,38.7f).RZ(i*9).Move(i*7.4f,0,0).RY(i==1?0:180);
-                Part(clothes.Bow,bow.Size(7.36f,5.13f,3.1f),0xffffff);
+                Part(clothes.Bow,bow.Size(7.36f,5.13f,3.1f),0xffffff,Dye.Tie);
                 Frame tail=body.Move(i*9.3f,37.5f,46.1f).RZ(i*27).RX(-39);
-                Part(clothes.Tie,tail.Size(1.57f,1,1),0xffffff);
+                Part(clothes.Tie,tail.Size(1.57f,1,1),0xffffff,Dye.Tie);
             }
             Dot(body.Move(0,59,35),1.65f,1.65f,.81f,0xffdfac);
             Ball(body.Move(0,50.4f,41.1f),3.9f,4.3f,3.1f,0xfff6e9);

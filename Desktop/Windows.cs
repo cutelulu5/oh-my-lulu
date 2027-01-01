@@ -30,6 +30,11 @@ namespace Lulu
         [DllImport("user32.dll")] internal static extern bool ShowWindow(IntPtr wnd,int cmd);
         [DllImport("user32.dll")] internal static extern bool SetForegroundWindow(IntPtr hwnd);
         [DllImport("user32.dll")] internal static extern IntPtr GetCapture();
+        [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
+        internal static bool RightButtonHeld()
+        {
+            return GetAsyncKeyState(SystemInformation.MouseButtonsSwapped?1:2)<0;
+        }
         [DllImport("user32.dll")] internal static extern IntPtr SetCapture(IntPtr wnd);
         [DllImport("user32.dll")] internal static extern bool ReleaseCapture();
         [DllImport("user32.dll")] internal static extern int GetWindowLong(IntPtr wnd,int index);
@@ -176,7 +181,7 @@ namespace Lulu
                 case 0x0020:
                     if(Input!=null) { Cursor.Current=Cursors.Hand; m.Result=new IntPtr(1);return; }
                     break;
-                case 0x0200: case 0x0201: case 0x0202: case 0x0205: case 0x0215:
+                case 0x0200: case 0x0201: case 0x0202: case 0x0204: case 0x0205: case 0x0215:
                     if(Input!=null) {Input(m.Msg);return;}
                     break;
                 case 0x007e: case 0x001a: case 0x02e0:

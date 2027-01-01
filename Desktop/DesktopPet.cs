@@ -18,11 +18,14 @@ namespace Lulu
         private readonly Func<Point> pointer;
         private readonly Options settings;
         private readonly Behavior brain=new Behavior(Environment.TickCount);
+        private readonly ViewRotation rotation=new ViewRotation();
         private readonly Model boy,girl;
         private readonly Portraits faces;
         private readonly Layer decor,pet;
         private readonly bool test;
         private PetPanel panel;
+        private StudioWindow studio;
+        internal StudioWindow FittingRoom {get{return studio;}}
         private readonly ReminderEngine reminders;
         private PlannerForm planner;
         private ReminderPopup popup;
@@ -63,8 +66,10 @@ namespace Lulu
             pointer=cursorProvider??Win.CursorPoint;
             reminders=new ReminderEngine(test?null:ReminderBook.FilePath,Environment.TickCount^831);
             if(test)reminders.Book.LunchOn=reminders.Book.FinishOn=false;
-            boy=new Model(false,settings.BoySkin);
-            girl=new Model(true,settings.GirlSkin);
+            boy=new Model(false,settings.BoySkin){SmileSize=settings.SmileSize};
+            girl=new Model(true,settings.GirlSkin){SmileSize=settings.SmileSize};
+            boy.Wear(settings.BoySkin,settings.Worn(false));
+            girl.Wear(settings.GirlSkin,settings.Worn(true));
             faces=new Portraits(boy,girl);
             decor=new Layer("LuluDesk • 光影",IntPtr.Zero,true);
             pet=new Layer("噜噜桌宠",decor.Handle,false);
@@ -88,12 +93,35 @@ namespace Lulu
 
         private void Dress(int skin)
         {
-            if(settings.Skin==skin)return;
-            settings.Skin=skin;
-            Actor.Skin=skin;
-            faces.Refresh(Actor,settings.Girl);
-            RefreshIcon();
-            brain.Play(Act.Hello,Now,"");
+            if(settings.SelectedLook(settings.Girl)==skin)return;
+            settings.Wear(skin);
+            RefreshLook(settings.Girl);
+            if(!rotation.Active)brain.Play(Act.Hello,Now,"");
+        }
+        private void RefreshLook(bool female)
+        {
+            Model actor=female?girl:boy;
+            actor.Wear(female?settings.GirlSkin:settings.BoySkin,settings.Worn(female));
+            faces.Refresh(actor,female);
+            RefreshIcon(female);
+        }
+        private bool SaveLook(SkinDesign draft,bool remove)
+        {
+            settings.Position=anchor;
+            if(!settings.CommitDesign(draft,remove,test?null:Options.FilePath))return false;
+            if(PanelVisible)panel.Close();
+            EndVisit(true);
+            EndNotice();
+            faces.ClearCustom();
+            RefreshLook(draft.Girl);
+            if(!remove&&hidden)ShowPet();
+            else UpdateSettings();
+            if(!hidden)
+            {
+                if(!rotation.Active)brain.Play(Act.Watch,Now,"");
+                FrameStep();
+            }
+            return true;
         }
         private void UpdateSettings()
         {
@@ -145,11 +173,12 @@ namespace Lulu
         }
         private void PreviewNotice(ReminderKind kind)
         {
-            if(disposed||pressed!=Hit.None||dragging||popup!=null&&!popup.Sample)return;
+            if(disposed||pressed!=Hit.None||dragging||rotation.Captured||popup!=null&&!popup.Sample)return;
             StartNotice(reminders.Example(kind,DateTime.Now),Now);
         }
         private void StartNotice(Notice item,double now)
         {
+            ResetView();
             EndVisit(false);
             if(needsLayout)Layout();
             if(popup!=null)popup.Dispose();
@@ -230,6 +259,7 @@ namespace Lulu
         }
         partial void CancelLookup();
         partial void CloseHost();
+        partial void TrackRotation(Point cursor,double now);
 
         private void EndVisit(bool restore)
         {
@@ -245,9 +275,9 @@ namespace Lulu
         }
         private void PollVisits(double now,double idle,Point cursor)
         {
-            bool free=pressed==Hit.None&&!dragging&&!PanelVisible&&
+            bool free=pressed==Hit.None&&!dragging&&!rotation.Captured&&!rotation.Active&&!PanelVisible&&
                 (settings.Pass||raster.At(cursor.X-anchor.X+raster.Width/2,cursor.Y-anchor.Y+foot)==Hit.None)&&
-                !PlannerActive&&
+                !PlannerActive&&(studio==null||studio.IsDisposed)&&
                 (brain.Action==Act.Watch||brain.IdleAction&&!brain.Inviting);
             if(PollSnack(free,now,idle))return;
             WorkEdge edge=new WorkEdge();
@@ -280,6 +310,7 @@ namespace Lulu
         {
             if(disposed)return;
             double now=Now;
+            rotation.Update(now,PanelVisible);
             bool poll=now-lastPoll>.24;
             if(poll)
             {
@@ -287,7 +318,8 @@ namespace Lulu
                 if(bringBack!=null&&bringBack.WaitOne(0))RestorePet();
                 // Observe work even when an animation or a drag temporarily
                 // occupies the pet. Real alarms take priority over previews.
-                bool free=(popup==null||popup.Sample)&&pressed==Hit.None&&!dragging&&(hidden||brain.Action!=Act.Change);
+                bool free=(popup==null||popup.Sample)&&pressed==Hit.None&&!dragging&&!rotation.Captured&&
+                    (hidden||brain.Action!=Act.Change);
                 Notice item=reminders.Poll(DateTime.Now,now,Win.IdleSeconds(),free);
                 if(item!=null){StartNotice(item,now);return;}
             }
@@ -304,6 +336,7 @@ namespace Lulu
                 Layout();
             }
             Point cursor=pointer();
+            if(rotation.Captured&&!test)TrackRotation(cursor,now);
             if(!dragging||now-lastMove>.060)swing=0;
             double idle=Math.Min(now,Win.IdleSeconds());
             if(poll&&!test)
@@ -312,7 +345,7 @@ namespace Lulu
                 else cheers.Observe(settings,now,idle,visit.Working);
             }
             float walking=UpdateWalk(now,cursor);
-            float dx=(cursor.X-anchor.X)/scale,dy=(anchor.Y-cursor.Y)/scale-(visibleGirl?128:138);
+            float dx=(cursor.X-anchor.X)/scale,dy=(anchor.Y-cursor.Y)/scale-(visibleGirl?128:130);
             if(visit!=null)
             {
                 if(visit.Frame(now,idle,cursor))
@@ -327,7 +360,8 @@ namespace Lulu
                 if(pat)brain.Touch(Hit.Cheek,false,now);
             }
             Hit hover=raster.At(cursor.X-anchor.X+raster.Width/2,cursor.Y-anchor.Y+foot);
-            bool gestures=!settings.Pass&&!PanelVisible&&pressed==Hit.None;
+            bool viewing=rotation.Active||rotation.Captured;
+            bool gestures=!settings.Pass&&!PanelVisible&&pressed==Hit.None&&!viewing;
             bool overHead=gestures&&hover==Hit.Cheek;
             if(pressed==Hit.Cheek&&!dragging&&now-pressedAt>=.55&&brain.Action!=Act.Cuddle)
             {
@@ -337,10 +371,19 @@ namespace Lulu
             brain.Wave(now,dx,dy,gestures&&hover==Hit.None&&workingArea.Contains(cursor));
             brain.Stroke(now,Math.Abs(cursor.X-previousCursor.X)/scale,(float)(now-lastFrame),overHead);
             previousCursor=cursor;lastFrame=now;
-            Pose pose=brain.Tick(now,idle,PanelVisible||dragging?0:settings.Threshold,dx,dy,swing,
+            Pose pose=brain.Tick(now,idle,PanelVisible||dragging||viewing?0:settings.Threshold,
+                rotation.Active?0:dx,rotation.Active?0:dy,swing,
                 !settings.Pass&&!LookingForIcon);
-            visibility.Update(now,hover!=Hit.None,brain.Action,brain.Elapsed,pressed!=Hit.None);
+            bool previewSmile=PanelVisible&&panel.PreviewingSmile&&!viewing;
+            visibility.Update(now,hover!=Hit.None,brain.Action,brain.Elapsed,pressed!=Hit.None||viewing||previewSmile);
             visibility.Greet(ref pose,now);
+            if(previewSmile)
+            {
+                // Show the full smile at a stable angle without starting a performance.
+                pose.Smile=1;
+                pose.Yaw=pose.Nod=pose.Tilt=0;
+            }
+            rotation.Apply(ref pose,settings.Girl);
             if(stroll!=null)stroll.Apply(ref pose,walking,settings.Girl);
             // Keep jumps and catchable fruit on the monitor even when the user
             // drags the pet to the top edge. Do not move the saved anchor.
@@ -356,6 +399,7 @@ namespace Lulu
             // always resolves to the selected role on the very next frame.
             if(brain.Action!=Act.Change||brain.Elapsed>=Motion.ChangeAt)visibleGirl=settings.Girl;
             Model model=visibleGirl?girl:boy;
+            model.SmileSize=settings.SmileSize;
             model.Render(raster,pose);
             pet.Present(anchor.X-raster.Width/2,anchor.Y-foot,visibility.Alpha);
             bool speaking=(settings.Talk||brain.Action==Act.Cheer&&sampleCheer)&&brain.Fade>0;
@@ -376,13 +420,38 @@ namespace Lulu
             // A relaxed update rate for breathing. Interactions and saccades
             // automatically return to full rate, even during a long idle period.
             int rate=brain.IsNapping&&brain.Elapsed>2?106:
-                 (brain.Action!=Act.Watch||brain.Following||overHead||dragging)?24:idle>8?80:48;
+                 (brain.Action!=Act.Watch||brain.Following||overHead||dragging||previewSmile||rotation.Animating)?24:idle>8?80:48;
             if(Interval!=rate)Interval=rate;
         }
 
         private void Mouse(int msg)
         {
-            HandleMouse(msg,Win.CursorPoint());
+            HandleMouse(msg,pointer());
+        }
+        private void ResetView()
+        {
+            bool captured=rotation.Captured;
+            rotation.Reset();
+            if(captured)pet.EndDrag();
+        }
+        private void Rotate(int msg,Point cursor,double now)
+        {
+            if(msg==0x0215){ResetView();return;}
+            if(msg!=0x0200&&msg!=0x0205)return;
+            // A quick flick may only deliver a press and a release.
+            if(rotation.Move(cursor,now))
+            {
+                clicked=-10;
+                brain.Play(Act.Watch,now,"");
+                Interval=24;
+            }
+            if(msg==0x0205)
+            {
+                bool menu=rotation.Release(now);
+                // ReleaseCapture can synchronously deliver WM_CAPTURECHANGED.
+                pet.EndDrag();
+                if(menu)ShowPanel(cursor);
+            }
         }
         private V FruitAt(Point cursor)
         {
@@ -404,9 +473,17 @@ namespace Lulu
         {
             if(disposed||hidden||settings.Pass||popup!=null||visit!=null)return;
             double now=Now;
-            if(msg==0x0205)
+            if(rotation.Captured)
             {
-                if(pressed==Hit.None)ShowPanel(cursor);
+                Rotate(msg,cursor,now);
+                return;
+            }
+            if(msg==0x0204)
+            {
+                if(pressed!=Hit.None||raster.At(cursor.X-anchor.X+raster.Width/2,cursor.Y-anchor.Y+foot)==Hit.None)return;
+                StopWalk(now);
+                rotation.Begin(cursor,scale,density);
+                pet.BeginDrag();
                 return;
             }
             if(msg==0x0201)
@@ -414,6 +491,7 @@ namespace Lulu
                 if(PanelVisible)panel.Close();
                 pressed=raster.At(cursor.X-anchor.X+raster.Width/2,cursor.Y-anchor.Y+foot);
                 if(pressed==Hit.None)return;
+                ResetView();
                 StopWalk(now);
                 pressedAt=now;
                 canFeed=pressed==Hit.Orange&&brain.Action!=Act.Toss&&brain.Action!=Act.Magic&&
@@ -502,6 +580,7 @@ namespace Lulu
         }
         private void ShowPet()
         {
+            ResetView();
             EndVisit(false);
             EndNotice();
             visibility.Reset();
@@ -515,7 +594,22 @@ namespace Lulu
         internal void Choose(Choice c)
         {
             if(c==Choice.Exit){ExitThread();return;}
-            if(PanelArt.IsSlider(c)){Store();return;}
+            if(PanelArt.IsSlider(c))
+            {
+                if(c==Choice.SmileSize)
+                {
+                    boy.SmileSize=girl.SmileSize=settings.SmileSize;
+                    faces.SetSmileSize(settings.SmileSize);
+                    if(Outfit.IsCollection(false,boy.Skin))
+                    {
+                        faces.Refresh(boy,false);
+                        RefreshIcon(false);
+                    }
+                }
+                Store();return;
+            }
+            bool fitting=WardrobeList.IsCard(c)&&WardrobeList.Index(c)<settings.LookCount(settings.Girl);
+            if(!fitting&&c!=Choice.Girl&&c!=Choice.Boy)ResetView();
             EndVisit(true);
             EndNotice();
             if(c==Choice.Follow||c==Choice.Feed||c==Choice.HighFive)
@@ -553,6 +647,18 @@ namespace Lulu
                 else StartVisit(new VisitWindow(Actor,SnackScene.Example(workingArea,anchor,density),settings,now),now);
                 return;
             }
+            if(c==Choice.Studio)
+            {
+                if(PanelVisible)panel.Close();
+                if(studio==null||studio.IsDisposed)
+                {
+                    studio=new StudioWindow(anchor,settings,faces,SaveLook);
+                    // Release the editor's large depth and colour buffers on close.
+                    studio.Disposed+=delegate{studio=null;};
+                }
+                studio.Open();
+                return;
+            }
             if(c==Choice.Reminders){ShowPlanner();return;}
             if(c==Choice.Hide)
             {
@@ -572,11 +678,11 @@ namespace Lulu
                 if(hidden)ShowPet();
                 bool different=settings.Girl!=(c==Choice.Girl);
                 settings.Girl=c==Choice.Girl;
-                brain.Play(different?Act.Change:Act.Hello,Now,settings.Girl?"噜妹来啦！":"噜噜来啦！");
+                if(!rotation.Active)brain.Play(different?Act.Change:Act.Hello,Now,settings.Girl?"噜妹来啦！":"噜噜来啦！");
             }
-            else if(c>=Choice.Skin0&&c<Choice.Skin0+Options.SkinCount(settings.Girl))
+            else if(fitting)
             {
-                Dress(c-Choice.Skin0);
+                Dress(WardrobeList.Index(c));
             }
             else if(c>=Choice.Laugh&&c<=Choice.Spin)
             {
@@ -616,11 +722,13 @@ namespace Lulu
         {
             if(!disposed)
             {
+                ResetView();
                 StopWalk(Now);
                 disposed=true;
                 StopTimer();
                 if(panel!=null&&!panel.IsDisposed)panel.Dispose();
                 if(planner!=null&&!planner.IsDisposed)planner.Dispose();
+                if(studio!=null&&!studio.IsDisposed)studio.Dispose();
                 if(popup!=null)popup.Dispose();
                 if(visit!=null)visit.Dispose();
                 CloseHost();

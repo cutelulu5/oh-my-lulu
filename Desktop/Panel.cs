@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Threading.Tasks;
 #if !LULU_LINUX
 using System.Windows.Forms;
 #endif
@@ -10,27 +11,49 @@ namespace Lulu
 {
     internal enum Choice
     {
-        None,Close,Reminders,Boy,Girl,Laugh,Cry,Heart,Magic,Dance,Spin,Size,
+        None,Close,Reminders,Boy,Girl,Laugh,Cry,Heart,Magic,Dance,Spin,Size,SmileSize,
         Idle0,Idle1,Idle2,Idle3,Top,Talk,Pass,Login,AutoFade,Transparency,FadeDelay,
         Companion,Play,Skins,Settings,Skin0,Skin1,Skin2,Skin3,Skin4,Skin5,Skin6,Skin7,Skin8,
+        Skin9,Skin10,Skin11,Skin12,Skin13,Skin14,Skin15,Skin16,Skin17,
         Perch,Snack,Walk,Cheer,Rate0,Rate1,Rate2,Rate3,TryPerch,TrySnack,TryWalk,TryCheer,
-        Feed,HighFive,Follow,Home,Hide,Exit
+        Feed,HighFive,Follow,Home,Hide,Studio,Exit,Custom0
     }
 
     internal sealed class Portraits : IDisposable
     {
         public Bitmap Boy {get;private set;}
         public Bitmap Girl {get;private set;}
-        private readonly Bitmap[,] looks=new Bitmap[2,Math.Max(Options.BoySkinCount,Options.GirlSkinCount)];
+        // Keep the fitting-room smile separate from the desktop wardrobe.
+        private sealed class LookCache : IDisposable
+        {
+            public readonly Bitmap[,] BuiltIn=new Bitmap[2,Math.Max(Options.BoySkinCount,Options.GirlSkinCount)];
+            public readonly Dictionary<SkinDesign,Bitmap> Custom=new Dictionary<SkinDesign,Bitmap>();
+            public void ClearCustom()
+            {
+                foreach(Bitmap image in Custom.Values)image.Dispose();
+                Custom.Clear();
+            }
+            public void Clear()
+            {
+                ClearCustom();
+                foreach(Bitmap image in BuiltIn)if(image!=null)image.Dispose();
+                Array.Clear(BuiltIn,0,BuiltIn.Length);
+            }
+            public void Dispose(){Clear();}
+        }
+        private readonly LookCache wardrobe=new LookCache(),studio=new LookCache();
+        private int smileSize;
         public Portraits(Model boy,Model girl)
         {
+            smileSize=boy.SmileSize;
             Boy=Draw(boy,1);Girl=Draw(girl,-1);
         }
         private static Bitmap Draw(Model model,int side)
         {
             using(Raster r=new Raster(320,442,2.1f,427,2))
             {
-                model.Render(r,new Pose {Yaw=7*side,Tilt=-2*side,LookX=.58f*side,Nod=-.4f});
+                model.Render(r,new Pose {Yaw=7*side,Tilt=-2*side,LookX=.58f*side,Nod=-.4f,
+                    Smile=Outfit.IsCollection(side<0,model.Skin)?(side<0?.28f:.92f):0});
                 return r.Image.Clone(new Rectangle(1,side>0?3:23,318,302),r.Image.PixelFormat);
             }
         }
@@ -40,26 +63,68 @@ namespace Lulu
             if(female){Girl.Dispose();Girl=updated;}
             else {Boy.Dispose();Boy=updated;}
         }
-        public Bitmap Look(bool female,int skin)
+        // A newly exposed row can require three full model renders. Use
+        // independent rasters and join before the UI paints their bitmaps.
+        public void PrepareLooks(bool female,int scroll)
         {
-            int role=female?1:0;
-            if(looks[role,skin]==null)
+            int role=female?1:0,first=-1,last=-1;
+            for(int i=0;i<Options.SkinCount(female);i++)
             {
-                // Only the wardrobe needs full-body thumbnails.
-                // Cache images, not a copy of every 3D model and texture.
-                using(Raster r=new Raster(192,255,1.23f,250,2))
-                {
-                    var model=new Model(female,skin);
-                    model.Render(r,new Pose{Smile=.79f,Tilt=skin%2==0?-3:3,LookX=skin%2==0?.24f:-.24f});
-                    looks[role,skin]=(Bitmap)r.Image.Clone();
-                }
+                if(wardrobe.BuiltIn[role,i]!=null||!WardrobeList.View.IntersectsWith(WardrobeList.Card(i,scroll)))continue;
+                if(first<0)first=i;
+                last=i;
             }
-            return looks[role,skin];
+            if(first>=0)Parallel.For(first,last+1,new ParallelOptions{MaxDegreeOfParallelism=WardrobeList.Columns},
+                delegate(int i){Look(female,i);});
+        }
+
+        private Bitmap RenderLook(bool female,int skin,SkinDesign design,bool fitting)
+        {
+            using(Raster r=new Raster(192,255,1.23f,250,2))
+            {
+                var model=new Model(female,skin){SmileSize=smileSize};
+                if(design!=null)model.Wear(skin,design);
+                Pose pose=new Pose{Smile=female?.79f:.92f,Tilt=skin%2==0?-3:3,LookX=skin%2==0?.24f:-.24f};
+                if(Outfit.IsCollection(female,skin))
+                {
+                    pose.Tilt=0;
+                    ViewRotation.Inspect(ref pose,female,0,0,1);
+                    if(!female)pose.Smile=.92f;
+                }
+                if(fitting)pose.Smile=ViewRotation.PreviewSmile;
+                model.Render(r,pose);
+                return (Bitmap)r.Image.Clone();
+            }
+        }
+        public Bitmap Look(bool female,int skin,SkinDesign design=null,bool fitting=false)
+        {
+            LookCache cache=fitting?studio:wardrobe;
+            if(design!=null)
+            {
+                Bitmap image;
+                if(!cache.Custom.TryGetValue(design,out image))
+                    cache.Custom[design]=image=RenderLook(female,design.Style,design,fitting);
+                return image;
+            }
+            int role=female?1:0;
+            if(cache.BuiltIn[role,skin]==null)cache.BuiltIn[role,skin]=RenderLook(female,skin,null,fitting);
+            return cache.BuiltIn[role,skin];
+        }
+        public void SetSmileSize(int value)
+        {
+            if(smileSize==value)return;
+            smileSize=value;
+            // Only wardrobe cards can show teeth. Rebuild visible ones on demand.
+            wardrobe.Clear();
+        }
+        public void ClearCustom()
+        {
+            wardrobe.ClearCustom();studio.ClearCustom();
         }
         public void Dispose()
         {
             Boy.Dispose();Girl.Dispose();
-            foreach(Bitmap image in looks)if(image!=null)image.Dispose();
+            wardrobe.Dispose();studio.Dispose();
         }
     }
 
@@ -81,10 +146,11 @@ namespace Lulu
                 Areas.Add(Choice.Companion+i,new Rectangle(21+i*70,201,70,34));
             for(int i=0;i<3;i++)
                 Areas.Add(Choice.Feed+i,new Rectangle(18,249+i*77,286,68));
-            Areas.Add(Choice.Size,new Rectangle(90,260,214,31));
+            Areas.Add(Choice.Size,new Rectangle(90,246,214,31));
+            Areas.Add(Choice.SmileSize,new Rectangle(90,278,214,31));
             for(int i=0;i<4;i++)
             {
-                Areas.Add(Choice.Idle0+i,new Rectangle(101+i*50,302,50,30));
+                Areas.Add(Choice.Idle0+i,new Rectangle(101+i*50,313,50,30));
                 Areas.Add(Choice.Rate0+i,new Rectangle(101+i*50,506,50,30));
             }
             Areas.Add(Choice.Top,new Rectangle(18,349,132,31));
@@ -98,6 +164,7 @@ namespace Lulu
             PlaceActivity(Choice.Perch,Choice.TryPerch,166,249);
             PlaceActivity(Choice.Cheer,Choice.TryCheer,18,375);
             PlaceActivity(Choice.Snack,Choice.TrySnack,166,375);
+            Areas.Add(Choice.Studio,new Rectangle(176,544,128,27));
             Areas.Add(Choice.Home,new Rectangle(18,FooterY,101,34));
             Areas.Add(Choice.Hide,new Rectangle(126,FooterY,93,34));
             Areas.Add(Choice.Exit,new Rectangle(226,FooterY,78,34));
@@ -107,20 +174,24 @@ namespace Lulu
             Areas.Add(toggle,new Rectangle(x,y,138,80));
             Areas.Add(preview,new Rectangle(x+9,y+80,120,30));
         }
-        internal static bool OnPage(Choice c,Choice page,bool girl)
+        internal static bool OnPage(Choice c,Choice page,bool girl,int count=0)
         {
             if(c>=Choice.Size&&c<=Choice.FadeDelay)return page==Choice.Settings;
-            if(c>=Choice.Skin0&&c<=Choice.Skin8)
-                return page==Choice.Skins&&c-Choice.Skin0<Options.SkinCount(girl);
+            if(c==Choice.Studio)return page==Choice.Skins;
+            if(WardrobeList.IsCard(c))return page==Choice.Skins&&WardrobeList.Index(c)<(count==0?Options.SkinCount(girl):count);
             if(c>=Choice.Perch&&c<=Choice.TryCheer)return page==Choice.Companion;
             if(c>=Choice.Feed&&c<=Choice.Follow)return page==Choice.Play;
             return true;
         }
-        public static Choice Pick(float x,float y,Choice page=Choice.Companion,bool girl=false)
+        public static Choice Pick(float x,float y,Choice page=Choice.Companion,bool girl=false,int scroll=0,int count=0)
         {
-            if(page==Choice.Skins)
-                for(int i=0;i<Options.SkinCount(girl);i++)
-                    if(SkinArea(girl,i).Contains((int)x,(int)y))return Choice.Skin0+i;
+            if(page==Choice.Skins&&WardrobeList.View.Contains((int)x,(int)y))
+            {
+                int row=((int)y-WardrobeList.View.Y+scroll)/WardrobeList.Pitch;
+                int i=row*WardrobeList.Columns+((int)x-WardrobeList.View.X)/98;
+                if(i>=0&&i<(count==0?Options.SkinCount(girl):count)&&WardrobeList.Card(i,scroll).Contains((int)x,(int)y))
+                    return WardrobeList.Slot(i);
+            }
             foreach(var pair in Areas)
                 if(OnPage(pair.Key,page,girl)&&pair.Value.Contains((int)x,(int)y))return pair.Key;
             return Choice.None;
@@ -229,26 +300,37 @@ namespace Lulu
             Paint.Fill(g,Paint.C(enabled?0xf69537:0xded9d3),x,y+6,34,19,10);
             Paint.Oval(g,Color.White,x+(enabled?24.5f:9.5f),y+15.5f,7.3f,7.3f);
         }
-        // Give short waits more room on the track. The wheel and arrow
-        // keys can still select any whole second from zero to five minutes.
         internal const int TrackX=100,TrackWidth=136,FooterY=574;
-        internal static bool IsSlider(Choice c) { return c==Choice.Size||c==Choice.Transparency||c==Choice.FadeDelay; }
-        internal static bool SliderEnabled(Choice c,Options prefs) { return c==Choice.Size||prefs.AutoFade; }
+        internal static bool IsSlider(Choice c)
+        {
+            return c==Choice.Size||c==Choice.SmileSize||c==Choice.Transparency||c==Choice.FadeDelay;
+        }
+        internal static bool SliderEnabled(Choice c,Options prefs)
+        {
+            return c==Choice.Size||c==Choice.SmileSize||prefs.AutoFade;
+        }
+        internal static int Minimum(Choice c)
+        {
+            return c==Choice.Size?Options.MinHeight:c==Choice.SmileSize?Options.MinSmileSize:
+                c==Choice.Transparency?Options.MinTransparency:0;
+        }
+        internal static int Maximum(Choice c)
+        {
+            return c==Choice.Size?Options.MaxHeight:c==Choice.SmileSize?Options.MaxSmileSize:
+                c==Choice.Transparency?Options.MaxTransparency:Options.MaxFadeDelay;
+        }
         internal static int SliderValue(Choice c,float x)
         {
             float t=Mathx.Sat((x-TrackX)/TrackWidth);
-            if(c==Choice.Size)
-                return Options.MinHeight+(int)Math.Round(t*(Options.MaxHeight-Options.MinHeight));
-            if(c==Choice.Transparency)
-                return Options.MinTransparency+(int)Math.Round(t*(Options.MaxTransparency-Options.MinTransparency));
+            if(c!=Choice.FadeDelay)return Minimum(c)+(int)Math.Round(t*(Maximum(c)-Minimum(c)));
+            // Give short waits more room. The wheel and keys still select whole seconds.
             if(t<=.4f)return (int)Math.Round(t*25);
             if(t<=.75f)return 10+(int)Math.Round((t-.4f)*50/.35f);
             return 60+5*(int)Math.Round((t-.75f)*(Options.MaxFadeDelay-60)/1.25f);
         }
         internal static float SliderPosition(Choice c,int value)
         {
-            float t=c==Choice.Size?(float)(value-Options.MinHeight)/(Options.MaxHeight-Options.MinHeight)
-                   :c==Choice.Transparency?(float)(value-Options.MinTransparency)/(Options.MaxTransparency-Options.MinTransparency)
+            float t=c!=Choice.FadeDelay?(float)(value-Minimum(c))/(Maximum(c)-Minimum(c))
                    :value<=10?value*.04f:value<=60?.4f+(value-10)*.35f/50
                    :.75f+(value-60)*.25f/(Options.MaxFadeDelay-60);
             return TrackX+TrackWidth*t;
@@ -263,10 +345,12 @@ namespace Lulu
             bool hot=enabled&&hover==c;
             int accent=enabled?Accent:0xa69c94;
             float x=SliderPosition(c,value),y=r.Y+r.Height/2f;
-            string text=c==Choice.Size?value+"px":c==Choice.Transparency?value+"%":value==0?"立即":value+" 秒";
+            string text=c==Choice.Size?value+"px":c!=Choice.FadeDelay?value+"%":value==0?"立即":value+" 秒";
             Paint.Text(g,title,20,r.Y,73,r.Height,12.5f,enabled?Ink:0xa69c94,false,false);
             Paint.Fill(g,Paint.C(0xeee9e4),TrackX,y-2.5f,TrackWidth,5,2.5f);
             if(x>TrackX)Paint.Fill(g,Paint.C(enabled?0xf69739:0xd9d2cc),TrackX,y-2.5f,x-TrackX,5,2.5f);
+            if(c==Choice.SmileSize&&value!=Options.DefaultSmileSize)
+                Paint.Oval(g,Paint.C(0xc67a3a),SliderPosition(c,Options.DefaultSmileSize),y,1.75f,1.75f);
             if(hot)Paint.Oval(g,Paint.C(0xffdfb8),x,y,11,11);
             Paint.Oval(g,Paint.C(enabled?0xf0872c:0xd5cec8),x,y,7.6f,7.6f);
             Paint.Oval(g,Color.White,x,y,5.2f,5.2f);
@@ -281,7 +365,7 @@ namespace Lulu
             Paint.Text(g,label,r.X,r.Y,r.Width,r.Height,12.5f,which==hover?Accent:Soft,false,true);
         }
         public static void Draw(Graphics g,Options prefs,Portraits faces,bool login,bool hidden,Choice hover,
-            Choice page=Choice.Companion)
+            Choice page=Choice.Companion,int scroll=0)
         {
             Paint.Smooth(g);
             Paint.Fill(g,Paint.C(0xfffefc),0,0,W,H,20);
@@ -309,10 +393,11 @@ namespace Lulu
             Game(g,Choice.Dance,"跳舞",hover==Choice.Dance);
             Game(g,Choice.Spin,"转圈",hover==Choice.Spin);
             Tabs(g,page,hover);
-            string tip;
+            string tip=null;
             if(page==Choice.Settings)
             {
                 Slider(g,Choice.Size,"桌宠大小",prefs.Height,true,hover);
+                Slider(g,Choice.SmileSize,"笑容大小",prefs.SmileSize,true,hover);
                 Selector(g,"空闲互动",Choice.Idle0,Delays,prefs.IdleIndex,hover);
                 Toggle(g,Choice.Top,"保持置顶",prefs.OnTop,hover);
                 Toggle(g,Choice.Talk,"对话气泡",prefs.Talk,hover);
@@ -323,16 +408,20 @@ namespace Lulu
                 Paint.Text(g,prefs.AutoFade?"悬停 2 秒显形":"始终清晰显示",120,425,131,31,11.5f,Soft,false,false);
                 Slider(g,Choice.Transparency,"透明度",prefs.Transparency,prefs.AutoFade,hover);
                 Slider(g,Choice.FadeDelay,"等待时间",prefs.FadeDelay,prefs.AutoFade,hover);
-                tip="按住拖动  ·  双击看表演  ·  点击面板外收起";
+                tip="左键拖动换位置  ·  右键拖动转视角  ·  双击看表演";
                 if(IsSlider(hover))tip=hover==Choice.Size?"拖动调节大小  ·  点数值输入 60～480px"
+                    :hover==Choice.SmileSize?"只调整露齿笑  ·  点数值输入 70～130%"
                     :!prefs.AutoFade?"打开「空闲时半透明」后即可调节"
                     :hover==Choice.Transparency?"越高越透明  ·  点数值输入 0～99%":"动作结束后变淡  ·  点数值输入 0～300 秒";
             }
             else if(page==Choice.Play)tip=PlayPage(g,prefs,hover);
-            else if(page==Choice.Skins)tip=WardrobePage(g,prefs,faces,hover);
+            else if(page==Choice.Skins)WardrobePage(g,prefs,faces,hover,scroll);
             else tip=CompanionPage(g,prefs,hover);
-            if(prefs.Pass&&hover==Choice.None)tip="点托盘头像 → 设置，可关闭鼠标穿透";
-            Paint.Text(g,tip,12,544,W-24,25,11,prefs.Pass?Accent:0x856f60,false,true);
+            if(tip!=null)
+            {
+                if(prefs.Pass&&hover==Choice.None)tip="点托盘头像 → 设置，可关闭鼠标穿透";
+                Paint.Text(g,tip,12,544,W-24,25,11,prefs.Pass?Accent:0x856f60,false,true);
+            }
             Footer(g,Choice.Home,"回到右下角",hover);
             Footer(g,Choice.Hide,hidden?"显示桌宠":"暂时隐藏",hover);
             Footer(g,Choice.Exit,"退出",hover);
@@ -344,6 +433,41 @@ namespace Lulu
         : Form
 #endif
     {
+        private readonly WardrobeList wardrobe=new WardrobeList();
+        internal bool PreviewingSmile
+        {
+            get{return page==Choice.Settings&&(down==Choice.SmileSize||hover==Choice.SmileSize);}
+        }
+        private int Value(Choice c)
+        {
+            return c==Choice.Size?prefs.Height:c==Choice.SmileSize?prefs.SmileSize:
+                c==Choice.Transparency?prefs.Transparency:prefs.FadeDelay;
+        }
+        private void SetSlider(Choice c,int value,bool commit)
+        {
+            if(!PanelArt.IsSlider(c)||!PanelArt.SliderEnabled(c,prefs))return;
+            value=Math.Max(PanelArt.Minimum(c),Math.Min(PanelArt.Maximum(c),value));
+            if(c==Choice.Size)prefs.Height=value;
+            else if(c==Choice.SmileSize)prefs.SmileSize=value;
+            else if(c==Choice.Transparency)prefs.Transparency=value;
+            else prefs.FadeDelay=value;
+            // Live frames use the shared options. Save only when the gesture ends.
+            if(commit)choose(c);
+#if LULU_LINUX
+            Draw();
+#else
+            Invalidate();
+#endif
+        }
+        private bool InWardrobe(float x,float y)
+        {
+            return page==Choice.Skins&&WardrobeList.Contains(x/dpi,y/dpi);
+        }
+        private void RevealLook(Choice c)
+        {
+            if(c==Choice.Skins)wardrobe.Reveal(prefs.Girl,prefs.SelectedLook(prefs.Girl));
+            else if(WardrobeList.IsCard(c))wardrobe.Reveal(prefs.Girl,WardrobeList.Index(c));
+        }
 #if !LULU_LINUX
         internal void Open()
         {
@@ -368,7 +492,7 @@ namespace Lulu
         public PetPanel(Point origin,Options settings,Portraits portraits,bool isHidden,Action<Choice> callback,Rectangle pet,IntPtr petHandle)
         {
             Text="噜噜桌宠";
-            prefs=settings;faces=portraits;hidden=isHidden;choose=callback;petWindow=petHandle;
+            prefs=settings;wardrobe.Preferences=prefs;faces=portraits;hidden=isHidden;choose=callback;petWindow=petHandle;
             login=Login.Enabled();
             KeyPreview=true;ShowInTaskbar=false;TopMost=true;DoubleBuffered=true;
             FormBorderStyle=FormBorderStyle.None;StartPosition=FormStartPosition.Manual;
@@ -424,7 +548,7 @@ namespace Lulu
 #if !LULU_LINUX
         internal void Avoid(Rectangle pet)
         {
-            if(Bounds.IntersectsWith(pet)&&!grab.HasValue&&!PanelArt.IsSlider(down))
+            if(Bounds.IntersectsWith(pet)&&!grab.HasValue&&!wardrobe.Pressed&&!PanelArt.IsSlider(down))
                 Place(new Point(pet.Left+pet.Width/2,pet.Top+pet.Height/2),null,pet);
         }
         private void Place(Point origin,PointF? offset,Rectangle pet=default(Rectangle))
@@ -442,7 +566,7 @@ namespace Lulu
         protected override void OnPaint(PaintEventArgs e)
         {
             e.Graphics.ScaleTransform(dpi,dpi);
-            PanelArt.Draw(e.Graphics,prefs,faces,login,hidden,hover,page);
+            PanelArt.Draw(e.Graphics,prefs,faces,login,hidden,hover,page,wardrobe.Offset);
         }
         protected override void OnHandleCreated(EventArgs e)
         {
@@ -481,7 +605,7 @@ namespace Lulu
             var field=new TextBox {Name=c.ToString(),BorderStyle=BorderStyle.None,
                 TextAlign=HorizontalAlignment.Center,MaxLength=3,BackColor=Lulu.Paint.C(0xffe8c8),
                 ForeColor=Lulu.Paint.C(0xad4309),Font=Lulu.Paint.FontOf(12*dpi,true),
-                Text=(c==Choice.Size?prefs.Height:c==Choice.Transparency?prefs.Transparency:prefs.FadeDelay).ToString()};
+                Text=Value(c).ToString()};
             number=field;
             Controls.Add(field);
             field.Width=(int)Math.Round((box.Width-8)*dpi);
@@ -512,23 +636,9 @@ namespace Lulu
             FinishEdit(true);
             base.OnFormClosing(e);
         }
-        private void SetSlider(Choice c,int value,bool commit)
-        {
-            if(!PanelArt.SliderEnabled(c,prefs))return;
-            if(c==Choice.Size)
-                prefs.Height=Math.Max(Options.MinHeight,Math.Min(Options.MaxHeight,value));
-            else if(c==Choice.Transparency)
-                prefs.Transparency=Math.Max(Options.MinTransparency,Math.Min(Options.MaxTransparency,value));
-            else prefs.FadeDelay=Math.Max(0,Math.Min(Options.MaxFadeDelay,value));
-            Invalidate();
-            // The renderer sees the shared options immediately. Save only once
-            // on release, rather than writing an INI file for every pixel.
-            if(commit)choose(c);
-        }
         private void Nudge(Choice c,int steps)
         {
-            int current=c==Choice.Size?prefs.Height:c==Choice.Transparency?prefs.Transparency:prefs.FadeDelay;
-            SetSlider(c,current+steps,true);
+            SetSlider(c,Value(c)+steps,true);
         }
         private bool NeedsTouch(Choice c)
         {
@@ -536,13 +646,25 @@ namespace Lulu
         }
         protected override void OnMouseWheel(MouseEventArgs e)
         {
-            Choice c=PanelArt.Pick(e.X/dpi,e.Y/dpi,page,prefs.Girl);
-            if(number==null&&PanelArt.IsSlider(c)&&e.Delta!=0&&down==Choice.None)
+            Choice c=PanelArt.Pick(e.X/dpi,e.Y/dpi,page,prefs.Girl,wardrobe.Offset,wardrobe.Count(prefs.Girl));
+            if(page==Choice.Skins&&down==Choice.None&&!grab.HasValue&&e.Delta!=0)
+            {
+                wardrobe.Wheel(prefs.Girl,e.Delta);
+                hover=PanelArt.Pick(e.X/dpi,e.Y/dpi,page,prefs.Girl,wardrobe.Offset,wardrobe.Count(prefs.Girl));
+                Invalidate();
+            }
+            else if(number==null&&PanelArt.IsSlider(c)&&e.Delta!=0&&down==Choice.None)
                 Nudge(c,Math.Sign(e.Delta)*Math.Max(1,Math.Abs(e.Delta)/120));
             else base.OnMouseWheel(e);
         }
         protected override void OnMouseMove(MouseEventArgs e)
         {
+            if(wardrobe.Pressed)
+            {
+                wardrobe.Move(prefs.Girl,e.Y/dpi);
+                if(wardrobe.Dragging){hover=Choice.None;Cursor=Cursors.SizeNS;Invalidate();}
+                return;
+            }
             if(PanelArt.IsSlider(down))
             {
                 SetSlider(down,PanelArt.SliderValue(down,e.X/dpi),false);
@@ -558,10 +680,10 @@ namespace Lulu
                 Location=pointer-grab.Value;
                 return;
             }
-            Choice c=PanelArt.Pick(e.X/dpi,e.Y/dpi,page,prefs.Girl);
+            Choice c=PanelArt.Pick(e.X/dpi,e.Y/dpi,page,prefs.Girl,wardrobe.Offset,wardrobe.Count(prefs.Girl));
             Cursor=NeedsTouch(c)?Cursors.Default:PanelArt.IsSlider(c)?(!PanelArt.SliderEnabled(c,prefs)?Cursors.Default:
                 e.X/dpi>=PanelArt.ValueBox(c).Left?Cursors.IBeam:Cursors.SizeWE)
-                :c==Choice.None?Cursors.SizeAll:Cursors.Hand;
+                :c==Choice.None?(InWardrobe(e.X,e.Y)?Cursors.SizeNS:Cursors.SizeAll):Cursors.Hand;
             if(c!=hover){hover=c;Invalidate();}
         }
         protected override void OnMouseLeave(EventArgs e) {hover=Choice.None;Invalidate();}
@@ -569,7 +691,14 @@ namespace Lulu
         {
             if(e.Button!=MouseButtons.Left)return;
             FinishEdit(true);
-            down=PanelArt.Pick(e.X/dpi,e.Y/dpi,page,prefs.Girl);
+            down=PanelArt.Pick(e.X/dpi,e.Y/dpi,page,prefs.Girl,wardrobe.Offset,wardrobe.Count(prefs.Girl));
+            if(InWardrobe(e.X,e.Y))
+            {
+                wardrobe.Begin(prefs.Girl,e.X/dpi,e.Y/dpi);
+                Capture=true;
+                if(wardrobe.Dragging){hover=Choice.None;Invalidate();}
+                return;
+            }
             if(PanelArt.IsSlider(down))
             {
                 if(!PanelArt.SliderEnabled(down,prefs)){down=Choice.None;return;}
@@ -606,6 +735,7 @@ namespace Lulu
         {
             base.OnMouseCaptureChanged(e);
             if(Disposing || IsDisposed || Capture)return;
+            wardrobe.Release();
             Choice released=down;
             down=Choice.None;
             if(PanelArt.IsSlider(released))choose(released);
@@ -620,9 +750,22 @@ namespace Lulu
                 Capture=false;
                 return;
             }
-            Choice c=PanelArt.Pick(e.X/dpi,e.Y/dpi,page,prefs.Girl);
+            Choice c=PanelArt.Pick(e.X/dpi,e.Y/dpi,page,prefs.Girl,wardrobe.Offset,wardrobe.Count(prefs.Girl));
             Choice pressed=down;
             down=Choice.None;
+            if(wardrobe.Pressed)
+            {
+                wardrobe.Move(prefs.Girl,e.Y/dpi);
+                bool dragged=wardrobe.Release();
+                Capture=false;
+                if(dragged)
+                {
+                    hover=PanelArt.Pick(e.X/dpi,e.Y/dpi,page,prefs.Girl,wardrobe.Offset,wardrobe.Count(prefs.Girl));
+                    Cursor=hover!=Choice.None?Cursors.Hand:InWardrobe(e.X,e.Y)?Cursors.SizeNS:Cursors.SizeAll;
+                    Invalidate();
+                    return;
+                }
+            }
             if(PanelArt.IsSlider(pressed))
             {
                 Capture=false;
@@ -635,15 +778,17 @@ namespace Lulu
         {
             if(PanelArt.IsSlider(c))return;
             if(NeedsTouch(c))return;
+            RevealLook(c);
             if(c>=Choice.Companion&&c<=Choice.Settings)
             {
                 page=c;hover=c;Invalidate();
                 return;
             }
             bool roleInWardrobe=page==Choice.Skins&&!hidden&&(c==Choice.Girl||c==Choice.Boy);
-            bool close=!roleInWardrobe&&(c<=Choice.Spin||c>=Choice.TryPerch);
+            bool close=!roleInWardrobe&&!WardrobeList.IsCard(c)&&(c<=Choice.Spin||c>=Choice.TryPerch);
             if(close)Close();
             if(c!=Choice.Close) choose(c);
+            if(roleInWardrobe)wardrobe.Clamp(prefs.Girl);
             if(!IsDisposed) {login=Login.Enabled();Invalidate();}
         }
         protected override bool ProcessCmdKey(ref Message msg,Keys keyData)
@@ -658,22 +803,30 @@ namespace Lulu
                 return base.ProcessCmdKey(ref msg,keyData);
             }
             if(keyData==Keys.Escape) { Close();return true;}
-            if(prefs.AutoFade&&PanelArt.IsSlider(hover))
+            if(page==Choice.Skins&&(keyData==Keys.Up||keyData==Keys.Down||keyData==Keys.Home||keyData==Keys.End))
+            {
+                int step=keyData==Keys.Home?-wardrobe.Count(prefs.Girl):keyData==Keys.End?wardrobe.Count(prefs.Girl):
+                    keyData==Keys.Up?-WardrobeList.Columns:WardrobeList.Columns;
+                hover=wardrobe.Navigate(prefs.Girl,hover,prefs.SelectedLook(prefs.Girl),step);
+                Invalidate();return true;
+            }
+            if(PanelArt.IsSlider(hover)&&PanelArt.SliderEnabled(hover,prefs))
             {
                 if(keyData==Keys.Left||keyData==Keys.Down){Nudge(hover,-1);return true;}
                 if(keyData==Keys.Right||keyData==Keys.Up){Nudge(hover,1);return true;}
                 if(keyData==Keys.Home||keyData==Keys.End)
                 {
-                    SetSlider(hover,keyData==Keys.Home?0:Options.MaxFadeDelay,true);
+                    SetSlider(hover,keyData==Keys.Home?PanelArt.Minimum(hover):PanelArt.Maximum(hover),true);
                     return true;
                 }
             }
             if(keyData==Keys.Tab||keyData==(Keys.Shift|Keys.Tab)||keyData==Keys.Right||keyData==Keys.Left)
             {
                 int direction=keyData==Keys.Right||keyData==Keys.Tab?1:-1;
-                int count=(int)Choice.Exit;
+                int count=(int)Choice.Exit+wardrobe.Count(prefs.Girl)-Options.SkinCount(prefs.Girl);
                 do {hover=(Choice)(((int)hover-1+direction+count)%count+1);}
-                while(!PanelArt.OnPage(hover,page,prefs.Girl));
+                while(!PanelArt.OnPage(hover,page,prefs.Girl,wardrobe.Count(prefs.Girl)));
+                if(WardrobeList.IsCard(hover))RevealLook(hover);
                 Invalidate();return true;
             }
             if((keyData==Keys.Enter||keyData==Keys.Space)&&hover!=Choice.None) {SelectItem(hover);return true;}

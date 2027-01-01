@@ -50,6 +50,105 @@ namespace Lulu
             Check(b.Tick(4.78,0,0,0,0,0).Smile>=.79f,"toothy laugh");
             Check(PanelArt.Pick(42,156)==Choice.Laugh&&PanelArt.Pick(89,156)==Choice.Cry,"expression buttons");
             foreach(bool female in new[]{false,true})CheckExpressionArt(female);
+            CheckIncisorSize();
+            CheckSmileSizes();
+        }
+        private static Size SmileBounds(Raster r,PointF centre)
+        {
+            int cx=(int)centre.X,cy=(int)centre.Y;
+            int dx=(int)(22*r.Scale),dy=(int)(13*r.Scale);
+            int left=r.Width,right=0,top=r.Height,bottom=0;
+            for(int y=cy-dy;y<=cy+dy;y++)
+            for(int x=cx-dx;x<=cx+dx;x++)
+            {
+                Color c=r.Image.GetPixel(x,y);
+                if(c.R>=205||c.A<200)continue;
+                left=Math.Min(left,x);right=Math.Max(right,x);
+                top=Math.Min(top,y);bottom=Math.Max(bottom,y);
+            }
+            Check(left<cx&&right>cx&&bottom>=top,"smile remains on the muzzle");
+            return new Size(right-left+1,bottom-top+1);
+        }
+        private static void CheckSmileSizes()
+        {
+            using(var r=new Raster(236,310,5,670,2))
+            foreach(bool girl in new[]{false,true})
+            {
+                var older=new Model(girl,Outfit.Classic);
+                var newer=new Model(girl,Outfit.School);
+                foreach(float stand in new[]{0f,1f})
+                {
+                    Pose p=new Pose();
+                    ViewRotation.Inspect(ref p,girl,0,0,stand);
+                    Size previous=Size.Empty,teeth=Size.Empty;
+                    foreach(int percent in new[]{70,100,130})
+                    {
+                        Size reference=Size.Empty;
+                        foreach(var actor in new[]{older,newer})
+                        {
+                            actor.SmileSize=percent;
+                            p.Smile=ViewRotation.PreviewSmile;
+                            actor.Render(r,p);
+                            CheckClosedSmile(r.Image,(int)actor.MouthCenter.X,(int)actor.MouthCenter.Y-28,55,(int)(2*r.Scale));
+                            p.Smile=1;
+                            actor.Render(r,p);
+                            Size bounds=SmileBounds(r,actor.MouthCenter);
+                            if(reference.IsEmpty)reference=bounds;
+                            else Check(Math.Abs(bounds.Width-reference.Width)<=1&&Math.Abs(bounds.Height-reference.Height)<=1,
+                                "matching jaw across outfits at "+percent+"%: "+bounds+" vs "+reference);
+                        }
+                        Check(reference.Width>previous.Width&&reference.Height>previous.Height,"both smile axes grow");
+                        previous=reference;
+                        Size current=MeasureIncisors(r,newer,girl,stand,1);
+                        if(teeth.IsEmpty)teeth=current;
+                        Check(Math.Abs(current.Width-teeth.Width)<=1&&Math.Abs(current.Height-teeth.Height)<=1,
+                            "smile size leaves incisors alone "+girl+" "+stand+" "+percent+" "+current+" vs "+teeth);
+                    }
+                }
+            }
+        }
+        private static void CheckIncisorSize()
+        {
+            // Render through both head transforms, seated and standing.
+            var lumei=new Model(true,Outfit.Overalls);
+            var luluLooks=new[]{new Model(false,Outfit.Pajamas),new Model(false,Outfit.Classic)};
+            using(var r=new Raster(180,320,6,810,2))
+            foreach(float stand in new[]{0f,1f})
+            foreach(float smile in new[]{.81f,1f})
+            {
+                Size reference=MeasureIncisors(r,lumei,true,stand,smile);
+                foreach(Model boy in luluLooks)
+                {
+                    Size pair=MeasureIncisors(r,boy,false,stand,smile);
+                    Check(Math.Abs(pair.Width-reference.Width)<=1&&Math.Abs(pair.Height-reference.Height)<=1,
+                        "matching front teeth at stand="+stand+" smile="+smile+" skin="+boy.Skin);
+                }
+            }
+        }
+        private static Size MeasureIncisors(Raster r,Model actor,bool girl,float stand,float smile)
+        {
+            Pose p=new Pose();
+            ViewRotation.Inspect(ref p,girl,0,0,stand);
+            p.Smile=smile;
+            actor.Render(r,p);
+            int cx=(int)actor.MouthCenter.X,cy=(int)actor.MouthCenter.Y;
+            int left=r.Width,right=0,top=r.Height,bottom=0;
+            for(int y=cy-80;y<cy+12;y++)
+            for(int x=cx-75;x<cx+75;x++)
+            {
+                Color c=r.Image.GetPixel(x,y);
+                if(c.R<220||c.G<185||c.B<161)continue;
+                left=Math.Min(left,x);right=Math.Max(right,x);
+                top=Math.Min(top,y);bottom=Math.Max(bottom,y);
+            }
+            Check(left<cx-5&&right>cx+5&&bottom>top+3,"two visible incisors");
+            int middle=(top+bottom)/2;
+            Color seam=r.Image.GetPixel(cx,middle);
+            Check(seam.G>130&&seam.G<218&&r.Image.GetPixel(cx,bottom-1).R<130,
+                "soft seam and small gap between rounded tips");
+            foreach(int side in new[]{-1,1})
+                Check(r.Image.GetPixel(cx+5*side,middle).G>225,"ivory beside the narrow seam");
+            return new Size(right-left+1,bottom-top+1);
         }
         private static void CheckExpressionArt(bool female)
         {
@@ -64,13 +163,13 @@ namespace Lulu
                 r.Resolve();
                 foreach(int sign in new[]{-1,1})
                 {
-                    Color tooth=r.Image.GetPixel(147+sign*18,69);
-                    Color edge=r.Image.GetPixel(147+sign*47,69);
+                    Color tooth=r.Image.GetPixel(147+sign*18,54);
+                    Color edge=r.Image.GetPixel(147+sign*47,54);
                     Color below=r.Image.GetPixel(147+sign*18,90);
                     Check(tooth.R>237&&tooth.G>209&&tooth.B>189,"ivory tooth "+sign+" "+tooth);
                     Check(edge.R<130&&below.R<130,"tooth contained in open mouth");
                 }
-                Check(r.Image.GetPixel(147,69).G<218,"visible incisor seam");
+                Check(r.Image.GetPixel(147,54).G<218,"visible incisor seam");
                 Color muzzle=r.Image.GetPixel(248,114);
                 Check(muzzle.G>=123&&muzzle.B>=17,"unified orange around lips "+muzzle);
                 r.Clear();r.Draw(skull.Head,head,0xffffff);

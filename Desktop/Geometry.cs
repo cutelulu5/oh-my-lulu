@@ -41,6 +41,10 @@ namespace Lulu
         public static readonly Frame I = new Frame{ X=new V(1,0,0),Y=new V(0,1,0),Z=new V(0,0,1) };
         public V Direction(V v) { return X*v.X + Y*v.Y + Z*v.Z; }
         public V Point(V p) { return O+Direction(p); }
+        public Frame Transform(Frame local)
+        {
+            return new Frame{O=Point(local.O),X=Direction(local.X),Y=Direction(local.Y),Z=Direction(local.Z)};
+        }
         public Frame Move(float x, float y, float z)
         {
             Frame f=this;

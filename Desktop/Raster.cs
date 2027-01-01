@@ -10,8 +10,18 @@ namespace Lulu
     {
         public readonly int Width,Height;
         public readonly int[] Pixels;
-        public Print(Bitmap atlas)
+        public readonly bool Filtered;
+        private Print smaller;
+        private Print areas;
+        public Func<Print> MakeAreas;
+        public Print AreaMap()
         {
+            if(areas==null&&MakeAreas!=null)areas=MakeAreas();
+            return areas;
+        }
+        public Print(Bitmap atlas,bool filtered=false)
+        {
+            Filtered=filtered;
             Width=atlas.Width;Height=atlas.Height;Pixels=new int[Width*Height];
 #if LULU_LINUX
             System.Runtime.InteropServices.Marshal.Copy(atlas.Pixels,Pixels,0,Pixels.Length);
@@ -20,6 +30,59 @@ namespace Lulu
             try { System.Runtime.InteropServices.Marshal.Copy(data.Scan0,Pixels,0,Pixels.Length); }
             finally {atlas.UnlockBits(data);}
 #endif
+        }
+
+        // Filter around the same UV centres at every level. The one extra
+        // row and column of the cloth atlas represent its two end points.
+        private Print(Print source)
+        {
+            Filtered=true;
+            Width=(source.Width+1)/2;Height=(source.Height+1)/2;
+            Pixels=new int[Width*Height];
+            for(int y=0;y<Height;y++)
+            for(int x=0;x<Width;x++)
+            {
+                int i=2*(y*source.Width+x);
+                int top=y==0?i:i-source.Width,bottom=y==Height-1?i:i+source.Width;
+                int left=x==0?0:1,right=x==Width-1?0:1;
+                Pixels[y*Width+x]=Blend(Blend(source.Row(top,left,right),source.Row(bottom,left,right),128),
+                    source.Row(i,left,right),128);
+            }
+        }
+        private int Row(int i,int left,int right)
+        {
+            return Blend(Blend(Pixels[i-left],Pixels[i+right],128),Pixels[i],128);
+        }
+        public Print ForScale(float samplesPerUnit)
+        {
+            // The new fabrics use roughly four texels per model unit. Cache
+            // the smaller sizes only when the pet is displayed at that scale.
+            Print level=this;
+            while(level.Filtered&&samplesPerUnit<2.4f&&level.Height>8&&level.Width>8)
+            {
+                if(level.smaller==null)level.smaller=new Print(level);
+                level=level.smaller;
+                samplesPerUnit*=2;
+            }
+            return level;
+        }
+
+        // The outer silhouette is supersampled by the rasterizer. Filtering
+        // within a fabric also smooths fine seams that cross a texel boundary.
+        private static int Blend(int a,int b,int t)
+        {
+            const int rb=0xff00ff,green=0xff00;
+            int pair=unchecked((a&rb)*(256-t)+(b&rb)*t);
+            return ((pair>>8)&rb)|((((a&green)*(256-t)+(b&green)*t)>>8)&green);
+        }
+        public int Sample(float u,float v)
+        {
+            u=Math.Max(0,Math.Min(Width-1,u));
+            v=Math.Max(0,Math.Min(Height-1,v));
+            int x=(int)u,y=(int)v;
+            int i=y*Width+x,j=i+(x+1<Width?1:0),next=y+1<Height?Width:0;
+            int fx=(int)((u-x)*256),fy=(int)((v-y)*256);
+            return Blend(Blend(Pixels[i],Pixels[j],fx),Blend(Pixels[i+next],Pixels[j+next],fx),fy);
         }
     }
 
@@ -33,7 +96,11 @@ namespace Lulu
         private Print texture;
         private readonly float[] depth;
         private readonly uint[] rgba;
+        // Pack the bonnet mask alongside the hit target, including on the
+        // desktop where the fitting room's fabric buffer is normally off.
+        private const byte BonnetMask=0x80;
         private readonly byte[] zones;
+        private Hit Zone(int i){return (Hit)(zones[i]&~BonnetMask);}
         private readonly int w,h,aa;
         private float k;
         private readonly float cx,baseY;
@@ -69,7 +136,7 @@ namespace Lulu
             for(int t=0;t<aa;t++)
             {
                 int sample=i+j*w+t;
-                if(rgba[sample]!=0) return (Hit)zones[sample];
+                if(rgba[sample]!=0) return Zone(sample);
             }
             return Hit.None;
         }
@@ -77,10 +144,12 @@ namespace Lulu
 
         private static float Limit(float f) { return f>255?255:f<0?0:f; }
 
-        public void Draw(Mesh mesh,Frame pose,int color)
+        public void Draw(Mesh mesh,Frame pose,int color,Dye region=Dye.None)
         {
             V albedo=V.RGB(color);
             texture=mesh.Print;
+            if(texture!=null&&texture.Filtered)texture=texture.ForScale(k);
+            Material(mesh,region);
             Vertex[] src=mesh.Vertices;
             if (src.Length>vertices.Length) vertices=new ScreenVertex[src.Length];
             for(int i=0;i<src.Length;i++)
@@ -102,16 +171,18 @@ namespace Lulu
                 }
                 vertices[i]=q;
             }
+            byte zone=(byte)Target;
+            if(region==Dye.Cap||region==Dye.Ruffle||region==Dye.Brim)zone|=BonnetMask;
             int stride=mesh.Across+1;
             for (int j=0;j<mesh.Rows;j++)
             for (int a=j*stride,b=a+stride;a<(j+1)*stride-1;a++,b++)
             {
-                Triangle(ref vertices[a],ref vertices[a+1],ref vertices[b]);
-                Triangle(ref vertices[a+1],ref vertices[b+1],ref vertices[b]);
+                Triangle(ref vertices[a],ref vertices[a+1],ref vertices[b],zone);
+                Triangle(ref vertices[a+1],ref vertices[b+1],ref vertices[b],zone);
             }
         }
 
-        private void Triangle(ref ScreenVertex a,ref ScreenVertex b,ref ScreenVertex c)
+        private void Triangle(ref ScreenVertex a,ref ScreenVertex b,ref ScreenVertex c,byte zone)
         {
             float x1=b.X-a.X, y1=b.Y-a.Y, x2=c.X-a.X, y2=c.Y-a.Y;
             float det=x1*y2-y1*x2;
@@ -131,7 +202,6 @@ namespace Lulu
             float left=(cx1-ax)/(cy-ay);
             float right1=by==ay?0:(bx-ax)/(by-ay);
             float right2=cy==by?0:(cx1-bx)/(cy-by);
-            byte zone=(byte)Target;
             float ds=(b.U-a.U)*du+(c.U-a.U)*dv;
             float dt=(b.V-a.V)*du+(c.V-a.V)*dv;
             for(int y=top;y<bottom;y++)
@@ -160,15 +230,106 @@ namespace Lulu
                             rgba[i]=0xff000000u|((uint)r<<16)|((uint)g<<8)|(uint)blue;
                         else
                         {
-                            int tx=Math.Min(texture.Width-1,Math.Max(0,(int)(tu+.5f)));
-                            int ty=Math.Min(texture.Height-1,Math.Max(0,(int)(tv+.5f)));
-                            int dye=texture.Pixels[ty*texture.Width+tx];
+                            int dye;
+                            if(texture.Filtered)dye=texture.Sample(tu,tv);
+                            else
+                            {
+                                int tx=Math.Min(texture.Width-1,Math.Max(0,(int)(tu+.5f)));
+                                int ty=Math.Min(texture.Height-1,Math.Max(0,(int)(tv+.5f)));
+                                dye=texture.Pixels[ty*texture.Width+tx];
+                            }
                             rgba[i]=0xff000000u|((uint)(r*((dye>>16)&255)/255)<<16)|
                                 ((uint)(g*((dye>>8)&255)/255)<<8)|(uint)(blue*(dye&255)/255);
                         }
                         zones[i]=zone;
+                        if(recording)
+                        {
+                            if(areaMap==null)fabric[i]=(byte)material;
+                            else
+                            {
+                                int x0=Math.Max(0,Math.Min(areaMap.Width-1,(int)(tu*mapX+.5f)));
+                                int y0=Math.Max(0,Math.Min(areaMap.Height-1,(int)(tv*mapY+.5f)));
+                                int region=areaMap.Pixels[y0*areaMap.Width+x0]&255;
+                                fabric[i]=region<(int)Dye.Count?(byte)region:(byte)0;
+                            }
+                        }
                     }
                     z+=dz; r+=dr; g+=dg; blue+=db;tu+=ds;tv+=dt;
+                }
+            }
+        }
+
+        // Soft occlusion where separate layers meet. Opposing samples
+        // cancel on a continuous slope, preserving the dye on flat fabric.
+        private float Shelter(int i,int offset,float z,float scale)
+        {
+            float a=depth[i-offset],b=depth[i+offset];
+            if(a==0||b==0)return 0;
+            float delta=a+b-2*z;
+            if(delta<=0)return 0;
+            // Folds shade each other, but do not cast a band across the
+            // forehead and cheeks. Keep other contacts such as raised paws.
+            if(zones[i]==(byte)Hit.Cheek&&((zones[i-offset]|zones[i+offset])&BonnetMask)!=0)return 0;
+            // Widely separated parts overlap only in projection.
+            return Mathx.Sat(delta*scale-.18f)*Mathx.Sat(1.25f-.017f*delta);
+        }
+        private float[] contact,smoothed;
+        public void Contacts()
+        {
+            // Compute and soften on a model-unit grid, so the penumbra
+            // stays the same width at different zoom and display scales.
+            int step=Math.Max(1,(int)(k*.93f+.5f)),cols=(w-1)/step+2,rows=(h-1)/step+2;
+            int count=cols*rows;
+            if(contact==null||contact.Length<count)
+            {
+                contact=new float[count];
+                smoothed=new float[count];
+            }
+            Array.Clear(contact,0,count);
+            Array.Clear(smoothed,0,count);
+            int d=3*step,v=step*w,far=d*w;
+            float near=k/(3.5f*step),wide=k/(4.5f*d);
+            for(int y=d;y<h-d;y+=step)
+            for(int x=d;x<w-d;x+=step)
+            {
+                int i=y*w+x;
+                float z=depth[i];
+                if(z==0)continue;
+                contact[(y/step)*cols+x/step]=Shelter(i,v,z,near)+Shelter(i,step,z,near)
+                    +Shelter(i,v-step,z,near*.73f)+Shelter(i,v+step,z,near*.73f)
+                    +.76f*(Shelter(i,far,z,wide)+Shelter(i,d,z,wide)
+                    +Shelter(i,far-d,z,wide*.73f)+Shelter(i,far+d,z,wide*.73f));
+            }
+            for(int i=cols+1;i<count-cols-1;i++)
+                smoothed[i]=(contact[i]*4+(contact[i-1]+contact[i+1]+contact[i-cols]+contact[i+cols])*2+
+                    contact[i-cols-1]+contact[i-cols+1]+contact[i+cols-1]+contact[i+cols+1])*.68f;
+            // Bilinear reconstruction avoids blocks at high DPI. Only write
+            // occupied samples, before recolouring or resolving the edges.
+            for(int y=0;y<h;y++)
+            {
+                float t=(y%step)/(float)step;
+                int j=y/step*cols;
+                float left=0;
+                for(int x=0;x<w;x+=step)
+                {
+                    j++;
+                    float right=Mathx.Lerp(smoothed[j],smoothed[j+cols],t);
+                    if(left>.5f||right>.5f)
+                    {
+                        float slope=(right-left)/step;
+                        int start=y*w+x,end=start+Math.Min(step,w-x);
+                        for(int i=start;i<end;i++)
+                        {
+                            uint rgb=rgba[i];
+                            if(rgb==0)continue;
+                            uint dim=(uint)(left+(i-start)*slope+.5f);
+                            uint r=(((rgb>>16)&255)*(256-dim)+128)>>8;
+                            uint g=(((rgb>>8)&255)*(256-dim*5/4)+128)>>8;
+                            uint b=((rgb&255)*(256-dim*3/2)+128)>>8;
+                            rgba[i]=0xff000000u|(r<<16)|(g<<8)|b;
+                        }
+                    }
+                    left=right;
                 }
             }
         }
@@ -180,8 +341,8 @@ namespace Lulu
             // the chin and the paws in front of it can hang over the edge.
             int start=Math.Max(0,(int)Math.Round(baseY-Ledge*k))*w;
             for(int i=start;i<rgba.Length;i++)
-                if(zones[i]!=(byte)Hit.Cheek &&
-                  (zones[i]!=(byte)Hit.Hand||depth[i]<DepthOrigin+43))rgba[i]=0;
+                if(Zone(i)!=Hit.Cheek &&
+                  (Zone(i)!=Hit.Hand||depth[i]<DepthOrigin+43))rgba[i]=0;
         }
 
         // Average in premultiplied space so that light and dark backgrounds both
@@ -198,7 +359,7 @@ namespace Lulu
             try
             {
 #endif
-                fixed(uint* src=rgba)
+                fixed(uint* src=PaintedSamples())
                 {
                     for(int y=0;y<Height;y++)
                     {

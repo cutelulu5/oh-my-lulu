@@ -14,6 +14,7 @@ import xml.etree.ElementTree as ET
 PET = "噜噜桌宠"
 DECOR = "LuluDesk • 光影"
 PANEL = PET + " · 面板"
+STUDIO = PET + " · 配色试衣间"
 PLANNER = "日程与提醒 · " + PET
 NOTICE = "噜噜提醒"
 
@@ -89,7 +90,7 @@ def bounds(title):
 
 def point(title, x, y):
     left, top, w, h = bounds(title)
-    size = {PANEL:(322,622), PLANNER:(800,568)}.get(title,(1,1))
+    size = {PANEL:(322,622), STUDIO:(1032,680), PLANNER:(800,568)}.get(title,(1,1))
     return round(left + w*x/size[0]), round(top + h*y/size[1])
 
 
@@ -161,6 +162,14 @@ def exercise(binary, home):
         assert abs(original[2]/scale-214)<3, original
         assert move(*point(PET,.04,.05))==background, "Corner blocks the window underneath"
         assert move(*point(PET,.5,.55))==window(PET), "Pet cannot be clicked"
+        mouse("mousedown",3)
+        time.sleep(.1)
+        mouse("mousemove_relative","--",round(-126*scale),round(-30*scale))
+        time.sleep(.42)
+        mouse("mouseup",3)
+        time.sleep(.12)
+        assert not visible(PANEL) and bounds(PET)==original, "Rotation opened the menu or moved the pet"
+        assert move(*point(PET,.5,.55))==window(PET), "Rotated pet cannot be clicked"
         mouse("mousedown",1)
         time.sleep(.12)
         mouse("mousemove_relative","--",round(-230*scale),round(-92*scale))
@@ -193,11 +202,34 @@ def exercise(binary, home):
         closed(PANEL)
         menu()
         click(PANEL,196,218)
+        for _ in range(4):
+            click(PANEL,150,390,5)
+        click(PANEL,260,493)
+        saved("boySkin",17)
+        click(PANEL,229,557)
+        window(STUDIO)
+        closed(PANEL)
+        # The first material of the pink onesie is its main cloth.
+        for x, y, text in [(850,280,"51C7A1"), (974,327,"36"), (880,573,"Mint")]:
+            click(STUDIO,x,y)
+            mouse("key","ctrl+a")
+            mouse("type",text)
+            mouse("key","Return")
+        click(STUDIO,398,620)  # Inspect the back before saving.
+        click(STUDIO,830,633)
+        saved("boyDesign",1)
+        assert "|Top:24C7A1" in prefs.read_text(), "RGB update did not reach the chosen fabric"
+        click(STUDIO,1000,30)
+        closed(STUDIO)
+        menu()
+        click(PANEL,196,218)
+        click(PANEL,311,252)
         click(PANEL,124,314)
         saved("boySkin",1)
-        click(PANEL,197,460)
+        saved("boyDesign",0)
+        click(PANEL,60,460)
         saved("boySkin",6)
-        click(PANEL,270,460)
+        click(PANEL,160,460)
         saved("boySkin",7)
         click(PANEL,232,84)
         click(PANEL,260,296)
@@ -216,15 +248,22 @@ def exercise(binary, home):
         saved("girl",1)
         saved("girlSkin",8)
         click(PANEL,267,218)
-        click(PANEL,95,275)
+        click(PANEL,95,261)
         saved("height",60)
         wait_for(lambda: bounds(PET)[2]<original[2], "Height slider failed")
-        click(PANEL,275,275)
+        click(PANEL,275,261)
         mouse("key","ctrl+a")
         mouse("type","180")
         mouse("key","Return")
         saved("height",180)
         wait_for(lambda: bounds(PET)[2]==original[2], "Numeric height failed")
+        click(PANEL,236,293)
+        saved("smileSize",130)
+        click(PANEL,275,293)
+        mouse("key","ctrl+a")
+        mouse("type","105")
+        mouse("key","Return")
+        saved("smileSize",105)
         click(PANEL,278,440)
         saved("fade",1)
         click(PANEL,275,471)

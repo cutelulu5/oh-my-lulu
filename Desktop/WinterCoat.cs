@@ -223,7 +223,7 @@ namespace Lulu
             // counterpart, without writing any clothing colours into the rig.
             Mesh sleeve=clothes.CoatArms[index];
             for(int i=0;i<arm.Vertices.Length;i++)sleeve.Vertices[i].P=arm.Vertices[i].P;
-            Part(sleeve,frame,0xffffff);
+            Part(sleeve,frame,0xffffff,clothes.Collection&&(Skin==Outfit.Scarf||Skin==Outfit.Puffer)?Dye.Glove:Dye.Sleeve);
         }
     }
 }

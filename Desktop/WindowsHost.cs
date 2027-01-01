@@ -19,6 +19,12 @@ namespace Lulu
             timer.Start();
         }
         private void StopTimer() {timer.Stop();timer.Dispose();}
+        // A non-activating background window can miss moves and releases
+        // outside its bounds. Only sample during a press begun on this pet.
+        partial void TrackRotation(Point cursor,double now)
+        {
+            Rotate(Win.RightButtonHeld()?0x200:0x205,cursor,now);
+        }
         private void CreateTray()
         {
             boyIcon=MakeIcon(faces.Boy);
@@ -50,13 +56,13 @@ namespace Lulu
                 finally {Win.DestroyIcon(h);}
             }
         }
-        private void RefreshIcon()
+        private void RefreshIcon(bool female)
         {
-            Icon old=settings.Girl?girlIcon:boyIcon;
-            Icon current=MakeIcon(settings.Girl?faces.Girl:faces.Boy);
-            if(settings.Girl)girlIcon=current;
+            Icon old=female?girlIcon:boyIcon;
+            Icon current=MakeIcon(female?faces.Girl:faces.Boy);
+            if(female)girlIcon=current;
             else boyIcon=current;
-            tray.Icon=current;
+            if(female==settings.Girl)tray.Icon=current;
             if(planner!=null&&!planner.IsDisposed)
             {
                 if(planner.Icon==old)planner.Icon=current;

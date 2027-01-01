@@ -85,9 +85,9 @@ namespace Lulu
 
         private void SantaDetails(Frame body)
         {
-            Part(Santa.Scarf,body,0xffffff);
+            Part(Santa.Scarf,body,0xffffff,Dye.Scarf);
             Frame end=body.Move(20.4f,53,41.8f).RY(22).RX(-14).RZ(4);
-            Part(Santa.End,end,0xffffff);
+            Part(Santa.End,end,0xffffff,Dye.Scarf);
             for(int j=-3;j<=3;j++)
                 Dot(end.Move(j*2.9f,-13.3f+.08f*j*j,.4f-.13f*j*j).RZ(j*4),1.52f,4.7f,1.45f,0xfff8e8);
             for(int j=0;j<2;j++)
